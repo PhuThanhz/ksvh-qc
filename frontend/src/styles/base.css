@@ -1,6 +1,19 @@
 @import './tokens.css';
 
 /* ==========================================================================
+   TỰ PHÓNG TO THEO MÀN HÌNH LỚN (TV 40–50 inch, màn 2K/4K)
+   Cả giao diện được nhân hệ số --app-zoom theo độ rộng màn hình để giữ đúng tỉ lệ.
+   Khi zoom, vh/vw cũng bị phóng to theo → luôn viết calc(100vh / var(--app-zoom)) thay cho 100vh.
+   (Viết vh trực tiếp ở chỗ dùng, KHÔNG gói vào biến: Chrome không tính lại vh trong biến khi đổi cỡ cửa sổ.)
+   ========================================================================== */
+:root { --app-zoom: 1; }
+@media (min-width: 1920px) { :root { --app-zoom: 1.1; } }
+@media (min-width: 2400px) { :root { --app-zoom: 1.25; } }
+@media (min-width: 2880px) { :root { --app-zoom: 1.5; } }
+@media (min-width: 3600px) { :root { --app-zoom: 1.75; } }
+html { zoom: var(--app-zoom); }
+
+/* ==========================================================================
    BIẾN MÀU DÙNG CHUNG — KSVH QC
    ========================================================================== */
 :root {
@@ -53,7 +66,7 @@
   --app-chrome-bg: rgba(12, 12, 14, 0.55);
 
   /* antd-mobile đồng bộ ngôn ngữ thương hiệu KSVH QC */
-  --adm-color-primary: #1677ff;
+  --adm-color-primary: #2563eb;
   --adm-border-radius: 12px;
   --adm-font-size-main: 14px;
 
@@ -73,8 +86,14 @@ body {
   font-family: var(--font-family-apple);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   background-color: transparent;
   color: var(--apple-text-primary);
+}
+
+/* Loại bỏ hoàn toàn độ trễ 300ms khi chạm (click delay) trên thiết bị di động */
+button, a, input, select, textarea, [role="button"], .ant-btn, .adm-button {
+  touch-action: manipulation;
 }
 
 code, kbd, samp, pre, .font-code {
@@ -125,7 +144,9 @@ code, kbd, samp, pre, .font-code {
   padding: 12px;
   margin-bottom: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 90px;
 }
 
 .app-stat-chip {
@@ -159,10 +180,13 @@ code, kbd, samp, pre, .font-code {
 }
 .nav-progress--active { width: 85%; opacity: 1; transition: width 2.5s cubic-bezier(0.1, 0.6, 0.2, 1), opacity 0.1s ease; }
 
-.page-enter { animation: page-enter 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+.page-enter {
+  animation: page-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
 @keyframes page-enter {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translate3d(0, 5px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .page-enter { animation: none; }

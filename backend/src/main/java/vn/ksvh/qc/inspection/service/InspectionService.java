@@ -36,6 +36,10 @@ public class InspectionService {
         return queryService.listMyInspections(inspectorId);
     }
 
+    public List<InspectionResponse> listTeamTasks() {
+        return queryService.listTeamTasks();
+    }
+
     public InspectionResponse get(Long id, CurrentUser user) {
         return queryService.get(id, user);
     }

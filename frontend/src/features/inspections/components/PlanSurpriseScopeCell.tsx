@@ -1,5 +1,5 @@
 import { AppstoreOutlined, DownOutlined, FileTextOutlined } from '@ant-design/icons'
-import { Alert, Flex, Modal, Segmented, Select, Tag } from 'antd'
+import { Alert, Flex, Modal, Segmented, Select } from 'antd'
 import { useMemo, useState } from 'react'
 import type { CriterionGroup, Template } from '@/features/criteria/criteria.types'
 import { SurpriseCriteriaPicker } from '@/features/inspections/components/SurpriseCriteriaPicker'
@@ -74,21 +74,27 @@ export function PlanSurpriseScopeCell({
 
   return (
     <>
-      <button type="button" className={`plan-scope${empty ? ' is-empty' : ''}`} onClick={openPicker}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          {empty ? (
-            'Chọn mẫu hoặc chuyên đề'
-          ) : templateId ? (
-            <>
-              <Tag color="orange" style={{ margin: 0, fontWeight: 600 }}>
-                Mẫu
-              </Tag>
-              <span>{selectedTemplate?.name ?? `Mẫu #${templateId}`}</span>
-            </>
-          ) : (
-            `${topicGroupIds.length} chuyên đề · ${criterionIds.length > 0 ? `${criterionIds.length} tiêu chí` : 'toàn bộ'}`
-          )}
-        </span>
+      <button
+        type="button"
+        className={`plan-scope${empty ? ' is-empty' : ''}`}
+        onClick={openPicker}
+        title={templateId ? selectedTemplate?.name : undefined}
+      >
+        {empty ? (
+          <span className="plan-scope__text">Chọn mẫu hoặc chuyên đề</span>
+        ) : templateId ? (
+          <>
+            <span className="plan-scope__kind">Mẫu</span>
+            <span className="plan-scope__text">{selectedTemplate?.name ?? `Mẫu #${templateId}`}</span>
+          </>
+        ) : (
+          <>
+            <span className="plan-scope__kind plan-scope__kind--topic">Chuyên đề</span>
+            <span className="plan-scope__text">
+              {topicGroupIds.length} chuyên đề · {criterionIds.length > 0 ? `${criterionIds.length} tiêu chí` : 'toàn bộ tiêu chí'}
+            </span>
+          </>
+        )}
         <DownOutlined />
       </button>
 

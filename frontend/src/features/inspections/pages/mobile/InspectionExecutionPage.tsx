@@ -1,15 +1,22 @@
-import { Card, Dialog, NavBar, ProgressBar, Segmented, Space, Toast } from 'antd-mobile'
-import { useEffect, useMemo, useState } from 'react'
+import { Dialog, NavBar } from 'antd-mobile'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { confirmMobile, mobileToast } from '@/components/feedback/mobileFeedback'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { useInspection, useInspectionItems, useInspectionMutations } from '@/features/inspections/hooks/useInspectionData'
-import { InspectionCriterionCard } from '@/features/inspections/components/InspectionCriterionCard'
-import type { InspectionSubmitItemRequest, ItemResult } from '@/features/inspections/inspection.types'
+import type { InspectionSubmitItemRequest } from '@/features/inspections/inspection.types'
 import { LOCATION_STATUS_META } from '@/features/inspections/inspection.types'
 import { useInspectionDraft } from '@/features/inspections/hooks/useInspectionDraft'
 import { ExecutionCheckinCard } from '@/features/inspections/components/mobile/ExecutionCheckinCard'
+import {
+  ExecutionCriteriaList,
+  type CriterionFocusRequest,
+} from '@/features/inspections/components/mobile/ExecutionCriteriaList'
 import { ExecutionHeaderCard } from '@/features/inspections/components/mobile/ExecutionHeaderCard'
+import { ExecutionStatusBanner } from '@/features/inspections/components/mobile/ExecutionStatusBanner'
+import { ExecutionStickyProgress } from '@/features/inspections/components/mobile/ExecutionStickyProgress'
 import { ExecutionSubmitBar } from '@/features/inspections/components/mobile/ExecutionSubmitBar'
+import { getMissingRequirement, MISSING_MESSAGE } from '@/features/inspections/components/mobile/ExecutionValidation'
 
 export function InspectionExecutionPage() {
   const { id } = useParams<{ id: string }>()
@@ -20,18 +27,10 @@ export function InspectionExecutionPage() {
   const { data: items } = useInspectionItems(insId)
   const { checkin, submit } = useInspectionMutations()
   const { status: geoStatus, fix: geoFix, locate } = useGeolocation()
-
-  const {
-    setOverrides,
-    isOnline,
-    pendingCount,
-    isSyncing,
-    setCriterionResult,
-    setCriterionComment,
-    setCriterionEvidence,
-    clearDraft,
-    getRating,
-  } = useInspectionDraft(insId, ins?.status)
+  const draft = useInspectionDraft(insId, ins?.status)
+  const { setOverrides, pendingCount, clearDraft, getRating } = draft
+  // Tiêu chí đầu tiên còn thiếu khi bấm Gửi: tô viền đỏ + cuộn tới.
+  const [focusRequest, setFocusRequest] = useState<CriterionFocusRequest | null>(null)
 
   const needsLocation = ins?.status === 'ASSIGNED' && ins.inspectionMode === 'ON_SITE'
   useEffect(() => {
@@ -46,7 +45,8 @@ export function InspectionExecutionPage() {
         body: onSite && geoFix ? { latitude: geoFix.lat, longitude: geoFix.lng } : {},
       })
       const status = res.locationStatus ? LOCATION_STATUS_META[res.locationStatus].label : 'Đã bắt đầu'
-      Toast.show({ icon: res.locationStatus === 'OUTSIDE_RADIUS' ? undefined : 'success', content: `Bắt đầu kiểm tra · ${status}` })
+      if (res.locationStatus === 'OUTSIDE_RADIUS') mobileToast.info(`Bắt đầu kiểm tra · ${status}`)
+      else mobileToast.success(`Bắt đầu kiểm tra · ${status}`)
       void refetch()
     } catch (err: unknown) {
       void Dialog.alert({ title: 'Không bắt đầu được phiếu', content: (err as { message?: string })?.message ?? 'Đã xảy ra lỗi' })
@@ -57,127 +57,92 @@ export function InspectionExecutionPage() {
     if (!items) return
     const unrated = items.filter((it) => getRating(it).result === 'UNRATED')
     if (unrated.length === 0) return
-
-    const confirmed = await Dialog.confirm({
+    const confirmed = await confirmMobile({
       title: 'Chấm nhanh hàng loạt',
       content: `Đánh dấu tất cả ${unrated.length} tiêu chí chưa chấm thành "ĐẠT"? Bạn vẫn có thể chỉnh sửa lại sau.`,
       confirmText: 'Đồng ý',
-      cancelText: 'Huỷ',
     })
-
-    if (confirmed) {
-      setOverrides((prev) => {
-        const next = { ...prev }
-        for (const it of unrated) next[it.criterionId] = { ...next[it.criterionId], result: 'PASS' }
-        return next
-      })
-      Toast.show({ icon: 'success', content: `Đã đánh dấu ${unrated.length} mục là Đạt` })
-    }
+    if (!confirmed) return
+    setOverrides((prev) => {
+      const next = { ...prev }
+      for (const it of unrated) next[it.criterionId] = { ...next[it.criterionId], result: 'PASS' }
+      return next
+    })
+    mobileToast.success(`Đã đánh dấu ${unrated.length} mục là Đạt`)
   }
 
   const onSubmitAll = async () => {
     if (!items) return
     if (pendingCount > 0) {
-      Toast.show({ content: `Còn ${pendingCount} tệp chờ tải lên. Vui lòng kết nối mạng và chờ hoàn tất.`, position: 'bottom' })
+      mobileToast.info(`Còn ${pendingCount} tệp chờ tải lên. Vui lòng kết nối mạng và chờ hoàn tất.`)
       return
     }
     const submitItems: InspectionSubmitItemRequest[] = []
     for (const it of items) {
       const r = getRating(it)
-      if (r.result === 'UNRATED') {
-        Toast.show({ content: `Vui lòng chấm tiêu chí: ${it.criterionName}`, position: 'bottom' })
+      const missing = getMissingRequirement(r)
+      if (missing) {
+        setFocusRequest({ criterionId: it.criterionId, groupName: it.groupName || 'Khác', result: r.result, nonce: Date.now() })
+        mobileToast.fail(`${MISSING_MESSAGE[missing]}: ${it.criterionName}`)
         return
       }
-      if (r.result === 'FAIL' && (!r.comment?.trim() || !r.evidenceUrls?.trim())) {
-        Toast.show({ content: `Không đạt phải có mô tả và bằng chứng: ${it.criterionName}`, position: 'bottom' })
-        return
-      }
-      if (r.result === 'NA' && !r.comment?.trim()) {
-        Toast.show({ content: `N/A phải ghi rõ lý do: ${it.criterionName}`, position: 'bottom' })
-        return
-      }
-      submitItems.push({ criterionId: it.criterionId, result: r.result, comment: r.comment?.trim() || undefined, evidenceUrls: r.evidenceUrls?.trim() || undefined })
+      if (r.result === 'UNRATED') return // đã chặn ở trên, chỉ để thu hẹp kiểu
+      submitItems.push({
+        criterionId: it.criterionId,
+        result: r.result,
+        comment: r.comment?.trim() || undefined,
+        evidenceUrls: r.evidenceUrls?.trim() || undefined,
+      })
     }
+    setFocusRequest(null)
 
     try {
       await submit.mutateAsync({ id: insId, body: { items: submitItems } })
       clearDraft()
-      Toast.show({ icon: 'success', content: 'Nộp biên bản kiểm tra thành công!' })
+      mobileToast.success('Nộp biên bản kiểm tra thành công!')
       navigate('/qc')
     } catch (err: unknown) {
-      Toast.show({ content: (err as { message?: string })?.message ?? 'Lỗi khi nộp biên bản', position: 'bottom' })
+      mobileToast.fail((err as { message?: string })?.message ?? 'Lỗi khi nộp biên bản')
     }
   }
 
-  const [filterMode, setFilterMode] = useState<'all' | 'unrated' | 'fail'>('all')
+  if (isLoading || !ins) {
+    return <div style={{ padding: 24, textAlign: 'center', color: 'var(--app-text-secondary)' }}>Đang tải phiếu chấm...</div>
+  }
 
-  const indexById = useMemo(() => {
-    const map = new Map<number, number>()
-    ;(items ?? []).forEach((it, idx) => map.set(it.id, idx + 1))
-    return map
-  }, [items])
-
-  if (isLoading || !ins) return <div style={{ padding: 24, textAlign: 'center' }}>Đang tải thông tin biên bản kiểm tra...</div>
-
-  const totalCriteria = items?.length ?? 0
-  const ratedCount = items?.filter((it) => getRating(it).result !== 'UNRATED').length ?? 0
-  const failCount = items?.filter((it) => getRating(it).result === 'FAIL').length ?? 0
-  const passCount = items?.filter((it) => getRating(it).result === 'PASS').length ?? 0
-  const naCount = items?.filter((it) => getRating(it).result === 'NA').length ?? 0
-  const progressPercent = totalCriteria > 0 ? Math.round((ratedCount / totalCriteria) * 100) : 0
-  const gpsString = geoFix ? `GPS ${geoFix.lat.toFixed(6)}, ${geoFix.lng.toFixed(6)}` : undefined
-
-  const displayedItems = (items ?? []).filter((it) => {
-    if (filterMode === 'unrated') return getRating(it).result === 'UNRATED'
-    if (filterMode === 'fail') return getRating(it).result === 'FAIL'
-    return true
-  })
+  const ratings = (items ?? []).map((it) => getRating(it).result)
+  const totalCriteria = ratings.length
+  const ratedCount = ratings.filter((r) => r !== 'UNRATED').length
+  const inProgress = ins.status === 'IN_PROGRESS'
 
   return (
-    <div style={{ paddingBottom: 80, minHeight: '100vh', background: 'var(--app-surface-sunken)' }}>
-      <NavBar onBack={() => navigate('/qc')}>{ins.code}</NavBar>
+    <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', background: 'var(--app-surface-sunken)' }}>
+      <NavBar onBack={() => navigate('/qc')} style={{ background: 'var(--app-surface)', fontWeight: 600 }}>
+        {ins.code}
+      </NavBar>
 
-      {ins.status === 'IN_PROGRESS' && totalCriteria > 0 && (
-        <div
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 40,
-            background: 'var(--app-surface)',
-            borderBottom: '1px solid var(--app-border)',
-            padding: '8px 16px',
-            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-            <span>
-              Tiến độ: <b>{ratedCount}/{totalCriteria}</b> ({progressPercent}%)
-            </span>
-            <span>
-              <span style={{ color: 'var(--app-success)', fontWeight: 600 }}>{passCount} Đạt</span> ·{' '}
-              <span style={{ color: 'var(--app-danger)', fontWeight: 600 }}>{failCount} Lỗi</span> ·{' '}
-              <span>{naCount} N/A</span>
-            </span>
-          </div>
-          <ProgressBar percent={progressPercent} />
-        </div>
+      {inProgress && (
+        <ExecutionStickyProgress
+          ratedCount={ratedCount}
+          totalCriteria={totalCriteria}
+          passCount={ratings.filter((r) => r === 'PASS').length}
+          failCount={ratings.filter((r) => r === 'FAIL').length}
+          naCount={ratings.filter((r) => r === 'NA').length}
+        />
       )}
 
-      <div style={{ padding: 12 }}>
-        {(!isOnline || pendingCount > 0) && (
-          <div style={{ background: '#fffbe6', border: '1px solid #ffe58f', padding: '6px 12px', borderRadius: 8, marginBottom: 8, fontSize: 12, color: '#d46b08' }}>
-            {!isOnline ? '⚠️ Đang offline. ' : ''}
-            {pendingCount > 0 ? `Còn ${pendingCount} tệp chờ tải lên.${isSyncing ? ' Đang đồng bộ...' : ''}` : 'Dữ liệu được lưu nháp an toàn.'}
-          </div>
-        )}
+      {/* Nội dung trải hết bề ngang: PC full màn hình, điện thoại tự thu về 1 cột. */}
+      <div style={{ flex: 1, width: '100%', padding: 'clamp(12px, 2vw, 24px)', boxSizing: 'border-box' }}>
+        <ExecutionStatusBanner
+          isOnline={draft.isOnline}
+          pendingCount={pendingCount}
+          isSyncing={draft.isSyncing}
+          status={ins.status}
+          cancelReason={ins.cancelReason}
+        />
         <ExecutionHeaderCard
           inspection={ins}
-          totalCriteria={totalCriteria}
-          ratedCount={ratedCount}
-          passCount={passCount}
-          failCount={failCount}
-          naCount={naCount}
-          progressPercent={progressPercent}
+          remainingCount={totalCriteria - ratedCount}
           onQuickPassRemaining={onQuickPassRemaining}
         />
 
@@ -190,58 +155,24 @@ export function InspectionExecutionPage() {
             onCheckin={onPerformCheckin}
           />
         ) : (
-          <Space direction="vertical" block>
-            {ins.status !== 'IN_PROGRESS' && (
-              <Card style={{ borderRadius: 10, background: ins.status === 'CANCELLED' ? 'var(--app-danger-bg)' : 'var(--app-success-bg)', border: `1px solid ${ins.status === 'CANCELLED' ? 'var(--app-danger-border)' : 'var(--app-success-border)'}` }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: ins.status === 'CANCELLED' ? 'var(--app-danger)' : 'var(--app-success)' }}>
-                  {ins.status === 'SUBMITTED' && 'Phiếu chấm đã được nộp. Đang xử lý lỗi.'}
-                  {ins.status === 'AWAITING_ACK' && 'Phiếu không có lỗi. Chờ CHT xác nhận đã xem.'}
-                  {ins.status === 'COMPLETED' && 'Phiếu chấm đã hoàn thành toàn diện.'}
-                  {ins.status === 'CANCELLED' && `Phiếu đã bị huỷ${ins.cancelReason ? `: ${ins.cancelReason}` : ''}.`}
-                </div>
-              </Card>
-            )}
-
-            {ins.status === 'IN_PROGRESS' && totalCriteria > 5 && (
-              <Segmented
-                value={filterMode}
-                onChange={(v) => setFilterMode(v as 'all' | 'unrated' | 'fail')}
-                options={[
-                  { label: `Tất cả (${totalCriteria})`, value: 'all' },
-                  { label: `Chưa chấm (${totalCriteria - ratedCount})`, value: 'unrated' },
-                  { label: `Lỗi (${failCount})`, value: 'fail' },
-                ]}
-                style={{ marginBottom: 4 }}
-              />
-            )}
-
-            {displayedItems.map((it) => {
-              const originalIndex = indexById.get(it.id) ?? 1
-              return (
-                <InspectionCriterionCard
-                  key={it.id}
-                  index={originalIndex}
-                  item={it}
-                  rating={getRating(it)}
-                  onSetResult={(res: ItemResult) => setCriterionResult(it.criterionId, res)}
-                  onSetComment={(comment: string) => setCriterionComment(it.criterionId, comment)}
-                  onSetEvidence={(urls: string) => setCriterionEvidence(it.criterionId, urls)}
-                  onSetCriterionResult={setCriterionResult}
-                  onSetCriterionComment={setCriterionComment}
-                  onSetCriterionEvidence={setCriterionEvidence}
-                  inspectionId={insId}
-                  inspectorName={ins.inspectorName}
-                  restaurantName={ins.restaurantName}
-                  gpsCoords={gpsString}
-                  readOnly={ins.status !== 'IN_PROGRESS'}
-                />
-              )
-            })}
-          </Space>
+          <ExecutionCriteriaList
+            items={items}
+            insId={insId}
+            inspectorName={ins.inspectorName}
+            restaurantName={ins.restaurantName}
+            gpsCoords={geoFix ? `GPS ${geoFix.lat.toFixed(6)}, ${geoFix.lng.toFixed(6)}` : undefined}
+            readOnly={!inProgress}
+            highlightId={focusRequest?.criterionId}
+            focusRequest={focusRequest}
+            getRating={getRating}
+            onSetResult={draft.setCriterionResult}
+            onSetComment={draft.setCriterionComment}
+            onSetEvidence={draft.setCriterionEvidence}
+          />
         )}
       </div>
 
-      {ins.status === 'IN_PROGRESS' && (
+      {inProgress && (
         <ExecutionSubmitBar
           pendingCount={pendingCount}
           isPending={submit.isPending}

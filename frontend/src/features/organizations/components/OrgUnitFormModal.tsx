@@ -128,16 +128,15 @@ export function OrgUnitFormModal({ open, unit, fixedUnitType, onClose }: OrgUnit
         </div>
 
         {/* Bước 2: Thông tin định danh cơ bản */}
-        <div
-          style={{
-            padding: '14px 16px 4px',
-            borderRadius: 12,
-            border: '1px solid #e2e8f0',
-            background: '#ffffff',
-            marginBottom: 14,
-          }}
-        >
-          <Row gutter={12}>
+        <div className="drawer-form-card">
+          <div className="drawer-form-card__header">
+            <span className="drawer-form-card__badge drawer-form-card__badge--blue">
+              {isRestaurant ? <ShopOutlined /> : <ApartmentOutlined />} Thông tin cơ sở & Quản lý
+            </span>
+            <span className="drawer-form-card__hint">Đơn vị chủ quản, mã định danh và địa chỉ kinh doanh</span>
+          </div>
+          <div className="drawer-form-card__body">
+            <Row gutter={12}>
             <Col xs={24} sm={15}>
               <FormSelect<OrgUnitFormValues, number>
                 control={control}
@@ -195,6 +194,7 @@ export function OrgUnitFormModal({ open, unit, fixedUnitType, onClose }: OrgUnit
             </Col>
           </Row>
         </div>
+      </div>
 
         {/* Bước 3: Cấu hình chuyên biệt cho Nhà hàng (GPS + Ngưỡng nâng mức) */}
         {isRestaurant && <RestaurantFormSection control={control} setValue={setValue} unit={unit} />}

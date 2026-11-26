@@ -24,6 +24,11 @@
   white-space: nowrap !important;
 }
 
+.ant-table-wrapper .ant-table-tbody > tr:not(.ant-table-measure-row) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 49px;
+}
+
 .ant-table-wrapper .ant-table-tbody > tr > td {
   border-bottom: 1px solid rgba(0, 0, 0, 0.04) !important;
   padding: 11px 14px !important;
@@ -86,7 +91,7 @@
   justify-content: center !important;
   border-radius: 6px !important;
   font-size: 14px !important;
-  transition: all 0.15s ease !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
   background: transparent !important;
   border: 1px solid transparent !important;
 }
@@ -104,72 +109,324 @@
 .action-btn-neutral:hover:not(:disabled) { color: #0f172a !important; background: #f1f5f9 !important; border-color: #e2e8f0 !important; }
 .action-btn:disabled { opacity: 0.35; }
 
-/* 3 nút Excel góc trên: Viền trắng rõ nét (line trắng), ruột kính trong có màu nhẹ, chữ & icon đậm sắc nét */
+/* 3 nút Excel góc trên: Kính nhám Apple Frosted Glass mờ ảo, chữ trắng sáng sắc nét, icon màu tươi */
 .btn-tint-excel,
 .btn-tint-import,
 .btn-tint-template,
 .btn-tint-amber,
 .btn-tint-surprise {
-  border: 1.5px solid rgba(255, 255, 255, 0.92) !important;
-  backdrop-filter: blur(14px) saturate(150%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+  background: rgba(255, 255, 255, 0.26) !important;
+  backdrop-filter: blur(28px) saturate(160%) brightness(0.92) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(160%) brightness(0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+  border-radius: 10px !important;
   font-weight: 600 !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
-  text-shadow: none !important;
-  transition: all 0.15s ease !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-.btn-tint-excel {
-  color: #065f46 !important;
-  background: rgba(236, 253, 245, 0.72) !important;
+.btn-tint-excel :is(span, .ant-btn-icon) {
+  color: #ffffff !important;
 }
-.btn-tint-excel .anticon { color: #059669 !important; }
+.btn-tint-excel .anticon {
+  color: #34d399 !important;
+  font-size: 15px !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
 .btn-tint-excel:hover:not(:disabled) {
-  background: rgba(220, 252, 231, 0.88) !important;
-  border-color: #ffffff !important;
-  color: #064e3b !important;
+  background: rgba(16, 185, 129, 0.22) !important;
+  border-color: rgba(52, 211, 153, 0.7) !important;
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  transform: translateY(-1px);
 }
 
-.btn-tint-import {
-  color: #1e40af !important;
-  background: rgba(239, 246, 255, 0.72) !important;
+.btn-tint-import :is(span, .ant-btn-icon) {
+  color: #ffffff !important;
 }
-.btn-tint-import .anticon { color: #2563eb !important; }
+.btn-tint-import .anticon {
+  color: #60a5fa !important;
+  font-size: 15px !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
 .btn-tint-import:hover:not(:disabled) {
-  background: rgba(219, 234, 254, 0.88) !important;
-  border-color: #ffffff !important;
-  color: #1e3a8a !important;
+  background: rgba(37, 99, 235, 0.22) !important;
+  border-color: rgba(96, 165, 250, 0.7) !important;
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  transform: translateY(-1px);
 }
 
-.btn-tint-template {
-  color: #92400e !important;
-  background: rgba(255, 251, 235, 0.72) !important;
+.btn-tint-template :is(span, .ant-btn-icon) {
+  color: #ffffff !important;
 }
-.btn-tint-template .anticon { color: #d97706 !important; }
+.btn-tint-template .anticon {
+  color: #fbbf24 !important;
+  font-size: 15px !important;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
 .btn-tint-template:hover:not(:disabled) {
-  background: rgba(254, 243, 199, 0.88) !important;
-  border-color: #ffffff !important;
-  color: #78350f !important;
+  background: rgba(245, 158, 11, 0.22) !important;
+  border-color: rgba(251, 191, 36, 0.7) !important;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  transform: translateY(-1px);
 }
 
 .btn-tint-amber,
 .btn-tint-surprise {
-  color: #92400e !important;
-  background: rgba(255, 251, 235, 0.82) !important;
+  color: #ffffff !important;
+}
+.btn-tint-amber .anticon,
+.btn-tint-surprise .anticon { color: #fbbf24 !important; }
+.btn-tint-amber .ant-badge,
+.btn-tint-surprise .ant-badge { color: #ffffff !important; }
+.btn-tint-amber:hover:not(:disabled),
+.btn-tint-surprise:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.22) !important;
+  border-color: rgba(251, 191, 36, 0.7) !important;
+  transform: translateY(-1px);
+}
+.btn-tint-amber:hover:not(:disabled) .ant-badge,
+.btn-tint-surprise:hover:not(:disabled) .ant-badge {
+  color: #ffffff !important;
+}
+
+.btn-tint-amber,
+.btn-tint-surprise {
+  color: #b45309 !important;
 }
 .btn-tint-amber .anticon,
 .btn-tint-surprise .anticon { color: #d97706 !important; }
 .btn-tint-amber .ant-badge,
-.btn-tint-surprise .ant-badge { color: #92400e !important; }
+.btn-tint-surprise .ant-badge { color: #b45309 !important; }
 .btn-tint-amber:hover:not(:disabled),
 .btn-tint-surprise:hover:not(:disabled) {
-  background: rgba(254, 243, 199, 0.95) !important;
-  border-color: #ffffff !important;
-  color: #78350f !important;
+  background: #fffbeb !important;
+  border-color: #fde68a !important;
+  color: #92400e !important;
+  transform: translateY(-1px);
 }
 .btn-tint-amber:hover:not(:disabled) .ant-badge,
 .btn-tint-surprise:hover:not(:disabled) .ant-badge {
-  color: #78350f !important;
+  color: #92400e !important;
+}
+
+/* ==========================================================================
+   Segmented Action Pill (1 capsule button with 2 subtle colored tabs inside)
+   ========================================================================== */
+.segmented-action-pill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1);
+  padding: 3px;
+  gap: 2px;
+  height: 38px;
+  box-sizing: border-box;
+}
+
+.segmented-action-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  height: 30px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+  user-select: none;
+  line-height: 1;
+}
+
+.segmented-action-tab:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.segmented-action-tab:active {
+  background: rgba(15, 23, 42, 0.09);
+  transform: scale(0.98);
+}
+
+.segmented-action-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.segmented-action-tab:hover .segmented-action-icon {
+  transform: scale(1.08);
+}
+
+.segmented-action-icon--blue {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.segmented-action-icon--purple {
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+.segmented-action-separator {
+  width: 1px;
+  height: 18px;
+  background: rgba(15, 23, 42, 0.12);
+  flex-shrink: 0;
+  margin: 0 1px;
+}
+
+/* ==========================================================================
+   Criterion Mode Switcher Tabs (Inside Modal - Premium Apple Glass Bento)
+   ========================================================================== */
+.criterion-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+  background: #f1f5f9;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.04);
+}
+
+.criterion-mode-tab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+  position: relative;
+}
+
+.criterion-mode-tab:hover:not(.criterion-mode-tab--active-single):not(.criterion-mode-tab--active-batch) {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(203, 213, 225, 0.8);
+}
+
+/* Tab 1: Single Mode Active */
+.criterion-mode-tab--active-single {
+  background: #ffffff !important;
+  border-color: #3b82f6 !important;
+  box-shadow: 0 4px 16px -2px rgba(37, 99, 235, 0.16), 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+}
+
+.criterion-mode-tab--active-single .criterion-mode-tab__title {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.criterion-mode-tab--active-single .criterion-mode-tab__icon--single {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+}
+
+/* Tab 2: Batch Mode Active */
+.criterion-mode-tab--active-batch {
+  background: #ffffff !important;
+  border-color: #8b5cf6 !important;
+  box-shadow: 0 4px 16px -2px rgba(139, 92, 246, 0.16), 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+}
+
+.criterion-mode-tab--active-batch .criterion-mode-tab__title {
+  color: #6d28d9;
+  font-weight: 700;
+}
+
+.criterion-mode-tab--active-batch .criterion-mode-tab__icon--batch {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
+}
+
+.criterion-mode-tab__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.criterion-mode-tab__icon--single {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.criterion-mode-tab__icon--batch {
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+.criterion-mode-tab__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.criterion-mode-tab__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  letter-spacing: -0.01em;
+}
+
+.criterion-mode-tab__subtitle {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.criterion-mode-tab:hover .criterion-mode-tab__icon {
+  transform: scale(1.08);
+}
+
+.criterion-mode-tab__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.criterion-mode-tab__title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #334155;
+  letter-spacing: -0.01em;
+  transition: color 0.15s ease;
+}
+
+.criterion-mode-tab__subtitle {
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.2;
 }
 
 /* Khung TableCard */
@@ -189,9 +446,7 @@
 .status-tag,
 .unit-tag,
 .code-tag--blue,
-.risk-tag,
-.plan-team__code,
-.plan-team__load {
+.risk-tag {
   display: inline-flex !important;
   align-items: center;
   gap: 4px;
@@ -226,7 +481,7 @@
 .unit-tag--department:hover { background: #ede9fe !important; }
 
 /* Màu mã hệ thống (mã đơn vị, mã biên bản, MSNV…) */
-.code-tag--blue, .ant-tag.code-tag--blue, .plan-team__code { background: #eff6ff !important; color: #1d4ed8 !important; border-color: #dbeafe !important; }
+.code-tag--blue, .ant-tag.code-tag--blue { background: #eff6ff !important; color: #1d4ed8 !important; border-color: #dbeafe !important; }
 
 /* Màu mức độ rủi ro M1–M5 */
 .risk-tag { justify-content: center; }
@@ -274,3 +529,31 @@
 .esc-cell__item.is-custom b { color: #c2410c; }
 .esc-cell__item em { font-style: normal; color: #94a3b8; }
 .row--custom-escalation > td:first-child { box-shadow: inset 3px 0 0 #f97316; }
+
+/* ==========================================================================
+   Thẻ "N lỗi tồn đọng" trên dòng nhà hàng + popover danh sách lỗi chưa khắc phục từ kỳ trước
+   ========================================================================== */
+.prior-warn-tag {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 4px;
+  padding: 1px 8px; border-radius: 6px; cursor: default;
+  font-size: 12px; font-weight: 600; line-height: 20px;
+  color: #b45309; background: #fffbeb; border: 1px solid #fde68a;
+}
+.prior-warn { width: 360px; max-width: calc(80vw / var(--app-zoom)); }
+.prior-warn__head {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px;
+  background: #fffbeb; border-bottom: 1px solid #fef3c7; border-radius: 8px 8px 0 0;
+}
+.prior-warn__head > .anticon { margin-top: 3px; font-size: 15px; color: #d97706; }
+.prior-warn__head strong { display: block; font-size: 14px; font-weight: 600; color: #1d1d1f; }
+.prior-warn__head small { display: block; margin-top: 1px; font-size: 12px; color: #6e6e73; }
+.prior-warn__list { list-style: none; margin: 0; padding: 4px 0; max-height: 300px; overflow-y: auto; }
+.prior-warn__list li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 14px; }
+.prior-warn__list li + li { border-top: 1px solid #f2f2f4; }
+.prior-warn__list .risk-tag { flex: 0 0 auto; min-width: 34px; margin-top: 1px; }
+.prior-warn__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.prior-warn__name { font-size: 13px; line-height: 1.45; color: #1d1d1f; }
+.prior-warn__meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: #6e6e73; }
+.prior-warn__meta > span + span::before { content: '·'; margin-right: 10px; color: #c7c7cc; }
+.prior-warn__late { color: #d70015; font-weight: 600; }
+.prior-warn__empty { margin: 0; padding: 12px 14px; font-size: 13px; color: #3a3a3c; }

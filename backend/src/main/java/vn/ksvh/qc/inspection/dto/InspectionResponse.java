@@ -12,6 +12,7 @@ import vn.ksvh.qc.inspection.domain.Inspection;
 import vn.ksvh.qc.inspection.domain.InspectionStatus;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 public record InspectionResponse(
@@ -51,8 +52,19 @@ public record InspectionResponse(
         String maxRiskLevel,
         String notes,
         Instant createdAt,
-        List<InspectionItemResponse> items
+        List<InspectionItemResponse> items,
+        /** Hạn chấm: hạn riêng của dòng phân công, nếu không có thì hạn kết thúc kế hoạch; null với phiếu không thuộc kế hoạch. Chỉ điền ở /my-tasks. */
+        @Schema(nullable = true) LocalDate dueDate
 ) {
+    /** Bản sao kèm hạn chấm. */
+    public InspectionResponse withDueDate(LocalDate due) {
+        return new InspectionResponse(id, code, planId, restaurantId, restaurantName, templateId, templateName, inspectorId,
+                inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, checkinLat,
+                checkinLng, checkinDistanceM, checkinAt, submittedAt, completedAt, acknowledgedAt, totalCriteria,
+                passedCriteria, failedCriteria, naCriteria, complianceScore, adjustedComplianceScore, totalRiskScore,
+                maxRiskLevel, notes, createdAt, items, due);
+    }
+
     public static InspectionResponse from(Inspection i, String restaurantName, String templateName, String inspectorName,
                                           int totalRiskScore, String maxRiskLevel) {
         return from(i, restaurantName, templateName, inspectorName, totalRiskScore, maxRiskLevel, List.of(), false, java.util.Set.of());
@@ -126,7 +138,8 @@ public record InspectionResponse(
                 maxRiskLevel,
                 i.getNotes(),
                 i.getCreatedAt(),
-                items
+                items,
+                null
         );
     }
 
@@ -170,7 +183,8 @@ public record InspectionResponse(
                 maxRiskLevel,
                 i.getNotes(),
                 i.getCreatedAt(),
-                List.of()
+                List.of(),
+                null
         );
     }
 }

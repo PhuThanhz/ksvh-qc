@@ -17,7 +17,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   return (
     <div
       style={{
-        minHeight: '100vh',
+        minHeight: 'calc(100vh / var(--app-zoom))',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',

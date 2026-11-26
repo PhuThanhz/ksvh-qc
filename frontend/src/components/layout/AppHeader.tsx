@@ -1,5 +1,5 @@
 import { Flex } from 'antd'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { SidebarToggleButton } from '@/components/layout/SidebarToggleButton'
 import { NotificationBell } from '@/features/notifications'
 
@@ -16,7 +16,7 @@ export interface AppHeaderProps {
 }
 
 /** Thanh trên cùng: nút thu gọn sidebar (trái), ngày hôm nay và chuông thông báo (phải). Tên trang hiện ở tiêu đề trang. */
-export function AppHeader({ collapsed, onToggleSidebar }: AppHeaderProps) {
+export const AppHeader = memo(function AppHeader({ collapsed, onToggleSidebar }: AppHeaderProps) {
   const [todayString] = useState(() => DATE_FORMATTER.format(new Date()))
 
   return (
@@ -33,4 +33,4 @@ export function AppHeader({ collapsed, onToggleSidebar }: AppHeaderProps) {
       </Flex>
     </Flex>
   )
-}
+})

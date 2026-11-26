@@ -1,5 +1,5 @@
 import { AimOutlined, AlertOutlined, CompassOutlined, EnvironmentOutlined } from '@ant-design/icons'
-import { Button, Col, Flex, Row, Typography } from 'antd'
+import { Button, Col, Flex, Row } from 'antd'
 import { useEffect } from 'react'
 import type { Control, UseFormSetValue } from 'react-hook-form'
 import { FormNumber } from '@/components/data-entry/FormNumber'
@@ -38,40 +38,11 @@ export function RestaurantFormSection({ control, setValue, unit }: RestaurantFor
   return (
     <Flex vertical gap={14} style={{ marginTop: 4 }}>
       {/* Khối 1: Định vị GPS & Bán kính Check-in */}
-      <div
-        style={{
-          padding: '14px 16px 4px',
-          borderRadius: 12,
-          border: '1px solid #e2e8f0',
-          background: '#f8fafc',
-        }}
-      >
-        <Flex align="center" justify="space-between" style={{ marginBottom: 12 }}>
-          <Flex align="center" gap={8}>
-            <span
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 8,
-                background: '#eff6ff',
-                color: '#2563eb',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 14,
-              }}
-            >
-              <CompassOutlined />
-            </span>
-            <div>
-              <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
-                Định vị GPS & Bán kính Check-in
-              </div>
-              <div style={{ fontSize: 12, color: '#64748b' }}>
-                Xác thực vị trí thực tế khi chuyên viên KSVH bắt đầu kiểm tra tại cơ sở
-              </div>
-            </div>
-          </Flex>
+      <div className="drawer-form-card" style={{ marginBottom: 0 }}>
+        <div className="drawer-form-card__header">
+          <span className="drawer-form-card__badge drawer-form-card__badge--emerald">
+            <CompassOutlined /> Định vị GPS & Bán kính Check-in
+          </span>
           {setValue && (
             <Button
               size="small"
@@ -83,7 +54,8 @@ export function RestaurantFormSection({ control, setValue, unit }: RestaurantFor
               Lấy toạ độ hiện tại
             </Button>
           )}
-        </Flex>
+        </div>
+        <div className="drawer-form-card__body">
 
         {unit && (
           <div
@@ -145,42 +117,20 @@ export function RestaurantFormSection({ control, setValue, unit }: RestaurantFor
             />
           </Col>
         </Row>
+        </div>
       </div>
 
       {/* Khối 2: Cấu hình ngưỡng nâng mức rủi ro riêng */}
-      <div
-        style={{
-          padding: '14px 16px 4px',
-          borderRadius: 12,
-          border: '1px solid #fed7aa',
-          background: '#fffaf5',
-        }}
-      >
-        <Flex align="center" gap={8} style={{ marginBottom: 12 }}>
-          <span
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 8,
-              background: '#ffedd5',
-              color: '#ea580c',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 14,
-            }}
-          >
-            <AlertOutlined />
+      <div className="drawer-form-card">
+        <div className="drawer-form-card__header">
+          <span className="drawer-form-card__badge drawer-form-card__badge--amber">
+            <AlertOutlined /> Quy tắc nâng mức rủi ro riêng (Tuỳ chọn)
           </span>
-          <div>
-            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
-              Quy tắc nâng mức rủi ro riêng (Tuỳ chọn)
-            </div>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Dành cho cơ sở đặc thù (VD: Fine Dining). Để trống để áp dụng quy tắc chung toàn hệ thống.
-            </Typography.Text>
-          </div>
-        </Flex>
+          <span className="drawer-form-card__hint">
+            Dành cho cơ sở đặc thù (để trống để dùng quy tắc chung)
+          </span>
+        </div>
+        <div className="drawer-form-card__body">
 
         <Row gutter={12}>
           <Col xs={24} sm={8}>
@@ -217,6 +167,7 @@ export function RestaurantFormSection({ control, setValue, unit }: RestaurantFor
             />
           </Col>
         </Row>
+        </div>
       </div>
     </Flex>
   )

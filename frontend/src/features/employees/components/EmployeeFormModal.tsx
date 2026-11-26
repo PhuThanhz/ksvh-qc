@@ -104,7 +104,7 @@ export function EmployeeFormModal({ open, employee, onClose }: EmployeeFormModal
       cancelText="Huỷ"
       width={720}
       centered
-      styles={{ body: { maxHeight: 'calc(100vh - 180px)', overflowY: 'auto', paddingRight: 4 } }}
+      styles={{ body: { maxHeight: 'calc(100vh / var(--app-zoom) - 180px)', overflowY: 'auto', paddingRight: 4 } }}
       confirmLoading={save.isPending}
       onOk={() => void onSubmit()}
       onCancel={onClose}

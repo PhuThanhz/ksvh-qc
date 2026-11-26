@@ -11,7 +11,7 @@ interface Props {
 
 export function ExecutionCheckinCard({ isRemote, geoFix, geoStatus, isPending, onCheckin }: Props) {
   return (
-    <Card title="Bắt đầu kiểm tra" style={{ borderRadius: 10 }}>
+    <Card title="Bắt đầu kiểm tra" style={{ borderRadius: 'var(--radius-lg)', border: '1px solid var(--app-border)' }}>
       <p style={{ fontSize: 14 }}>
         {isRemote
           ? 'Phiếu kiểm tra từ xa: bấm Bắt đầu để mở bảng chấm.'
@@ -42,7 +42,20 @@ export function ExecutionCheckinCard({ isRemote, geoFix, geoStatus, isPending, o
               : 'Đang lấy vị trí…'}
           </div>
         ))}
-      <Button block color="primary" size="large" loading={isPending} onClick={onCheckin}>
+      <Button
+        block
+        loading={isPending}
+        onClick={onCheckin}
+        style={{
+          height: 44,
+          fontSize: 15,
+          fontWeight: 600,
+          border: 'none',
+          borderRadius: 'var(--radius-full)',
+          color: 'var(--app-on-dark)',
+          background: 'var(--app-info)',
+        }}
+      >
         Bắt đầu kiểm tra
       </Button>
     </Card>

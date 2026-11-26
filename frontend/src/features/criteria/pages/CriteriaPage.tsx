@@ -1,5 +1,5 @@
-import { PlusCircleOutlined, UnorderedListOutlined } from '@ant-design/icons'
-import { Button, Space } from 'antd'
+import { PlusCircleOutlined } from '@ant-design/icons'
+import { Button } from 'antd'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { PageContainer } from '@/components/layout/PageContainer'
@@ -31,21 +31,13 @@ export function CriteriaPage() {
       headerExtra={<CriteriaExcelActions />}
       extra={
         <ProtectedAction access={PERMISSIONS.CRITERIA.MANAGE}>
-          <Space>
-            <Button
-              type="primary"
-              icon={<PlusCircleOutlined />}
-              onClick={() => setCriterionModal({ open: true, defaultGroupId: initialGroupId, defaultMode: 'single' })}
-            >
-              Thêm tiêu chí
-            </Button>
-            <Button
-              icon={<UnorderedListOutlined />}
-              onClick={() => setCriterionModal({ open: true, defaultGroupId: initialGroupId, defaultMode: 'batch' })}
-            >
-              Thêm hàng loạt
-            </Button>
-          </Space>
+          <Button
+            type="primary"
+            icon={<PlusCircleOutlined />}
+            onClick={() => setCriterionModal({ open: true, defaultGroupId: initialGroupId, defaultMode: 'single' })}
+          >
+            Thêm tiêu chí
+          </Button>
         </ProtectedAction>
       }
     >

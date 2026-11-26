@@ -1,4 +1,4 @@
-import { Card } from 'antd-mobile'
+import type { CSSProperties } from 'react'
 
 interface Props {
   isOnline: boolean
@@ -8,51 +8,39 @@ interface Props {
   cancelReason?: string
 }
 
+const STATUS_MESSAGE: Record<string, string> = {
+  SUBMITTED: 'Phiếu chấm đã được nộp. Đang xử lý lỗi.',
+  AWAITING_ACK: 'Phiếu không có lỗi. Chờ CHT xác nhận đã xem.',
+  COMPLETED: 'Phiếu chấm đã hoàn thành.',
+}
+
+const bannerStyle = (tone: 'warning' | 'success' | 'danger'): CSSProperties => ({
+  padding: '8px 12px',
+  marginBottom: 10,
+  borderRadius: 'var(--radius-md)',
+  fontSize: 13,
+  fontWeight: 600,
+  color: `var(--app-${tone})`,
+  background: `var(--app-${tone}-bg)`,
+  border: `1px solid var(--app-${tone}-border)`,
+})
+
+/** Băng offline / ảnh chờ tải và băng trạng thái phiếu đã đóng (chỉ đọc). */
 export function ExecutionStatusBanner({ isOnline, pendingCount, isSyncing, status, cancelReason }: Props) {
+  const closedMessage =
+    status === 'CANCELLED' ? `Phiếu đã bị huỷ${cancelReason ? `: ${cancelReason}` : ''}.` : status ? STATUS_MESSAGE[status] : undefined
+
   return (
     <>
       {(!isOnline || pendingCount > 0) && (
-        <div
-          style={{
-            background: '#fffbe6',
-            border: '1px solid #ffe58f',
-            padding: '6px 12px',
-            borderRadius: 8,
-            marginBottom: 8,
-            fontSize: 12,
-            color: '#d46b08',
-          }}
-        >
-          {!isOnline ? '⚠️ Đang offline. ' : ''}
+        <div role="status" style={bannerStyle('warning')}>
+          {!isOnline ? '⚠ Đang offline. ' : ''}
           {pendingCount > 0
             ? `Còn ${pendingCount} tệp chờ tải lên.${isSyncing ? ' Đang đồng bộ...' : ''}`
             : 'Dữ liệu được lưu nháp an toàn.'}
         </div>
       )}
-
-      {status && status !== 'ASSIGNED' && status !== 'IN_PROGRESS' && (
-        <Card
-          style={{
-            borderRadius: 10,
-            background: status === 'CANCELLED' ? 'var(--app-danger-bg)' : 'var(--app-success-bg)',
-            border: `1px solid ${status === 'CANCELLED' ? 'var(--app-danger-border)' : 'var(--app-success-border)'}`,
-            marginBottom: 8,
-          }}
-        >
-          <div
-            style={{
-              fontSize: 13,
-              fontWeight: 600,
-              color: status === 'CANCELLED' ? 'var(--app-danger)' : 'var(--app-success)',
-            }}
-          >
-            {status === 'SUBMITTED' && 'Biên bản kiểm tra đã được nộp. Đang xử lý khắc phục vi phạm.'}
-            {status === 'AWAITING_ACK' && 'Biên bản không có vi phạm. Chờ cơ sở xác nhận.'}
-            {status === 'COMPLETED' && 'Biên bản kiểm tra đã hoàn tất toàn diện.'}
-            {status === 'CANCELLED' && `Đợt kiểm tra đã bị huỷ${cancelReason ? `: ${cancelReason}` : ''}.`}
-          </div>
-        </Card>
-      )}
+      {closedMessage && <div style={bannerStyle(status === 'CANCELLED' ? 'danger' : 'success')}>{closedMessage}</div>}
     </>
   )
 }

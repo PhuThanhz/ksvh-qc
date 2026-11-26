@@ -24,6 +24,7 @@ export const inspectionKeys = {
   inspections: () => [...inspectionKeys.all, 'records'] as const,
   inspectionList: (params?: Record<string, unknown>) => [...inspectionKeys.inspections(), 'list', params] as const,
   myTasks: () => [...inspectionKeys.inspections(), 'my-tasks'] as const,
+  teamTasks: () => [...inspectionKeys.inspections(), 'team-tasks'] as const,
   inspection: (id: Id) => [...inspectionKeys.inspections(), 'detail', id] as const,
   items: (id: Id) => [...inspectionKeys.inspections(), 'items', id] as const,
 
@@ -49,10 +50,20 @@ export function useInspections(params?: {
   })
 }
 
-export function useMyTasks() {
+export function useMyTasks(enabled = true) {
   return useQuery({
     queryKey: inspectionKeys.myTasks(),
     queryFn: () => inspectionsApi.myTasks(),
+    enabled,
+  })
+}
+
+/** Phiếu được giao / đang chấm của cả đội – chỉ gọi khi có quyền xem tất cả phiếu. */
+export function useTeamTasks(enabled: boolean) {
+  return useQuery({
+    queryKey: inspectionKeys.teamTasks(),
+    queryFn: () => inspectionsApi.teamTasks(),
+    enabled,
   })
 }
 

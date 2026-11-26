@@ -7,6 +7,12 @@ import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { antdTheme } from '@/app/config/theme'
 
+/** Bản vi-VN của antd-mobile dịch sai tên thứ ("Một, Hai…" thay cho Thứ 2, Thứ 3…) → ghi đè thành T2…CN. */
+const mobileLocale = {
+  ...mobileVi,
+  Calendar: { ...mobileVi.Calendar, markItems: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+}
+
 // antd-mobile dùng hàm render cũ cho Toast/Dialog; khai báo lại để chạy với React 19.
 unstableSetRender((node, container) => {
   const root = createRoot(container)
@@ -25,7 +31,7 @@ export function AppProviders({ queryClient, children }: AppProvidersProps) {
     <QueryClientProvider client={queryClient}>
       <AntdConfig locale={antdVi} theme={antdTheme}>
         <AntdApp>
-          <MobileConfig locale={mobileVi}>{children}</MobileConfig>
+          <MobileConfig locale={mobileLocale}>{children}</MobileConfig>
         </AntdApp>
       </AntdConfig>
     </QueryClientProvider>

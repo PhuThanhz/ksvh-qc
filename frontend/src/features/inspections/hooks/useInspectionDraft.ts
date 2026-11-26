@@ -17,7 +17,9 @@ export function useInspectionDraft(insId: number, status?: string) {
   })
 
   const latestRef = useRef({ overrides, insId, status })
-  latestRef.current = { overrides, insId, status }
+  useEffect(() => {
+    latestRef.current = { overrides, insId, status }
+  })
 
   const { isOnline, pendingCount, isSyncing } = useOfflineSync(insId, (critId, newKey) => {
     setOverrides((prev) => {

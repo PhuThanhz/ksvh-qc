@@ -61,7 +61,7 @@ export function DetailDrawer(props: DetailDrawerProps) {
       open={open}
       onClose={onClose}
       placement="bottom"
-      size={props.fit ? 'auto' : 'calc(100vh - 24px)'}
+      size={props.fit ? 'auto' : 'calc(100vh / var(--app-zoom) - 24px)'}
       closable={false}
       mask={{ closable: props.maskClosable ?? true }}
       afterOpenChange={(visible) => {
@@ -71,15 +71,6 @@ export function DetailDrawer(props: DetailDrawerProps) {
       rootClassName={props.fit ? 'detail-drawer detail-drawer--fit' : 'detail-drawer'}
       title={
         <Flex align="center" gap={12}>
-          {/* Nút đóng đứng đầu bên trái tiêu đề – thống nhất mọi drawer */}
-          <Button
-            type="text"
-            shape="circle"
-            className="detail-drawer__close-btn"
-            icon={<CloseOutlined style={{ fontSize: 13, color: '#64748b' }} />}
-            onClick={onClose}
-            aria-label="Đóng"
-          />
           {icon && <span className="detail-drawer__icon">{icon}</span>}
           <div style={{ minWidth: 0 }}>
             <Typography.Title level={5} className="detail-drawer__title">{title}</Typography.Title>
@@ -87,6 +78,14 @@ export function DetailDrawer(props: DetailDrawerProps) {
           </div>
         </Flex>
       }
+      drawerRender={(node) => (
+        <>
+          <button type="button" className="detail-drawer__close" aria-label="Đóng" onClick={onClose}>
+            <CloseOutlined />
+          </button>
+          {node}
+        </>
+      )}
       footer={
         <Flex justify="space-between" align="center" gap={12} wrap>
           <span className="detail-drawer__audit">

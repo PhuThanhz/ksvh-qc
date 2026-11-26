@@ -1,10 +1,6 @@
-import {
-  BgColorsOutlined,
-  DownOutlined,
-  LogoutOutlined,
-} from '@ant-design/icons'
-import { Avatar, Dropdown, Flex, Tooltip, Typography, type MenuProps } from 'antd'
-import { lazy, Suspense, useState } from 'react'
+import { BgColorsOutlined, DownOutlined, LogoutOutlined } from '@ant-design/icons'
+import { Avatar, Dropdown, Flex, Tooltip } from 'antd'
+import React, { lazy, Suspense, useState } from 'react'
 import type { LayoutUser } from '@/components/layout/menu.types'
 import { roleLabel } from '@/permissions'
 
@@ -19,7 +15,6 @@ export interface SidebarProfileProps {
 
 function cleanDisplayName(fullName?: string): string {
   if (!fullName) return 'Người dùng'
-  // Loại bỏ các hậu tố ngoặc đơn chức vụ nếu có ví dụ: "Nguyễn Hoàng Minh (Quản trị Hệ thống)" -> "Nguyễn Hoàng Minh"
   return fullName.replace(/\s*\([^)]*\)/g, '').trim() || fullName
 }
 
@@ -42,44 +37,14 @@ function getPrimaryRoleLabel(roles?: readonly string[]): string {
   return roleLabel(roles[0]!)
 }
 
-export function SidebarProfile({ user, onLogout, loggingOut, collapsed }: SidebarProfileProps) {
+export const SidebarProfile = React.memo(function SidebarProfile({
+  user,
+  onLogout,
+  loggingOut,
+  collapsed,
+}: SidebarProfileProps) {
+  const [dropdownOpen, setDropdownOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
-
-  const dropdownItems: MenuProps['items'] = [
-    {
-      key: 'profile-info',
-      disabled: true,
-      style: { cursor: 'default', opacity: 1 },
-      label: (
-        <Flex vertical gap={2} style={{ padding: '4px 2px', maxWidth: 260 }}>
-          <Typography.Text strong style={{ fontSize: 13.5, color: '#0f172a' }}>
-            {cleanDisplayName(user?.fullName)}
-          </Typography.Text>
-          <Typography.Text
-            type="secondary"
-            style={{ fontSize: 12, lineHeight: 1.4, color: '#64748b' }}
-          >
-            {getPrimaryRoleLabel(user?.roles)}
-          </Typography.Text>
-        </Flex>
-      ),
-    },
-    { type: 'divider' },
-    {
-      key: 'theme',
-      icon: <BgColorsOutlined />,
-      label: 'Đổi chủ đề / hình nền',
-      onClick: () => setThemeOpen(true),
-    },
-    {
-      key: 'logout',
-      icon: <LogoutOutlined />,
-      label: loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất',
-      danger: true,
-      disabled: loggingOut,
-      onClick: onLogout,
-    },
-  ]
 
   const avatar = (
     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -121,7 +86,70 @@ export function SidebarProfile({ user, onLogout, loggingOut, collapsed }: Sideba
         background: 'transparent',
       }}
     >
-      <Dropdown menu={{ items: dropdownItems }} trigger={['click']} placement="topRight">
+      <Dropdown
+        open={dropdownOpen}
+        onOpenChange={setDropdownOpen}
+        trigger={['click']}
+        placement="topLeft"
+        rootClassName="sidebar-profile-dropdown"
+        popupRender={() => (
+          <div className="sidebar-profile-flyout">
+            <div className="sidebar-profile-flyout__header">
+              <Avatar size={40} className="sidebar-profile-flyout__avatar">
+                {initialsOf(user?.fullName)}
+              </Avatar>
+              <div className="sidebar-profile-flyout__info">
+                <div className="sidebar-profile-flyout__name" title={cleanDisplayName(user?.fullName)}>
+                  {cleanDisplayName(user?.fullName)}
+                </div>
+                <div className="sidebar-profile-flyout__role-badge">
+                  <span className="sidebar-profile-flyout__status-dot" />
+                  <span>{getPrimaryRoleLabel(user?.roles)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="sidebar-profile-flyout__menu">
+              <button
+                type="button"
+                className="sidebar-profile-flyout__item"
+                onClick={() => {
+                  setDropdownOpen(false)
+                  setThemeOpen(true)
+                }}
+              >
+                <span className="sidebar-profile-flyout__icon sidebar-profile-flyout__icon--theme">
+                  <BgColorsOutlined />
+                </span>
+                <div className="sidebar-profile-flyout__text">
+                  <span className="sidebar-profile-flyout__title">Đổi chủ đề / Hình nền</span>
+                  <span className="sidebar-profile-flyout__desc">Tùy biến không gian làm việc</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="sidebar-profile-flyout__item sidebar-profile-flyout__item--danger"
+                disabled={loggingOut}
+                onClick={() => {
+                  setDropdownOpen(false)
+                  onLogout()
+                }}
+              >
+                <span className="sidebar-profile-flyout__icon sidebar-profile-flyout__icon--logout">
+                  <LogoutOutlined />
+                </span>
+                <div className="sidebar-profile-flyout__text">
+                  <span className="sidebar-profile-flyout__title">
+                    {loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất tài khoản'}
+                  </span>
+                  <span className="sidebar-profile-flyout__desc">Kết thúc phiên làm việc</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
+      >
         {collapsed ? (
           <Tooltip title={cleanDisplayName(user?.fullName)} placement="right">
             <Flex justify="center" style={{ cursor: 'pointer' }}>
@@ -206,4 +234,4 @@ export function SidebarProfile({ user, onLogout, loggingOut, collapsed }: Sideba
       )}
     </div>
   )
-}
+})

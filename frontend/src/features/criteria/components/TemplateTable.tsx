@@ -1,4 +1,4 @@
-import { Flex, Tag, Typography } from 'antd'
+import { Tag } from 'antd'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { TableActions } from '@/components/data-display/TableActions'
@@ -52,12 +52,9 @@ export function TemplateTable({ onView, onEdit, onDelete, ...props }: TemplateTa
           sorter: true,
           width: 240,
           render: (name: string, t: Template) => (
-            <Flex vertical>
-              <span className="cell-title-link" onClick={() => onView(t)}>
-                {name}
-              </span>
-              {t.description && <Typography.Text type="secondary" ellipsis={{ tooltip: t.description }}>{t.description}</Typography.Text>}
-            </Flex>
+            <span className="cell-title-link" onClick={() => onView(t)}>
+              {name}
+            </span>
           ),
         },
         {

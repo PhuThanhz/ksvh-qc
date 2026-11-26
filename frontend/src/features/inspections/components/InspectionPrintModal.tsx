@@ -36,7 +36,7 @@ export function InspectionPrintModal({ open, inspection: ins, onClose }: Props) 
           </Space>
         </div>
       }
-      styles={{ body: { maxHeight: '80vh', overflowY: 'auto', background: '#f5f5f5', padding: '16px' } }}
+      styles={{ body: { maxHeight: 'calc(80vh / var(--app-zoom))', overflowY: 'auto', background: '#f5f5f5', padding: '16px' } }}
     >
       <style>{`
         @media print {

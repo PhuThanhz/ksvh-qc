@@ -7,36 +7,40 @@ import { ActionButton } from '@/components/data-display/TableActions'
 import { useCriteriaList, useCriterionGroups } from '@/features/criteria/hooks/useCriteria'
 import { useTemplates } from '@/features/criteria/hooks/useTemplates'
 import { PlanBoardToolbar } from '@/features/inspections/components/PlanBoardToolbar'
+import { PlanDeadlineCell } from '@/features/inspections/components/PlanDeadlineCell'
+import { PlanInspectorSelect } from '@/features/inspections/components/PlanInspectorSelect'
+import { PlanScheduleCell } from '@/features/inspections/components/PlanScheduleCell'
 import { PlanSurpriseScopeCell } from '@/features/inspections/components/PlanSurpriseScopeCell'
 import { RestaurantPriorWarningTag } from '@/features/inspections/components/RestaurantPriorWarningTag'
+import { usePlanInspectorOptions } from '@/features/inspections/hooks/usePlanInspectorOptions'
 import type { PlanAssignmentRequest } from '@/features/inspections/inspection.types'
 import { useOrgUnits } from '@/features/organizations/hooks/useOrganizations'
-import { useUsers } from '@/features/users/hooks/useUsers'
-import { ROLES } from '@/permissions'
 
 interface Props {
   /** Định kỳ: mỗi dòng chọn mẫu phiếu; đột xuất: mỗi dòng chọn chuyên đề (nhóm tiêu chí). */
   kind: 'PERIODIC' | 'SURPRISE'
   value?: PlanAssignmentRequest[]
   onChange?: (assignments: PlanAssignmentRequest[]) => void
-  /** Chuyên viên đang chọn ở cột trái: tô sáng dòng của người đó. */
-  inspectorId?: number
-  /** Nhà hàng đang tick trong bảng – bấm chuyên viên ở cột trái sẽ giao các dòng này. */
+  /** Số lịch ở kế hoạch khác / số ngày trùng lịch của từng chuyên viên trong kỳ (hiện trong ô chọn người). */
+  otherLoad: ReadonlyMap<number, number>
+  conflictDays: ReadonlyMap<number, number>
+  /** Nhà hàng đang tick trong bảng – chọn ở ô "Giao cho…" sẽ giao các dòng này. */
   selectedRestaurantIds: number[]
   onSelectRestaurants: (ids: number[]) => void
-  onOpenCopy: () => void
+  /** Kỳ kế hoạch: ngày chấm dự kiến phải nằm trong [periodStart, deadline]. */
+  periodStart?: dayjs.Dayjs
+  deadline?: dayjs.Dayjs
 }
 
 type Row = PlanAssignmentRequest & { _idx: number }
 
 /** Cột phải: bảng phân công nhà hàng – chuyên viên – mẫu phiếu – ngày dự kiến. */
 export function PlanAssignmentEditor({
-  kind, value = [], onChange, inspectorId, selectedRestaurantIds, onSelectRestaurants, onOpenCopy,
+  kind, value = [], onChange, otherLoad, conflictDays, selectedRestaurantIds, onSelectRestaurants, periodStart, deadline,
 }: Props) {
   const surprise = kind === 'SURPRISE'
   const restaurants = useOrgUnits({ unitType: 'RESTAURANT', page: 0, size: 200, active: true })
   const templates = useTemplates({ page: 0, size: 200, active: true })
-  const inspectors = useUsers({ page: 0, size: 200, active: true, role: ROLES.KSVH_INSPECTOR })
   const groups = useCriterionGroups()
   const criteria = useCriteriaList({ page: 0, size: 500, active: true })
   const groupList = (groups.data ?? []).filter((g) => g.active)
@@ -44,10 +48,11 @@ export function PlanAssignmentEditor({
   const tplList = templates.data?.items ?? []
   const restMap = useMemo(() => new Map(restList.map((r) => [r.id, r])), [restList])
   const takenIds = useMemo(() => new Set(value.map((a) => a.restaurantId)), [value])
-  /** Tên chuyên viên bỏ phần chức danh trong ngoặc cho gọn. */
-  const inspectorOptions = (inspectors.data?.items ?? []).map((u) => ({ value: u.id, label: u.fullName.replace(/\s*\(.*\)\s*$/, '') }))
+  const { options: inspectorOptions } = usePlanInspectorOptions(value, otherLoad, conflictDays)
   /** Mốc cảnh báo lỗi tồn đọng trước kế hoạch: hôm nay (kế hoạch chỉ còn hạn hoàn thành). */
   const today = dayjs().format('YYYY-MM-DD')
+  /** Ngày chấm sớm nhất: đầu kỳ, nhưng không trước hôm nay. */
+  const minSchedule = periodStart && periodStart.isAfter(dayjs(), 'day') ? periodStart : dayjs().startOf('day')
   const templatesFor = (restaurantId?: number) => {
     const companyId = restaurantId ? restMap.get(restaurantId)?.companyId : undefined
     return tplList
@@ -83,15 +88,22 @@ export function PlanAssignmentEditor({
           // Dòng mới dùng lại phạm vi (chuyên đề + tiêu chí) của dòng trước, trong giới hạn công ty của nhà hàng
           const topicGroupIds = lastTopics.filter((id) => allowed.has(id))
           const criterionIds = lastCriteria.filter((id) => { const g = groupOf.get(id); return g != null && topicGroupIds.includes(g) })
-          return { restaurantId, inspectorId: undefined as unknown as number, templateId: null, topicGroupIds, criterionIds }
+          return { restaurantId, inspectorId: undefined as unknown as number, templateId: null, topicGroupIds, criterionIds, scheduledDate: null, deadline: null }
         }
         const allowed = templatesFor(restaurantId)
         const templateId = allowed.some((t) => t.id === lastTemplate) ? lastTemplate : allowed[0]?.id
-        return { restaurantId, inspectorId: undefined as unknown as number, templateId: templateId ?? null }
+        return { restaurantId, inspectorId: undefined as unknown as number, templateId: templateId ?? null, scheduledDate: null, deadline: null }
       }),
     ])
     // Chọn nhà hàng trước, giao chuyên viên sau: nhà hàng vừa thêm được tick sẵn để bấm chuyên viên là giao luôn
     onSelectRestaurants([...new Set([...selectedRestaurantIds, ...ids])])
+  }
+
+  /** Giao các dòng đang tick cho một chuyên viên rồi bỏ tick. */
+  const assignSelected = (inspectorId: number) => {
+    const picked = new Set(selectedRestaurantIds)
+    onChange?.(value.map((a) => (picked.has(a.restaurantId) ? { ...a, inspectorId } : a)))
+    onSelectRestaurants([])
   }
 
   const removeRestaurants = (ids: number[]) => {
@@ -135,13 +147,10 @@ export function PlanAssignmentEditor({
       title: <>Chuyên viên KSVH <span className="req-mark">*</span></>,
       key: 'inspector',
       width: 250,
-      // Chỉ hiển thị: chuyên viên được chọn duy nhất ở cột bên trái (bấm người → giao các dòng đang trống)
+      // Chọn người ngay trên dòng; giao hàng loạt: tick nhiều dòng rồi chọn ở ô "Giao cho…" trên bảng
       render: (_, r) => (
-        <div className="plan-assignee">
-          {r.inspectorId
-            ? <span className="plan-assignee__name">{inspectorOptions.find((o) => o.value === r.inspectorId)?.label ?? `#${r.inspectorId}`}</span>
-            : <span className="plan-assignee__empty">Chưa giao – chọn người ở cột trái</span>}
-        </div>
+        <PlanInspectorSelect highlightEmpty options={inspectorOptions} value={r.inspectorId}
+          onChange={(inspectorId) => update(r._idx, { inspectorId })} />
       ),
     },
     surprise
@@ -174,6 +183,7 @@ export function PlanAssignmentEditor({
               variant={r.templateId ? 'borderless' : 'outlined'}
               status={r.templateId ? undefined : 'warning'}
               popupMatchSelectWidth={480}
+              classNames={{ popup: { root: 'plan-popup' } }}
               optionRender={(o) => <span title={String(o.label)}>{o.label}</span>}
               value={r.templateId || undefined}
               onChange={(v) => update(r._idx, { templateId: v })}
@@ -182,6 +192,32 @@ export function PlanAssignmentEditor({
             />
           ),
         },
+    {
+      title: 'Ngày chấm dự kiến',
+      key: 'scheduledDate',
+      width: 155,
+      render: (_, r) => (
+        <PlanScheduleCell
+          value={r.scheduledDate}
+          min={minSchedule}
+          max={r.deadline ? dayjs(r.deadline) : deadline}
+          onChange={(scheduledDate) => update(r._idx, { scheduledDate })}
+        />
+      ),
+    },
+    {
+      title: 'Hạn hoàn thành',
+      key: 'deadline',
+      width: 155,
+      render: (_, r) => (
+        <PlanDeadlineCell
+          value={r.deadline}
+          min={r.scheduledDate ? dayjs(r.scheduledDate) : minSchedule}
+          planDeadline={deadline}
+          onChange={(rowDeadline) => update(r._idx, { deadline: rowDeadline })}
+        />
+      ),
+    },
     {
       key: 'action',
       width: 52,
@@ -206,7 +242,9 @@ export function PlanAssignmentEditor({
         onRemove={removeRestaurants}
         onApplyScopeToAll={(v) => (surprise ? addTopicToAll(v) : applyTemplateToAll(v))}
         onClearSelection={() => onSelectRestaurants([])}
-        onOpenCopy={onOpenCopy}
+        inspectorOptions={inspectorOptions}
+        onAssignSelected={assignSelected}
+        onRemoveSelected={() => removeRestaurants(selectedRestaurantIds)}
       />
       <Table<Row>
         dataSource={value.map((a, i) => ({ ...a, _idx: i }))}
@@ -217,14 +255,13 @@ export function PlanAssignmentEditor({
           onChange: (keys) => onSelectRestaurants(keys.map(Number)),
           columnWidth: 40,
         }}
-        rowClassName={(r) => (inspectorId && r.inspectorId === inspectorId ? 'plan-row--mine' : '')}
         pagination={false}
         tableLayout="fixed"
-        scroll={{ x: 1040 }}
+        scroll={{ x: 1200 }}
         loading={restaurants.isLoading}
         locale={{
           emptyText: (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Tick nhà hàng ở ô phía trên, bấm chuyên viên ở cột trái để giao, kiểm tra mẫu phiếu rồi lưu." />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Thêm nhà hàng ở ô phía trên, rồi chọn chuyên viên ngay trên từng dòng (hoặc tick nhiều dòng và chọn ở ô «Giao cho…»)." />
           ),
         }}
       />

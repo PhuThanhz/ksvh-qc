@@ -10,6 +10,8 @@ import java.util.List;
 public interface InspectionRepository extends JpaRepository<Inspection, Long>, JpaSpecificationExecutor<Inspection> {
     boolean existsByCodeIgnoreCase(String code);
     List<Inspection> findByInspectorIdAndStatusIn(Long inspectorId, List<InspectionStatus> statuses);
+
+    List<Inspection> findByStatusIn(List<InspectionStatus> statuses);
     List<Inspection> findByRestaurantId(Long restaurantId);
 
     @Query("select i.id from Inspection i where i.inspectorId = :inspectorId")

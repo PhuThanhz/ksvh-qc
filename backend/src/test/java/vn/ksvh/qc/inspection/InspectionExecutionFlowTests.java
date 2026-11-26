@@ -706,11 +706,68 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 .andExpect(jsonPath("$[2].findingStatus").value("DISMISSED"));
     }
 
+    @Test
+    void myTasksExposeDueDateFromAssignmentOrPlanAndSortByIt() throws Exception {
+        long qcUser = insertUser("qcdue", RoleCodes.KSVH_INSPECTOR);
+        long chtUser = insertUser("chtdue", RoleCodes.STORE_MANAGER);
+        long companyId = createCompany("CD-" + suffix);
+        long storeA = createStore(companyId, "SDA-" + suffix, 10.762622, 106.660172, 150, chtUser);
+        long storeB = createStore(companyId, "SDB-" + suffix, 10.762622, 106.660172, 150, chtUser);
+        long crit = createCriterion(createCriterionGroup("GD-" + suffix), "CD1-" + suffix, 2);
+        long templateId = createTemplate("TPD-" + suffix, List.of(crit));
+
+        // Phiếu A: không có hạn riêng → dùng ngày kết thúc kế hoạch (TODAY + 7)
+        long insA = createApprovedPlanWithAssignment(storeA, qcUser, templateId, TODAY);
+        // Phiếu B: dòng phân công có hạn riêng TODAY + 2 → thắng hạn kế hoạch
+        long insB = createApprovedPlanWithAssignment(
+                new PlanAssignmentRequest(storeB, qcUser, templateId, TODAY, null, null, TODAY.plusDays(2)), TODAY);
+
+        mvc.perform(get("/api/v1/inspections/my-tasks").with(as(qcUser, OWN_QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(insB))
+                .andExpect(jsonPath("$[0].dueDate").value(TODAY.plusDays(2).toString()))
+                .andExpect(jsonPath("$[1].id").value(insA))
+                .andExpect(jsonPath("$[1].dueDate").value(TODAY.plusDays(7).toString()));
+
+        // Phiếu đang chấm luôn lên đầu dù hạn xa hơn
+        mvc.perform(withJson(post("/api/v1/inspections/" + insA + "/checkin"), new InspectionCheckinRequest(10.762620, 106.660170))
+                .with(as(qcUser, QC_PERMS))).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/inspections/my-tasks").with(as(qcUser, OWN_QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(insA))
+                .andExpect(jsonPath("$[1].id").value(insB));
+    }
+
+    @Test
+    void teamTasksRequireReadAllAndIncludeOtherInspectors() throws Exception {
+        long qcUser = insertUser("qcteam", RoleCodes.KSVH_INSPECTOR);
+        long chtUser = insertUser("chtteam", RoleCodes.STORE_MANAGER);
+        long storeId = createStore(createCompany("CT-" + suffix), "ST-" + suffix, 10.762622, 106.660172, 150, chtUser);
+        long crit = createCriterion(createCriterionGroup("GT-" + suffix), "CT1-" + suffix, 2);
+        long insId = createApprovedPlanWithAssignment(storeId, qcUser, createTemplate("TPT-" + suffix, List.of(crit)), TODAY);
+
+        // Chuyên viên chỉ có quyền xem phiếu của mình → không được xem phiếu cả đội
+        mvc.perform(get("/api/v1/inspections/team-tasks").with(as(qcUser, OWN_QC_PERMS)))
+                .andExpect(status().isForbidden());
+
+        String body = mvc.perform(get("/api/v1/inspections/team-tasks").with(as(2L, QA_PERMS)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        var node = java.util.stream.StreamSupport.stream(jsonMapper.readTree(body).spliterator(), false)
+                .filter(n -> n.get("id").asLong() == insId).findFirst().orElseThrow();
+        assertThat(node.get("inspectorName").asText()).contains("qcteam");
+        assertThat(node.get("dueDate").asText()).isEqualTo(TODAY.plusDays(7).toString());
+    }
+
     private long createApprovedPlanWithAssignment(long storeId, long inspectorId, long templateId, LocalDate date) throws Exception {
+        return createApprovedPlanWithAssignment(new PlanAssignmentRequest(storeId, inspectorId, templateId, date), date);
+    }
+
+    private long createApprovedPlanWithAssignment(PlanAssignmentRequest assignment, LocalDate date) throws Exception {
         String pCode = "PL-" + suffix + "-" + (System.nanoTime() % 100000);
         PlanCreateRequest req = new PlanCreateRequest(
                 pCode, "Kế hoạch test " + pCode, date.minusDays(1), date.plusDays(7), null,
-                List.of(new PlanAssignmentRequest(storeId, inspectorId, templateId, date))
+                List.of(assignment)
         );
         String res = mvc.perform(withJson(post("/api/v1/inspection-plans"), req).with(as(1L, PLAN_PERMS)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();

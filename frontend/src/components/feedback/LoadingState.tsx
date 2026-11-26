@@ -8,7 +8,7 @@ export interface LoadingStateProps {
 
 export function LoadingState({ tip = 'Đang tải…', fullScreen = false }: LoadingStateProps) {
   return (
-    <Flex vertical align="center" justify="center" gap={12} style={{ minHeight: fullScreen ? '100vh' : 240 }}>
+    <Flex vertical align="center" justify="center" gap={12} style={{ minHeight: fullScreen ? 'calc(100vh / var(--app-zoom))' : 240 }}>
       <Spin size="large" />
       <span style={{ color: 'var(--app-text-secondary)' }}>{tip}</span>
     </Flex>

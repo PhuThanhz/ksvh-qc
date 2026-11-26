@@ -1,4 +1,4 @@
-import { CalendarOutlined, RiseOutlined } from '@ant-design/icons'
+import { FieldTimeOutlined, SlidersOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
@@ -6,7 +6,6 @@ import { PageContainer } from '@/components/layout/PageContainer'
 import { ViewTabs } from '@/components/layout/ViewTabs'
 import { EscalationCard } from '@/features/criteria/components/EscalationCard'
 import { FrequencyCard } from '@/features/criteria/components/FrequencyCard'
-import { useEscalationRules, useFrequencyConfigs } from '@/features/criteria/hooks/useRiskConfig'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
 
 const TAB_PARAM = 'tab'
@@ -15,13 +14,13 @@ const TABS: { key: 'frequency' | 'escalation'; label: string; addLabel: string; 
     key: 'frequency',
     label: 'Kỳ đếm tần suất',
     addLabel: 'Thêm phiên bản kỳ đếm',
-    icon: <CalendarOutlined />,
+    icon: <FieldTimeOutlined />,
   },
   {
     key: 'escalation',
     label: 'Quy tắc nâng / hạ mức',
     addLabel: 'Thêm phiên bản quy tắc',
-    icon: <RiseOutlined />,
+    icon: <SlidersOutlined />,
   },
 ]
 
@@ -31,17 +30,9 @@ export function RiskRulesPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const active = TABS.find((t) => t.key === searchParams.get(TAB_PARAM)) ?? TABS[0]!
 
-  const frequencyConfigs = useFrequencyConfigs()
-  const escalationRules = useEscalationRules()
-
-  const counts: Record<'frequency' | 'escalation', number | undefined> = {
-    frequency: frequencyConfigs.data?.length,
-    escalation: escalationRules.data?.length,
-  }
-
   const tabsNode = (
     <ViewTabs
-      items={TABS.map((t) => ({ key: t.key, label: t.label, icon: t.icon, count: counts[t.key] }))}
+      items={TABS.map((t) => ({ key: t.key, label: t.label, icon: t.icon }))}
       activeKey={active.key}
       onChange={(key) => {
         setCreateOpen(false)

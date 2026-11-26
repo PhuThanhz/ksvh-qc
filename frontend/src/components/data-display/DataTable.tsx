@@ -1,6 +1,6 @@
 import { Pagination, Table, type TableProps } from 'antd'
 import type { SorterResult } from 'antd/es/table/interface'
-import type { ReactNode } from 'react'
+import { memo, useCallback, useMemo, type ReactNode } from 'react'
 import { EmptyState } from '@/components/data-display/EmptyState'
 import { TableCard } from '@/components/data-display/TableCard'
 import { ErrorState } from '@/components/feedback/ErrorState'
@@ -29,30 +29,51 @@ export interface DataTableProps<T extends object> {
  * Bảng dữ liệu phân trang/sắp xếp phía server. Cột muốn sắp xếp: đặt `sorter: true` và `key` = tên trường API.
  * Trạng thái loading/rỗng/lỗi được xử lý thống nhất.
  * Tự động chuyển sang dạng thẻ trên điện thoại khi có prop `mobileRender`.
+ * Được memoize để tối ưu hiệu năng render khi trang quản trị cập nhật state khác.
  */
-export function DataTable<T extends object>(props: DataTableProps<T>) {
+export const DataTable = memo(function DataTable<T extends object>(props: DataTableProps<T>) {
   const { columns, rowKey, data, loading, error, onRetry, params, onParamsChange, mobileRender, scroll, rowClassName } = props
   const isMobile = useIsMobile()
 
+  const handleChange: TableProps<T>['onChange'] = useCallback(
+    (pagination, _filters, sorter) => {
+      const s = (Array.isArray(sorter) ? sorter[0] : sorter) as SorterResult<T> | undefined
+      const field = s?.order ? String(s.columnKey ?? s.field) : undefined
+      onParamsChange({
+        page: (pagination.current ?? 1) - 1,
+        size: pagination.pageSize ?? params.size,
+        ...(field ? { sort: `${field},${s?.order === 'ascend' ? 'asc' : 'desc'}` } : {}),
+      })
+    },
+    [onParamsChange, params.size],
+  )
+
+  const handleMobilePageChange = useCallback(
+    (page: number, size: number) => {
+      onParamsChange({
+        ...params,
+        page: page - 1,
+        size,
+      })
+    },
+    [onParamsChange, params],
+  )
+
+  const paginationConfig = useMemo(
+    () => ({
+      current: params.page + 1,
+      pageSize: params.size,
+      total: data?.totalItems ?? 0,
+      showSizeChanger: true,
+      pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
+      showTotal: (total: number) => `Tổng ${total}`,
+    }),
+    [params.page, params.size, data?.totalItems],
+  )
+
+  const tableLocale = useMemo(() => ({ emptyText: <EmptyState /> }), [])
+
   if (error && !data) return <ErrorState onRetry={onRetry} />
-
-  const handleChange: TableProps<T>['onChange'] = (pagination, _filters, sorter) => {
-    const s = (Array.isArray(sorter) ? sorter[0] : sorter) as SorterResult<T> | undefined
-    const field = s?.order ? String(s.columnKey ?? s.field) : undefined
-    onParamsChange({
-      page: (pagination.current ?? 1) - 1,
-      size: pagination.pageSize ?? params.size,
-      ...(field ? { sort: `${field},${s?.order === 'ascend' ? 'asc' : 'desc'}` } : {}),
-    })
-  }
-
-  const handleMobilePageChange = (page: number, size: number) => {
-    onParamsChange({
-      ...params,
-      page: page - 1,
-      size,
-    })
-  }
 
   return (
     <TableCard>
@@ -92,18 +113,11 @@ export function DataTable<T extends object>(props: DataTableProps<T>) {
           dataSource={data?.items}
           loading={loading}
           onChange={handleChange}
-          locale={{ emptyText: <EmptyState /> }}
+          locale={tableLocale}
           scroll={scroll ?? { x: 'max-content' }}
-          pagination={{
-            current: params.page + 1,
-            pageSize: params.size,
-            total: data?.totalItems ?? 0,
-            showSizeChanger: true,
-            pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
-            showTotal: (total) => `Tổng ${total}`,
-          }}
+          pagination={paginationConfig}
         />
       )}
     </TableCard>
   )
-}
+}) as <T extends object>(props: DataTableProps<T>) => ReactNode

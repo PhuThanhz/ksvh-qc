@@ -55,6 +55,7 @@ const PATH = {
   inspectionCancel: (id: Id) => `/inspections/${id}/cancel`,
   inspectionAck: (id: Id) => `/inspections/${id}/acknowledge`,
   inspectionMyTasks: '/inspections/my-tasks',
+  inspectionTeamTasks: '/inspections/team-tasks',
   inspectionSurprise: '/inspections/surprise-suggestions',
   findings: '/findings',
   finding: (id: Id) => `/findings/${id}`,
@@ -104,6 +105,7 @@ export const inspectionsApi = {
     size?: number
   }) => api.get<InspectionPageResponse>(PATH.inspections, { params }).then(data),
   myTasks: () => api.get<InspectionResponse[]>(PATH.inspectionMyTasks).then(data),
+  teamTasks: () => api.get<InspectionResponse[]>(PATH.inspectionTeamTasks).then(data),
   get: (id: Id) => api.get<InspectionResponse>(PATH.inspection(id)).then(data),
   getItems: (id: Id) => api.get<InspectionItemResponse[]>(PATH.inspectionItems(id)).then(data),
   create: (body: InspectionCreateRequest) => api.post<InspectionResponse>(PATH.inspections, body).then(data),

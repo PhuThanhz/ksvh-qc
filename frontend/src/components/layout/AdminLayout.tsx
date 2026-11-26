@@ -101,7 +101,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutPro
   }
 
   return (
-    <Layout className="app-shell app-shell--themed app-shell--tone-dark" style={{ minHeight: '100vh', background: 'transparent', position: 'relative' }}>
+    <Layout className="app-shell app-shell--themed app-shell--tone-dark" style={{ minHeight: 'calc(100vh / var(--app-zoom))', background: 'transparent', position: 'relative' }}>
       <AmbientCanvas />
       {isDesktop ? (
         <Layout.Sider
@@ -115,7 +115,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutPro
           style={{
             position: 'sticky',
             top: 0,
-            height: '100vh',
+            height: 'calc(100vh / var(--app-zoom))',
             display: 'flex',
             flexDirection: 'column',
             zIndex: 100,
@@ -179,7 +179,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutPro
           className="app-content"
           style={{
             padding: isDesktop ? '10px 24px 32px' : '10px 16px 16px',
-            minHeight: 'calc(100vh - 52px)',
+            minHeight: 'calc(100vh / var(--app-zoom) - 52px)',
           }}
         >
           <ContentErrorBoundary>

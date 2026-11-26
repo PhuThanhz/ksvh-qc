@@ -31,7 +31,7 @@
   font-weight: 500 !important;
   padding: 6px 16px !important;
   border-radius: 9px !important;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
   border: none !important;
   margin: 0 !important;
   background: transparent !important;
@@ -93,7 +93,7 @@
   font-weight: 500 !important;
   font-size: 13px !important;
   border-radius: 9px !important;
-  transition: all 0.18s ease !important;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
 }
 .app-shell--themed .ant-segmented .ant-segmented-item:hover:not(.ant-segmented-item-selected) {
   color: #0f172a !important;
@@ -160,7 +160,7 @@
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
   font-weight: 500 !important;
   outline: none !important;
-  transition: all 0.15s ease !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
 }
 .advanced-filter :is(.filter-toggle, .filter-reset):not(:disabled) .anticon { color: #64748b !important; }
 .advanced-filter :is(.filter-toggle, .filter-reset):not(:disabled):hover { background: #ffffff !important; border-color: rgba(15, 23, 42, 0.28) !important; color: #0f172a !important; }
@@ -180,7 +180,18 @@
 /* Thanh tab chỉ dùng để chuyển chế độ xem (không có nội dung bên trong), vd Nhà hàng / Phòng ban */
 .tabs-plain > .ant-tabs-nav { margin: 0 !important; }
 .tabs-plain > .ant-tabs-content-holder { display: none; }
-.view-tabs__label { display: inline-flex; align-items: center; gap: 7px; }
+.tabs-plain .ant-tabs-nav-wrap,
+.tabs-plain .ant-tabs-nav-list,
+.tabs-plain .ant-tabs-tab,
+.tabs-plain .ant-tabs-tab-btn {
+  overflow: visible !important;
+}
+.view-tabs__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+}
 .view-tabs__dot {
   flex-shrink: 0;
   transition: transform 0.15s ease;
@@ -189,31 +200,75 @@
 .ant-tabs-tab-active .view-tabs__dot {
   transform: scale(1.2);
 }
+
+/* Ant Design Badge / Count Pill trong ViewTabs */
+.view-tabs__badge,
+.view-tabs .ant-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  vertical-align: middle !important;
+  line-height: 1 !important;
+  margin-left: 2px !important;
+}
+
+.view-tabs__badge .ant-badge-count,
+.view-tabs .ant-badge .ant-scroll-number,
 .view-tabs__count {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  transition: all 0.18s ease;
+  position: static !important;
+  top: auto !important;
+  transform: none !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  line-height: 18px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: -0.2px !important;
+  box-shadow: none !important;
+  border: 1px solid transparent !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
-.app-shell--themed .ant-tabs-tab:not(.ant-tabs-tab-active) .view-tabs__count {
-  background: rgba(255, 255, 255, 0.18) !important;
+
+/* 1. Khi Tab Đang Chọn (Active) - Tone xanh thương hiệu nổi trên nền thẻ trắng */
+.ant-tabs-tab-active :is(.view-tabs__badge .ant-badge-count, .view-tabs .ant-badge .ant-scroll-number, .view-tabs__count) {
+  background: #eff6ff !important;
+  color: #2563eb !important;
+  border-color: #bfdbfe !important;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.15) !important;
+}
+
+/* 2. Khi Tab Chưa Chọn (Inactive) trên nền Tối Ambient (App Shell Themed) */
+.app-shell--themed .ant-tabs-tab:not(.ant-tabs-tab-active) :is(.view-tabs__badge .ant-badge-count, .view-tabs .ant-badge .ant-scroll-number, .view-tabs__count) {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+.app-shell--themed .ant-tabs-tab:not(.ant-tabs-tab-active):hover :is(.view-tabs__badge .ant-badge-count, .view-tabs .ant-badge .ant-scroll-number, .view-tabs__count) {
+  background: rgba(255, 255, 255, 0.24) !important;
   color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  transform: scale(1.04) !important;
 }
-:is(.ant-card, .ant-modal, .ant-drawer) .ant-tabs-tab:not(.ant-tabs-tab-active) .view-tabs__count {
-  background: rgba(15, 23, 42, 0.08) !important;
+
+/* 3. Khi Tab Chưa Chọn trong thẻ Trắng (Cards / Modals / Drawers) */
+:is(.ant-card, .ant-modal, .ant-drawer, .app-shell:not(.app-shell--themed)) .ant-tabs-tab:not(.ant-tabs-tab-active) :is(.view-tabs__badge .ant-badge-count, .view-tabs .ant-badge .ant-scroll-number, .view-tabs__count) {
+  background: #f1f5f9 !important;
   color: #64748b !important;
+  border-color: #e2e8f0 !important;
 }
-.ant-tabs-tab-active .view-tabs__count {
-  background: rgba(15, 23, 42, 0.08) !important;
-  color: #0f172a !important;
+
+:is(.ant-card, .ant-modal, .ant-drawer, .app-shell:not(.app-shell--themed)) .ant-tabs-tab:not(.ant-tabs-tab-active):hover :is(.view-tabs__badge .ant-badge-count, .view-tabs .ant-badge .ant-scroll-number, .view-tabs__count) {
+  background: #e2e8f0 !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
 }
 
 /* Descriptions viền chuẩn Apple: Nền trắng tinh, nhãn xám nét, giá trị đen tuyền */

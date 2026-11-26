@@ -1,5 +1,5 @@
-import { Tabs } from 'antd'
-import type { ReactNode } from 'react'
+import { Badge, Tabs } from 'antd'
+import { memo, useMemo, type ReactNode } from 'react'
 
 export interface ViewTabItem {
   key: string
@@ -20,14 +20,12 @@ export interface ViewTabsProps {
 /**
  * Thanh tab chuyển chế độ xem của danh sách (theo trạng thái, theo loại…).
  * Chuẩn toàn hệ thống: đặt ngay dưới thanh tìm kiếm / bộ lọc, ngay trên bảng; không khung bao.
+ * Được memoize để tránh tái tạo danh sách tab khi các bộ lọc khác thay đổi.
  */
-export function ViewTabs({ items, activeKey, onChange }: ViewTabsProps) {
-  return (
-    <Tabs
-      className="tabs-plain view-tabs"
-      activeKey={activeKey}
-      onChange={onChange}
-      items={items.map((t) => ({
+export const ViewTabs = memo(function ViewTabs({ items, activeKey, onChange }: ViewTabsProps) {
+  const tabItems = useMemo(
+    () =>
+      items.map((t) => ({
         key: t.key,
         icon: t.icon,
         label: (
@@ -47,10 +45,26 @@ export function ViewTabs({ items, activeKey, onChange }: ViewTabsProps) {
               />
             )}
             <span>{t.label}</span>
-            {t.count != null && <span className="view-tabs__count">{t.count}</span>}
+            {t.count != null && (
+              <Badge
+                count={t.count}
+                overflowCount={999}
+                size="small"
+                className="view-tabs__badge"
+              />
+            )}
           </span>
         ),
-      }))}
+      })),
+    [items],
+  )
+
+  return (
+    <Tabs
+      className="tabs-plain view-tabs"
+      activeKey={activeKey}
+      onChange={onChange}
+      items={tabItems}
     />
   )
-}
+})

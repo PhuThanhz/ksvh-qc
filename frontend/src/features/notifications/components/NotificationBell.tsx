@@ -51,7 +51,7 @@ export function NotificationBell({ isMobile }: NotificationBellProps) {
           open={open}
           onClose={() => setOpen(false)}
           destroyOnHidden
-          styles={{ wrapper: { height: '75vh' }, body: { padding: 0 } }}
+          styles={{ wrapper: { height: 'calc(75vh / var(--app-zoom))' }, body: { padding: 0 } }}
         >
           {open ? <NotificationList onItemClick={() => setOpen(false)} /> : null}
         </Drawer>

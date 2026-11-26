@@ -66,12 +66,17 @@ export function PlanDetailModal({ planId, open, onClose, onSubmit, onApprove, on
         r.templateName ?? (r.topicNames?.length ? r.topicNames.map((n) => <Tag key={n} color="orange">{n}</Tag>) : '—'),
     },
     {
-      // Kế hoạch cũ có ngày kiểm tra từng nhà hàng; kế hoạch mới chỉ có hạn hoàn thành → hiện "—"
       title: 'Ngày dự kiến',
       dataIndex: 'scheduledDate',
       key: 'scheduledDate',
       width: 120,
       render: (d?: string | null) => (d ? formatDate(d) : '—'),
+    },
+    {
+      title: 'Hạn hoàn thành',
+      key: 'deadline',
+      width: 130,
+      render: (_, r) => (r.deadline ? formatDate(r.deadline) : (plan?.endDate ? formatDate(plan.endDate) : '—')),
     },
     {
       title: 'Phiếu kiểm tra đã tạo',

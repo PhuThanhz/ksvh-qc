@@ -1,6 +1,6 @@
-import { CameraOutlined, DeleteOutlined } from '@ant-design/icons'
-import { Button, Image, ProgressBar, Space } from 'antd-mobile'
-import { useRef, type ChangeEvent } from 'react'
+import { CameraOutlined, CloseOutlined } from '@ant-design/icons'
+import { Image, ProgressBar, SpinLoading } from 'antd-mobile'
+import { useRef, type ChangeEvent, type CSSProperties } from 'react'
 import { isVideoUrl, toMediaUrl } from '@/utils/media-url'
 
 interface Props {
@@ -14,6 +14,15 @@ interface Props {
   onRemovePhoto: (url: string) => void
 }
 
+const TILE_STYLE: CSSProperties = {
+  position: 'relative',
+  aspectRatio: '1 / 1',
+  borderRadius: 'var(--radius-sm)',
+  overflow: 'hidden',
+  background: 'var(--app-surface-sunken)',
+}
+
+/** Khu ảnh/video bằng chứng dạng lưới: ô cuối là nút chụp, mỗi ảnh có nút xoá. */
 export function CriterionEvidenceSection({
   evidenceList,
   readOnly,
@@ -26,59 +35,93 @@ export function CriterionEvidenceSection({
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
 
-  return (
-    <div style={{ marginTop: 8 }}>
-      {!readOnly && (
-        <>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*,video/mp4,video/quicktime"
-            capture="environment"
-            hidden
-            onChange={onCapturePhoto}
-          />
-          <Button
-            size="small"
-            color="primary"
-            fill="outline"
-            loading={isBusy}
-            onClick={() => inputRef.current?.click()}
-            style={{ width: '100%' }}
-          >
-            <CameraOutlined style={{ marginRight: 6 }} /> Chụp ảnh / Quay video bằng chứng
-          </Button>
-          {photoStep === 'uploading' && <ProgressBar percent={photoProgress} style={{ marginTop: 6 }} />}
-          {photoError && <div style={{ color: 'var(--app-danger)', fontSize: 12, marginTop: 4 }}>{photoError}</div>}
-        </>
-      )}
+  if (readOnly && evidenceList.length === 0) return null
 
-      {evidenceList.length > 0 && (
-        <Space wrap style={{ marginTop: 8 }}>
-          {evidenceList.map((url) => {
-            const isVid = isVideoUrl(url)
-            return (
-              <div key={url} style={{ position: 'relative', display: 'inline-block' }}>
-                {isVid ? (
-                  <video src={toMediaUrl(url)} controls style={{ width: 80, height: 64, objectFit: 'cover', borderRadius: 6 }} />
-                ) : (
-                  <Image lazy src={toMediaUrl(url)} width={64} height={64} fit="cover" style={{ borderRadius: 6 }} />
-                )}
-                {!readOnly && (
-                  <Button
-                    size="mini"
-                    color="danger"
-                    onClick={() => onRemovePhoto(url)}
-                    style={{ position: 'absolute', top: -6, right: -6, padding: '0 4px', height: 20, minWidth: 20, borderRadius: 10 }}
-                  >
-                    <DeleteOutlined style={{ fontSize: 10 }} />
-                  </Button>
-                )}
-              </div>
-            )
-          })}
-        </Space>
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--app-text-body)', marginBottom: 6 }}>
+        Ảnh / video bằng chứng ({evidenceList.length})
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+        {evidenceList.map((url) => (
+          <div key={url} style={TILE_STYLE}>
+            {isVideoUrl(url) ? (
+              <video src={toMediaUrl(url)} controls playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ) : (
+              <Image lazy src={toMediaUrl(url)} width="100%" height="100%" fit="cover" />
+            )}
+            {!readOnly && (
+              <button
+                type="button"
+                aria-label="Xoá bằng chứng"
+                onClick={() => onRemovePhoto(url)}
+                style={{
+                  position: 'absolute',
+                  top: 4,
+                  right: 4,
+                  width: 22,
+                  height: 22,
+                  padding: 0,
+                  border: 'none',
+                  borderRadius: 'var(--radius-full)',
+                  background: 'rgba(15, 23, 42, 0.6)',
+                  color: 'var(--app-on-dark)',
+                  fontSize: 11,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <CloseOutlined />
+              </button>
+            )}
+          </div>
+        ))}
+
+        {!readOnly && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => inputRef.current?.click()}
+            style={{
+              ...TILE_STYLE,
+              border: '1.5px dashed var(--app-info-border)',
+              background: 'var(--app-info-bg)',
+              color: 'var(--app-info)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 4,
+              fontSize: 11,
+              fontWeight: 600,
+              fontFamily: 'inherit',
+            }}
+          >
+            {isBusy ? (
+              <SpinLoading style={{ '--size': '20px', '--color': 'var(--app-info)' } as CSSProperties} />
+            ) : (
+              <CameraOutlined style={{ fontSize: 20 }} />
+            )}
+            {isBusy ? (photoStep === 'uploading' ? `${photoProgress}%` : 'Đang xử lý') : 'Chụp / quay'}
+          </button>
+        )}
+      </div>
+
+      {!readOnly && (
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*,video/mp4,video/quicktime"
+          capture="environment"
+          hidden
+          onChange={onCapturePhoto}
+        />
       )}
+      {photoStep === 'uploading' && (
+        <ProgressBar percent={photoProgress} style={{ marginTop: 8, '--fill-color': 'var(--app-info)' } as CSSProperties} />
+      )}
+      {photoError && <div style={{ color: 'var(--app-danger)', fontSize: 12, marginTop: 6 }}>{photoError}</div>}
     </div>
   )
 }

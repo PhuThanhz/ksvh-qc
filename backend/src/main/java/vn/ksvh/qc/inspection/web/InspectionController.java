@@ -54,6 +54,13 @@ public class InspectionController {
         return service.listMyInspections(CurrentUser.from(jwt).id());
     }
 
+    /** Phiếu được giao / đang chấm của cả đội (lịch & trang chủ /qc cho quản lý). */
+    @GetMapping("/team-tasks")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.INSPECTION_READ_ALL + "')")
+    public List<InspectionResponse> teamTasks() {
+        return service.listTeamTasks();
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('" + PermissionCodes.INSPECTION_READ_ALL + "', '" + PermissionCodes.INSPECTION_READ_OWN + "')")
     public InspectionResponse get(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {

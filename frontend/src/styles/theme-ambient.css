@@ -105,42 +105,31 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18) !important;
 }
 
-/* Nút chính (Thêm mới...) trên nền ảnh bìa: Kính mờ trắng sang trọng chuẩn Apple, chữ đen tuyền siêu nét */
-.app-shell--themed :is(.page-actions, .advanced-filter) .ant-btn-primary:not(:disabled) {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border: 1px solid rgba(255, 255, 255, 0.98) !important;
-  color: #0f172a !important;
-  font-weight: 600 !important;
+/* Nút chính (Thêm mới...) trên nền ảnh bìa: kính trắng trong kiểu Apple, chữ trắng (đồng bộ nút Excel) */
+.app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) {
+  background: rgba(255, 255, 255, 0.24) !important;
+  border: 1px solid rgba(110, 231, 183, 0.75) !important;
+  color: #ffffff !important;
   letter-spacing: -0.01em !important;
-  backdrop-filter: blur(16px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-  text-shadow: none !important;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px -6px rgba(0, 0, 0, 0.35) !important;
+}
+.app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.34) !important;
+  border-color: rgba(110, 231, 183, 1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 3px rgba(52, 211, 153, 0.22), 0 6px 18px -6px rgba(0, 0, 0, 0.35) !important;
+}
+.app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):active {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+/* Chữ + icon trắng (đè màu chữ xanh lá của nút kính ngọc trong buttons-soft.css) */
+.app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) :is(.anticon, span),
+.app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover :is(.anticon, span) {
+  color: #ffffff !important;
 }
 
-.app-shell--themed :is(.page-actions, .advanced-filter) .ant-btn-primary:not(:disabled) .anticon {
-  color: #0f172a !important;
-}
-
-.app-shell--themed :is(.page-actions, .advanced-filter) .ant-btn-primary:not(:disabled):hover {
-  background: #ffffff !important;
-  border-color: #ffffff !important;
-  color: #0f172a !important;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 1) !important;
-}
-
-.app-shell--themed :is(.page-actions, .advanced-filter) .ant-btn-primary:not(:disabled):hover .anticon {
-  color: #0f172a !important;
-}
-
-.app-shell--themed :is(.page-actions, .advanced-filter) .ant-btn-primary:not(:disabled):active {
-  background: rgba(241, 245, 249, 0.95) !important;
-  transform: translateY(0);
-}
-
-/* Nút phụ trên vùng header (VD: Gợi ý đột xuất): line trắng rõ nét, kính trong nhẹ nhàng */
 .app-shell--themed .page-header .page-actions .ant-btn:not(.ant-btn-primary):not(.btn-tint-excel):not(.btn-tint-import):not(.btn-tint-template):not(.btn-tint-amber):not(.btn-tint-surprise):not(:disabled) {
   border: 1px solid rgba(255, 255, 255, 0.72) !important;
   background: rgba(15, 23, 42, 0.35) !important;
@@ -150,7 +139,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14) !important;
   backdrop-filter: blur(14px) saturate(140%) !important;
   -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
-  transition: all 0.15s ease !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
 }
 
 .app-shell--themed .page-header .page-actions .ant-btn:not(.ant-btn-primary):not(.btn-tint-excel):not(.btn-tint-import):not(.btn-tint-template):not(.btn-tint-amber):not(.btn-tint-surprise):not(:disabled) :is(.anticon, .ant-badge, span) {
@@ -275,3 +264,60 @@ textarea::placeholder,
 .app-shell--themed .ant-table-wrapper tr:hover td:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right) {
   background: #f1f5f9 !important;
 }
+/* ==========================================================================
+   Kính mờ kiểu Apple cho thẻ & bảng danh sách: thẻ hơi trong (thấy ảnh nền nhoè),
+   tiêu đề cột chữ thường, dòng trong suốt theo thẻ. Khai báo sau cùng để đè các khối trắng đặc ở trên.
+   ========================================================================== */
+.app-shell--themed .glass-panel,
+.app-shell--themed .ant-card:not(.ant-card-bordered-none) {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(30px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 32px -14px rgba(0, 0, 0, 0.4) !important;
+}
+/* Bảng đứng riêng (không nằm trong thẻ kính): bản thân bảng là tấm kính */
+.app-shell--themed .ant-table-wrapper .ant-table {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(30px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 32px -14px rgba(0, 0, 0, 0.4);
+}
+/* Bảng nằm trong thẻ kính: trong suốt để không chồng hai lớp kính */
+.app-shell--themed :is(.glass-panel, .ant-card) .ant-table-wrapper .ant-table {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none;
+}
+.app-shell--themed .ant-table-wrapper .ant-table-container,
+.app-shell--themed .ant-table-wrapper .ant-table-placeholder,
+.app-shell--themed .ant-table-wrapper .ant-table-placeholder > td {
+  background: transparent !important;
+}
+.app-shell--themed .ant-table-wrapper thead th {
+  background: rgba(246, 246, 248, 0.9) !important;
+  color: #3a3a3c !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  border-bottom: 1px solid rgba(60, 60, 67, 0.12) !important;
+}
+.app-shell--themed .ant-table-wrapper thead th::before { display: none !important; }
+.app-shell--themed .ant-table-wrapper tbody td {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(60, 60, 67, 0.09) !important;
+  color: #1d1d1f !important;
+}
+.app-shell--themed .ant-table-wrapper tbody tr:last-child > td { border-bottom: 0 !important; }
+.app-shell--themed .ant-table-wrapper tbody tr.ant-table-row:hover > td { background: rgba(0, 0, 0, 0.025) !important; }
+.app-shell--themed .ant-table-wrapper tbody tr.ant-table-row-selected > td { background: rgba(118, 118, 128, 0.08) !important; }
+/* Cột ghim (Thao tác): nền đặc để nội dung cuộn ngang bên dưới không lộ qua */
+.app-shell--themed .ant-table-wrapper :is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) {
+  background: #f8f8fa !important;
+}
+.app-shell--themed .ant-table-wrapper thead th:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) { background: #f4f4f6 !important; }
+.app-shell--themed .ant-table-wrapper tbody tr.ant-table-row:hover > td:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) { background: #f1f1f3 !important; }
+.app-shell--themed .ant-table-wrapper tbody tr.ant-table-row-selected > td:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) { background: #eeeef1 !important; }

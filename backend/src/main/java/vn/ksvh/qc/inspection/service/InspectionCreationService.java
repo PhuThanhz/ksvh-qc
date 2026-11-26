@@ -95,9 +95,12 @@ public class InspectionCreationService {
                 surprise ? InspectionKind.SURPRISE : InspectionKind.PERIODIC, InspectionMode.ON_SITE,
                 (a.getTopicGroupIds() != null && !a.getTopicGroupIds().isEmpty()) ? List.copyOf(a.getTopicGroupIds()) : null,
                 a.getScheduledDate() != null
-                        ? "Theo kế hoạch %s, ngày dự kiến %s".formatted(plan.getPlanCode(), a.getScheduledDate())
+                        ? "Theo kế hoạch %s, ngày dự kiến %s, hạn hoàn thành %s".formatted(
+                                plan.getPlanCode(),
+                                a.getScheduledDate(),
+                                (a.getDeadline() != null ? a.getDeadline() : plan.getEndDate()).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")))
                         : "Theo kế hoạch %s, hạn hoàn thành %s".formatted(plan.getPlanCode(),
-                                plan.getEndDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))),
+                                (a.getDeadline() != null ? a.getDeadline() : plan.getEndDate()).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))),
                 List.of(),
                 // Đột xuất có tick tiêu chí → phiếu chỉ gồm các tiêu chí đó; rỗng → toàn bộ tiêu chí của chuyên đề / mẫu
                 surprise && a.getCriterionIds() != null ? List.copyOf(a.getCriterionIds()) : List.of());

@@ -36,6 +36,8 @@ public class InspectionQueryService {
     private final OrgUnitLookupApi orgUnitLookupApi;
     private final UserAccountApi userAccountApi;
     private final InspectionAccess access;
+    private final PlanAssignmentRepository planAssignmentRepository;
+    private final InspectionPlanRepository inspectionPlanRepository;
 
     public PageResponse<InspectionResponse> search(String keyword, Long restaurantId, Long inspectorId,
                                                   InspectionStatus status, Pageable pageable, CurrentUser user) {
@@ -118,11 +120,18 @@ public class InspectionQueryService {
         });
     }
 
+    private static final List<InspectionStatus> OPEN_TASK_STATUSES = List.of(InspectionStatus.ASSIGNED, InspectionStatus.IN_PROGRESS);
+
     public List<InspectionResponse> listMyInspections(Long inspectorId) {
-        List<Inspection> list = inspectionRepository.findByInspectorIdAndStatusIn(
-                inspectorId,
-                List.of(InspectionStatus.ASSIGNED, InspectionStatus.IN_PROGRESS)
-        );
+        return toTaskResponses(inspectionRepository.findByInspectorIdAndStatusIn(inspectorId, OPEN_TASK_STATUSES));
+    }
+
+    /** Phiếu được giao / đang chấm của mọi chuyên viên – chỉ dành cho người có quyền xem tất cả (kiểm ở controller). */
+    public List<InspectionResponse> listTeamTasks() {
+        return toTaskResponses(inspectionRepository.findByStatusIn(OPEN_TASK_STATUSES));
+    }
+
+    private List<InspectionResponse> toTaskResponses(List<Inspection> list) {
         var restaurantIds = list.stream().map(Inspection::getRestaurantId).distinct().toList();
         var templateIds = list.stream().map(Inspection::getTemplateId).distinct().toList();
         var inspectionIds = list.stream().map(Inspection::getId).toList();
@@ -133,9 +142,10 @@ public class InspectionQueryService {
 
         Map<Long, OrgUnitRef> restaurants = orgUnitLookupApi.findRefs(restaurantIds);
         Map<Long, TemplateRef> templates = criteriaLookupApi.findTemplates(templateIds);
-        Map<Long, UserSummary> inspectors = userAccountApi.findSummaries(List.of(inspectorId));
+        Map<Long, UserSummary> inspectors = userAccountApi.findSummaries(
+                list.stream().map(Inspection::getInspectorId).filter(Objects::nonNull).distinct().toList());
         Map<Long, CriterionGroupRef> topicGroups = criteriaLookupApi.findGroups(allTopicGroupIds);
-        String insName = inspectors.containsKey(inspectorId) ? inspectors.get(inspectorId).fullName() : null;
+        Map<Long, java.time.LocalDate> dueDates = resolveDueDates(list);
 
         Map<Long, int[]> itemSummaryMap = new HashMap<>();
         if (!inspectionIds.isEmpty()) {
@@ -161,9 +171,38 @@ public class InspectionQueryService {
                     .map(CriterionGroupRef::name)
                     .toList();
             int[] s = itemSummaryMap.getOrDefault(i.getId(), new int[6]);
+            UserSummary ins = inspectors.get(i.getInspectorId());
+            String insName = ins != null ? ins.fullName() : null;
             return InspectionResponse.fromSummary(i, rName, tName, insName, 0, null, tNames,
-                    s[0], s[1], s[2], s[3], s[4], s[5]);
-        }).toList();
+                    s[0], s[1], s[2], s[3], s[4], s[5]).withDueDate(dueDates.get(i.getId()));
+        }).sorted(MY_TASK_ORDER).toList();
+    }
+
+    /** Đang chấm trước, rồi hạn gần nhất, phiếu không có hạn xếp cuối, cùng hạn thì phiếu tạo trước lên trước. */
+    private static final Comparator<InspectionResponse> MY_TASK_ORDER = Comparator
+            .comparing((InspectionResponse r) -> r.status() != InspectionStatus.IN_PROGRESS)
+            .thenComparing(InspectionResponse::dueDate, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(InspectionResponse::createdAt, Comparator.nullsLast(Comparator.naturalOrder()));
+
+    /** Hạn chấm theo phiếu: hạn riêng của dòng phân công, nếu không có thì ngày kết thúc kế hoạch. */
+    private Map<Long, java.time.LocalDate> resolveDueDates(List<Inspection> list) {
+        Map<Long, java.time.LocalDate> result = new HashMap<>();
+        if (list.isEmpty()) return result;
+        Map<Long, java.time.LocalDate> assignmentDeadlines = new HashMap<>();
+        for (PlanAssignment a : planAssignmentRepository.findByInspectionIdIn(list.stream().map(Inspection::getId).toList())) {
+            if (a.getDeadline() != null) assignmentDeadlines.put(a.getInspectionId(), a.getDeadline());
+        }
+        var planIds = list.stream().map(Inspection::getPlanId).filter(Objects::nonNull).distinct().toList();
+        Map<Long, java.time.LocalDate> planEnds = planIds.isEmpty() ? Map.of()
+                : inspectionPlanRepository.findAllById(planIds).stream()
+                        .filter(p -> p.getEndDate() != null)
+                        .collect(Collectors.toMap(InspectionPlan::getId, InspectionPlan::getEndDate));
+        for (Inspection i : list) {
+            java.time.LocalDate due = assignmentDeadlines.get(i.getId());
+            if (due == null && i.getPlanId() != null) due = planEnds.get(i.getPlanId());
+            if (due != null) result.put(i.getId(), due);
+        }
+        return result;
     }
 
     public InspectionResponse get(Long id, CurrentUser user) {

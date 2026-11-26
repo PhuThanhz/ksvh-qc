@@ -1,5 +1,6 @@
 import { SettingOutlined } from '@ant-design/icons'
 import { ConfigProvider, Menu, type MenuProps } from 'antd'
+import { memo, useCallback, useMemo } from 'react'
 import { useLocation, useNavigate, useNavigation } from 'react-router'
 import type { MenuEntry } from '@/components/layout/menu.types'
 import { usePermission } from '@/permissions'
@@ -38,8 +39,9 @@ const sidebarMenuTheme = {
 /**
  * Menu sinh từ cấu hình, tự lọc theo quyền. Mục có `group` được gom thành menu con (mở sẵn),
  * nhóm không còn mục nào đủ quyền thì ẩn. Mục đang chọn = mục có path dài nhất khớp URL.
+ * Được memoize để tránh duyệt lại mảng và tạo mới cấu trúc Menu trên mỗi lần render layout.
  */
-export function Sidebar({ menu, onSelect }: SidebarProps) {
+export const Sidebar = memo(function Sidebar({ menu, onSelect }: SidebarProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const navigation = useNavigation()
@@ -47,40 +49,55 @@ export function Sidebar({ menu, onSelect }: SidebarProps) {
   const pathname = navigation.location?.pathname ?? location.pathname
   const { allows } = usePermission()
 
-  const visible = menu.filter((m) => allows(m.access))
-  const selected = visible
-    .filter((m) => pathname === m.path || pathname.startsWith(`${m.path}/`))
-    .sort((a, b) => b.path.length - a.path.length)[0]?.path
+  const { items, defaultOpenKeys, selected } = useMemo(() => {
+    const visible = menu.filter((m) => allows(m.access))
+    const selectedPath = visible
+      .filter((m) => pathname === m.path || pathname.startsWith(`${m.path}/`))
+      .sort((a, b) => b.path.length - a.path.length)[0]?.path
 
-  const items: MenuItem[] = []
-  const groups = new Map<string, MenuItem[]>()
-  for (const m of visible) {
-    const item: MenuItem = { key: m.path, icon: m.icon, label: m.label }
-    if (!m.group) {
-      items.push(item)
-      continue
+    const menuItems: MenuItem[] = []
+    const groups = new Map<string, MenuItem[]>()
+    for (const m of visible) {
+      const item: MenuItem = { key: m.path, icon: m.icon, label: m.label }
+      if (!m.group) {
+        menuItems.push(item)
+        continue
+      }
+      let children = groups.get(m.group)
+      if (!children) {
+        children = []
+        groups.set(m.group, children)
+        menuItems.push({ key: groupKey(m.group), icon: m.groupIcon ?? <SettingOutlined />, label: m.group, children })
+      }
+      children.push(item)
     }
-    let children = groups.get(m.group)
-    if (!children) {
-      children = []
-      groups.set(m.group, children)
-      items.push({ key: groupKey(m.group), icon: m.groupIcon ?? <SettingOutlined />, label: m.group, children })
+
+    return {
+      items: menuItems,
+      defaultOpenKeys: [...groups.keys()].map(groupKey),
+      selected: selectedPath,
     }
-    children.push(item)
-  }
+  }, [menu, allows, pathname])
+
+  const selectedKeys = useMemo(() => (selected ? [selected] : []), [selected])
+
+  const handleMenuClick: MenuProps['onClick'] = useCallback(
+    (e: { key: string }) => {
+      navigate(e.key)
+      onSelect?.()
+    },
+    [navigate, onSelect],
+  )
 
   return (
     <ConfigProvider theme={sidebarMenuTheme}>
       <Menu
         mode="inline"
         inlineIndent={16}
-        selectedKeys={selected ? [selected] : []}
-        defaultOpenKeys={[...groups.keys()].map(groupKey)}
+        selectedKeys={selectedKeys}
+        defaultOpenKeys={defaultOpenKeys}
         items={items}
-        onClick={(e) => {
-          navigate(e.key)
-          onSelect?.()
-        }}
+        onClick={handleMenuClick}
         style={{
           borderInlineEnd: 'none',
           paddingInline: 4,
@@ -91,4 +108,4 @@ export function Sidebar({ menu, onSelect }: SidebarProps) {
       />
     </ConfigProvider>
   )
-}
+})

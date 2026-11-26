@@ -262,6 +262,17 @@ public class InspectionPlanService {
                                 .formatted(a.scheduledDate(), rest.name(), plan.getStartDate(), plan.getEndDate()));
             }
 
+            if (a.deadline() != null && a.deadline().isBefore(plan.getStartDate())) {
+                throw new BusinessException(ErrorCode.VALIDATION_FAILED,
+                        "Hạn hoàn thành (%s) của nhà hàng '%s' không được trước ngày bắt đầu kế hoạch (%s)"
+                                .formatted(a.deadline(), rest.name(), plan.getStartDate()));
+            }
+            if (a.deadline() != null && a.scheduledDate() != null && a.deadline().isBefore(a.scheduledDate())) {
+                throw new BusinessException(ErrorCode.VALIDATION_FAILED,
+                        "Hạn hoàn thành (%s) của nhà hàng '%s' không được trước ngày kiểm tra dự kiến (%s)"
+                                .formatted(a.deadline(), rest.name(), a.scheduledDate()));
+            }
+
             UserSummary inspector = inspectors.get(a.inspectorId());
             if (inspector == null || !inspector.active() || !inspector.hasRole(RoleCodes.KSVH_INSPECTOR)) {
                 String name = inspector != null ? inspector.fullName() : ("#" + a.inspectorId());
@@ -320,6 +331,7 @@ public class InspectionPlanService {
             entity.setTopicGroupIds(new LinkedHashSet<>(topics));
             entity.setCriterionIds(new LinkedHashSet<>(criterionIds));
             entity.setScheduledDate(a.scheduledDate());
+            entity.setDeadline(a.deadline());
             entity.setSortOrder(i);
             list.add(entity);
         }

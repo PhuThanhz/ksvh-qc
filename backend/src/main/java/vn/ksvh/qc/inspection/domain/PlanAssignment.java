@@ -55,6 +55,10 @@ public class PlanAssignment extends BaseEntity {
     @Column(name = "scheduled_date")
     private LocalDate scheduledDate;
 
+    /** Hạn hoàn thành riêng cho từng dòng phân công (tuỳ chọn). Trống = dùng hạn của kế hoạch (inspection_plans.end_date). */
+    @Column(name = "deadline")
+    private LocalDate deadline;
+
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 

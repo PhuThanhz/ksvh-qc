@@ -1,8 +1,8 @@
 import {
-  CalendarOutlined,
   CheckCircleOutlined,
-  RiseOutlined,
+  FieldTimeOutlined,
   SafetyCertificateOutlined,
+  SlidersOutlined,
 } from '@ant-design/icons'
 import { Col, Row } from 'antd'
 import { useNavigate } from 'react-router'
@@ -32,7 +32,7 @@ export function RiskFormulaBanner({
           label="Kỳ đếm tần suất hiện hành"
           value={currentFrequency ? `${currentFrequency.periodMonths}` : '6'}
           unit="tháng"
-          icon={<CalendarOutlined />}
+          icon={<FieldTimeOutlined />}
           tone="blue"
           loading={loading}
           footnote={
@@ -51,7 +51,7 @@ export function RiskFormulaBanner({
               : 'Không nâng'
           }
           unit={currentEscalation ? 'bậc' : undefined}
-          icon={<RiseOutlined />}
+          icon={<SlidersOutlined />}
           tone={currentEscalation ? 'warning' : 'neutral'}
           loading={loading}
           footnote={

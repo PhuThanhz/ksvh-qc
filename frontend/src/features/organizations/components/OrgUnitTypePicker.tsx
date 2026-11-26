@@ -55,12 +55,15 @@ export function OrgUnitTypePicker({ value, onChange }: OrgUnitTypePickerProps) {
               }}
               style={{
                 position: 'relative',
-                padding: '12px 14px',
-                borderRadius: 12,
-                border: selected ? `2px solid ${card.accent}` : '1px solid #e2e8f0',
-                background: selected ? card.bgActive : '#ffffff',
+                padding: '14px 16px',
+                borderRadius: 14,
+                border: selected ? `2px solid ${card.accent}` : '1px solid rgba(15, 23, 42, 0.1)',
+                background: selected ? '#ffffff' : '#f8fafc',
+                boxShadow: selected
+                  ? `0 4px 16px -2px ${card.accent}33, 0 1px 3px rgba(0, 0, 0, 0.05)`
+                  : '0 1px 2px rgba(15, 23, 42, 0.03)',
                 cursor: 'pointer',
-                transition: 'all 0.16s ease',
+                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: 12,
@@ -68,17 +71,20 @@ export function OrgUnitTypePicker({ value, onChange }: OrgUnitTypePickerProps) {
             >
               <span
                 style={{
-                  width: 36,
-                  height: 36,
+                  width: 38,
+                  height: 38,
                   borderRadius: 10,
-                  background: selected ? card.accent : '#f1f5f9',
-                  color: selected ? '#ffffff' : '#475569',
+                  background: selected
+                    ? `linear-gradient(135deg, ${card.accent} 0%, ${card.accent}dd 100%)`
+                    : '#f1f5f9',
+                  color: selected ? '#ffffff' : '#64748b',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: 17,
+                  fontSize: 18,
                   flexShrink: 0,
-                  transition: 'all 0.16s ease',
+                  boxShadow: selected ? `0 2px 8px ${card.accent}44` : 'none',
+                  transition: 'all 0.2s ease',
                 }}
               >
                 {card.icon}

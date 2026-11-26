@@ -1384,6 +1384,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inspections/team-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["teamTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inspections/surprise-suggestions": {
         parameters: {
             query?: never;
@@ -2030,6 +2046,8 @@ export interface components {
             scheduledDate?: string | null;
             topicGroupIds?: number[] | null;
             criterionIds?: number[] | null;
+            /** Format: date */
+            deadline?: string | null;
         };
         PlanUpdateRequest: {
             title: string;
@@ -2065,6 +2083,8 @@ export interface components {
             topicGroupIds: number[];
             topicNames: string[];
             criterionIds: number[];
+            /** Format: date */
+            deadline: string | null;
         };
         PlanResponse: {
             /** Format: int64 */
@@ -2336,6 +2356,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             items: components["schemas"]["InspectionItemResponse"][];
+            /** Format: date */
+            dueDate: string | null;
         };
         InspectionSubmitItemRequest: {
             /** Format: int64 */
@@ -3059,6 +3081,7 @@ export interface components {
             id: number;
             code: string;
             name: string;
+            inspectionType: string | null;
             /** Format: int64 */
             companyId: number | null;
             active: boolean;
@@ -4592,6 +4615,7 @@ export interface operations {
             query?: {
                 keyword?: string;
                 companyId?: number;
+                inspectionType?: string;
                 active?: boolean;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
@@ -6107,6 +6131,26 @@ export interface operations {
             };
         };
     };
+    teamTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InspectionResponse"][];
+                };
+            };
+        };
+    };
     getSurpriseSuggestions: {
         parameters: {
             query?: never;
@@ -6209,10 +6253,7 @@ export interface operations {
     };
     getCopyableAssignments: {
         parameters: {
-            query: {
-                targetStartDate: string;
-                targetEndDate: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: number;

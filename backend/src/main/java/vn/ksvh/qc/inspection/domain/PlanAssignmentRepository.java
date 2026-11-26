@@ -17,6 +17,8 @@ public interface PlanAssignmentRepository extends JpaRepository<PlanAssignment, 
 
     List<PlanAssignment> findByPlanIdIn(Collection<Long> planIds);
 
+    List<PlanAssignment> findByInspectionIdIn(Collection<Long> inspectionIds);
+
     /** Dòng phân công trong khoảng ngày của các kế hoạch chưa bị từ chối (trừ một kế hoạch, vd kế hoạch đang sửa). */
     @Query("""
             select a from PlanAssignment a, InspectionPlan p

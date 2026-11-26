@@ -23,7 +23,7 @@ export function AuthBootstrap({ children }: { children: ReactNode }) {
 
   if (error) {
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
+      <div style={{ minHeight: 'calc(100vh / var(--app-zoom))', display: 'grid', placeItems: 'center' }}>
         <ErrorState title="Không khởi động được ứng dụng" description={error} onRetry={retry} />
       </div>
     )

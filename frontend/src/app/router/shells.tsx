@@ -1,4 +1,4 @@
-import { AlertOutlined, BellOutlined, CheckSquareOutlined, UserOutlined } from '@ant-design/icons'
+import { AlertOutlined, BellOutlined, CalendarOutlined, CheckSquareOutlined, UserOutlined } from '@ant-design/icons'
 import { Badge, Drawer } from 'antd'
 import { ActionSheet, TabBar } from 'antd-mobile'
 import { useEffect, useState } from 'react'
@@ -14,6 +14,7 @@ import { NotificationList } from '@/features/notifications/components/Notificati
 import { useUnreadCount } from '@/features/notifications/hooks/useNotifications'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
+import { PERMISSIONS, usePermission } from '@/permissions'
 
 /** Ghép layout (không biết gì về phiên) với dữ liệu phiên + đăng xuất. */
 export function AdminShell({ menu, routes }: { menu: readonly MenuEntry[]; routes: readonly RouteObject[] }) {
@@ -46,6 +47,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const notify = useNotify()
   const location = useLocation()
   const navigate = useNavigate()
+  const { allows } = usePermission()
   const [searchParams] = useSearchParams()
 
   const [userMenuOpen, setUserMenuOpen] = useState(false)
@@ -77,19 +79,25 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const userInitial = user?.fullName ? user.fullName.trim().charAt(0).toUpperCase() : 'U'
 
   const isExecuteScreen = location.pathname.startsWith('/qc/execute')
-  const currentTab = searchParams.get('tab') === 'findings' ? 'findings' : 'tasks'
+  const urlTab = searchParams.get('tab')
+  const currentTab = urlTab === 'findings' || urlTab === 'calendar' ? urlTab : 'tasks'
+  const showCalendarTab = allows(PERMISSIONS.INSPECTION.PERFORM) || allows(PERMISSIONS.INSPECTION.READ_ALL)
 
   const mobileFooter = isExecuteScreen ? null : (
     <TabBar
       activeKey={currentTab}
       onChange={(key) => {
-        if (key === 'tasks') navigate('/qc?tab=tasks')
-        else if (key === 'findings') navigate('/qc?tab=findings')
+        if (key === 'tasks' || key === 'findings' || key === 'calendar') {
+          // Giữ lựa chọn "Của tôi / Cả đội" khi chuyển tab
+          const scope = searchParams.get('scope')
+          navigate(`/qc?tab=${key}${scope ? `&scope=${scope}` : ''}`)
+        }
         else if (key === 'notifications') setNotifOpen(true)
         else if (key === 'profile') setUserMenuOpen(true)
       }}
     >
       <TabBar.Item key="tasks" icon={<CheckSquareOutlined style={{ fontSize: 18 }} />} title="Việc của tôi" />
+      {showCalendarTab && <TabBar.Item key="calendar" icon={<CalendarOutlined style={{ fontSize: 18 }} />} title="Lịch" />}
       <TabBar.Item key="findings" icon={<AlertOutlined style={{ fontSize: 18 }} />} title="Lỗi vi phạm" />
       <TabBar.Item
         key="notifications"
@@ -107,6 +115,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   return (
     <>
       <MobileLayout
+        hideHeader={isExecuteScreen}
         title={
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
             <span
@@ -135,7 +144,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
         tabs={tabs}
         footer={mobileFooter}
         headerRight={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
             <NotificationBell isMobile />
             <div
               role="button"
@@ -181,7 +190,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
         placement="bottom"
         open={notifOpen}
         onClose={() => setNotifOpen(false)}
-        styles={{ wrapper: { height: '75vh' }, body: { padding: 0 } }}
+        styles={{ wrapper: { height: 'calc(75vh / var(--app-zoom))' }, body: { padding: 0 } }}
       >
         <NotificationList onItemClick={() => setNotifOpen(false)} />
       </Drawer>

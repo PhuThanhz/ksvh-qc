@@ -106,7 +106,7 @@ export function ExcelImportModal(props: ExcelImportModalProps) {
       onCancel={close}
       mask={{ closable: false }}
       destroyOnHidden
-      styles={{ body: { maxHeight: 'calc(100vh - 220px)', overflowY: 'auto', overflowX: 'hidden', paddingTop: 8 } }}
+      styles={{ body: { maxHeight: 'calc(100vh / var(--app-zoom) - 220px)', overflowY: 'auto', overflowX: 'hidden', paddingTop: 8 } }}
     >
       <Steps
         size="small"

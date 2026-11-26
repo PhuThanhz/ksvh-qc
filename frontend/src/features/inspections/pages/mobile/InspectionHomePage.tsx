@@ -7,9 +7,14 @@ import { AckInspectionList } from '@/features/inspections/components/mobile/AckI
 import { MobileFindingCard } from '@/features/inspections/components/mobile/MobileFindingCard'
 import { PendingReviewsCard } from '@/features/inspections/components/mobile/PendingReviewsCard'
 import { InspectionTaskList } from '@/features/inspections/components/mobile/InspectionTaskList'
-import { useFindings, useMyTasks, usePendingReviews } from '@/features/inspections/hooks/useInspectionData'
+import { TaskCalendar } from '@/features/inspections/components/mobile/TaskCalendar'
+import { TaskSummaryStats } from '@/features/inspections/components/mobile/TaskSummaryStats'
+import { useFindings, usePendingReviews } from '@/features/inspections/hooks/useInspectionData'
+import { useTaskScope } from '@/features/inspections/hooks/useTaskScope'
 import type { FindingResponse } from '@/features/inspections/inspection.types'
 import { PERMISSIONS, usePermission } from '@/permissions'
+
+type HomeTab = 'tasks' | 'findings' | 'calendar'
 
 const FindingActionModal = lazy(() =>
   import('@/features/inspections/components/FindingActionModal').then((m) => ({ default: m.FindingActionModal })),
@@ -29,12 +34,12 @@ export function InspectionHomePage() {
 
   const isStore = user?.roles?.includes('STORE_MANAGER') ?? false
   const [searchParams, setSearchParams] = useSearchParams()
-  const urlTab = searchParams.get('tab') as 'tasks' | 'findings' | null
-  const tab: 'tasks' | 'findings' = (urlTab === 'tasks' || urlTab === 'findings')
+  const urlTab = searchParams.get('tab')
+  const tab: HomeTab = urlTab === 'tasks' || urlTab === 'findings' || urlTab === 'calendar'
     ? urlTab
     : (isStore && !canPerform ? 'findings' : 'tasks')
 
-  const setTab = (newTab: 'tasks' | 'findings') => {
+  const setTab = (newTab: HomeTab) => {
     setSearchParams(
       (prev) => {
         prev.set('tab', newTab)
@@ -46,7 +51,8 @@ export function InspectionHomePage() {
 
   const [findingFilter, setFindingFilter] = useState<'urgent' | 'pending' | 'all'>('urgent')
 
-  const { data: tasks, isLoading: loadingTasks, refetch: refetchTasks } = useMyTasks()
+  const { scope, setScope, canSwitch, canSeeTeam, tasks, isLoading: loadingTasks, refetch: refetchTasks } = useTaskScope()
+  const showTasks = canPerform || canSeeTeam
   const { data: findingsPage, isLoading: loadingFindings, refetch: refetchFindings } = useFindings({ page: 0, size: 50 })
   const { data: pendingReviews, refetch: refetchReviews } = usePendingReviews()
 
@@ -65,42 +71,60 @@ export function InspectionHomePage() {
         await Promise.all([refetchTasks(), refetchFindings(), refetchReviews()])
       }}
     >
-      <Space direction="vertical" block style={{ padding: 16 }}>
+      <Space direction="vertical" block style={{ padding: 16, maxWidth: 1200, margin: '0 auto', boxSizing: 'border-box' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <div style={{ fontSize: 13, color: 'var(--app-text-secondary)' }}>{roleTitle}</div>
-            <div style={{ fontSize: 18, fontWeight: 700 }}>{user?.fullName}</div>
+            <div style={{ fontSize: 13, color: 'var(--app-text-secondary)' }}>Xin chào · {roleTitle}</div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--app-text)' }}>{user?.fullName}</div>
           </div>
         </div>
 
-      {(canPerform || canCreate) && (canRespond || canRemediate) && (
-        <Segmented
-          value={tab}
-          onChange={(v) => setTab(v as 'tasks' | 'findings')}
-          options={[
-            { label: `Việc chấm (${tasks?.length ?? 0})`, value: 'tasks' },
-            { label: `Lỗi xử lý (${findingsPage?.totalItems ?? 0})`, value: 'findings' },
-          ]}
-        />
+      {showTasks && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <Segmented
+            value={tab}
+            onChange={(v) => setTab(v as HomeTab)}
+            options={[
+              { label: `Việc chấm (${tasks?.length ?? 0})`, value: 'tasks' },
+              { label: 'Lịch', value: 'calendar' },
+              ...(canRespond || canRemediate ? [{ label: `Lỗi xử lý (${findingsPage?.totalItems ?? 0})`, value: 'findings' }] : []),
+            ]}
+          />
+          {canSwitch && tab !== 'findings' && (
+            <Segmented
+              value={scope}
+              onChange={(v) => setScope(v as 'mine' | 'team')}
+              options={[
+                { label: 'Của tôi', value: 'mine' },
+                { label: 'Cả đội', value: 'team' },
+              ]}
+            />
+          )}
+        </div>
       )}
 
       <PendingReviewsCard pendingReviews={pendingReviews ?? []} onOpenAction={onOpenAction} />
 
       {tab === 'tasks' && (
         <>
+          {showTasks && <TaskSummaryStats tasks={tasks} />}
+
           {canCreate && (
-            <Button block color="primary" fill="outline" size="middle" onClick={() => setCreateModal(true)}>
+            <Button block color="primary" fill="outline" style={{ height: 44, borderRadius: 999, maxWidth: 360 }} onClick={() => setCreateModal(true)}>
               + Tạo phiếu kiểm tra mới
             </Button>
           )}
 
-          <div style={{ marginTop: 8, fontSize: 15, fontWeight: 600 }}>
-            Việc chấm cần làm ({tasks?.length || 0})
-          </div>
-
-          <InspectionTaskList tasks={tasks} loading={loadingTasks} />
+          <InspectionTaskList
+            tasks={tasks}
+            loading={loadingTasks}
+            currentUserId={user?.id}
+            emptyText={scope === 'team' ? 'Cả đội chưa có phiếu nào đang mở' : 'Chưa có việc chấm'}
+          />
         </>
       )}
+
+      {tab === 'calendar' && <TaskCalendar tasks={tasks} loading={loadingTasks} currentUserId={user?.id} />}
 
       {tab === 'findings' && (() => {
         const allItems = findingsPage?.items ?? []

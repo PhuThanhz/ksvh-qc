@@ -5,55 +5,35 @@ import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormSelect } from '@/components/data-entry/FormSelect'
+import { FormTextarea } from '@/components/data-entry/FormTextarea'
 import { useNotify } from '@/components/feedback/useNotify'
-import { MODULE_LABEL, type PermissionInfo } from '@/features/roles/roles.types'
+import { MODULE_LABEL, deriveApiMeta, type PermissionInfo } from '@/features/roles/roles.types'
+
+const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 
 const permissionFormSchema = z.object({
-  description: z.string().trim().min(1, 'Vui lòng nhập tên Permission').max(150, 'Tối đa 150 ký tự'),
-  apiPath: z.string().trim().min(1, 'Vui lòng nhập API Path').max(150, 'Tối đa 150 ký tự'),
-  method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']),
-  module: z.string().trim().min(1, 'Vui lòng chọn Module'),
+  description: z.string().trim().min(3, 'Mô tả tối thiểu 3 ký tự').max(200, 'Tối đa 200 ký tự'),
+  apiPath: z.string().trim().min(1, 'API Path không được để trống'),
+  method: z.enum(HTTP_METHODS),
+  module: z.string().min(1, 'Chọn module'),
 })
 
-export type PermissionFormValues = z.infer<typeof permissionFormSchema>
+type PermissionFormValues = z.infer<typeof permissionFormSchema>
 
 export interface PermissionFormModalProps {
   open: boolean
-  permission?: PermissionInfo & { apiPath?: string; method?: string }
+  permission?: PermissionInfo
   onClose: () => void
-  onSave: (item: PermissionInfo & { apiPath: string; method: string; isCustom?: boolean }) => void
+  onSave: (p: PermissionInfo & { apiPath?: string; method?: string; isCustom?: boolean }) => void
 }
-
-const METHOD_OPTIONS = [
-  { value: 'GET', label: 'GET' },
-  { value: 'POST', label: 'POST' },
-  { value: 'PUT', label: 'PUT' },
-  { value: 'PATCH', label: 'PATCH' },
-  { value: 'DELETE', label: 'DELETE' },
-]
 
 const MODULE_OPTIONS = Object.entries(MODULE_LABEL).map(([value, label]) => ({
   value,
   label: `${value.toUpperCase()} (${label})`,
 }))
 
-export function deriveApiMeta(p: PermissionInfo & { apiPath?: string; method?: string }) {
-  if (p.apiPath && p.method) {
-    return { apiPath: p.apiPath, method: p.method }
-  }
-  const [mod, action] = p.code.split(':')
-  const basePath = `/api/v1/${mod}s`
-  if (action?.includes('read')) return { method: 'GET', apiPath: basePath }
-  if (action?.includes('create') || action?.includes('upload') || action?.includes('perform')) {
-    return { method: 'POST', apiPath: basePath }
-  }
-  if (action?.includes('delete') || action?.includes('cancel')) {
-    return { method: 'DELETE', apiPath: `${basePath}/{id}` }
-  }
-  if (action?.includes('respond') || action?.includes('verify') || action?.includes('approve')) {
-    return { method: 'PATCH', apiPath: `${basePath}/{id}/${action}` }
-  }
-  return { method: 'PUT', apiPath: `${basePath}/{id}` }
+function generatePermissionCode(module: string, actionSlug: string): string {
+  return `${module}:${actionSlug}:${Date.now().toString().slice(-3)}`
 }
 
 export function PermissionFormModal({
@@ -109,7 +89,7 @@ export function PermissionFormModal({
 
   const onSubmit = handleSubmit((values) => {
     const actionSlug = values.method === 'GET' ? 'read' : values.method === 'POST' ? 'create' : values.method === 'DELETE' ? 'delete' : 'manage'
-    const code = permission?.code ?? `${values.module}:${actionSlug}:${Date.now().toString().slice(-3)}`
+    const code = permission?.code ?? generatePermissionCode(values.module, actionSlug)
     onSave({
       code,
       module: values.module,
@@ -129,56 +109,48 @@ export function PermissionFormModal({
       title={permission ? 'Chỉnh sửa Permission' : 'Tạo mới Permission'}
       okText={permission ? 'Lưu thay đổi' : 'Tạo mới'}
       cancelText="Huỷ"
-      width={680}
-      centered
-      onOk={() => void onSubmit()}
       onCancel={onClose}
-      destroyOnHidden
+      onOk={() => void onSubmit()}
+      destroyOnClose
+      width={560}
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()}>
-        <button type="submit" hidden />
-        <Row gutter={16}>
-          <Col xs={24} sm={12}>
-            <FormInput
-              control={control}
-              name="description"
-              label="Tên Permission"
-              required
-              placeholder="Nhập tên quyền hạn..."
-              maxLength={150}
-            />
-          </Col>
-          <Col xs={24} sm={12}>
-            <FormInput
-              control={control}
-              name="apiPath"
-              label="API Path"
-              required
-              placeholder="Nhập path (VD: /api/v1/inspections)"
-              maxLength={150}
-            />
-          </Col>
-          <Col xs={24} sm={12}>
+      <Form layout="vertical" onFinish={() => void onSubmit()} style={{ marginTop: 16 }}>
+        <Row gutter={12}>
+          <Col span={10}>
             <FormSelect
               control={control}
               name="method"
-              label="Method"
-              required
-              placeholder="Chọn method"
-              options={METHOD_OPTIONS}
+              label="HTTP Method"
+              options={HTTP_METHODS.map((m) => ({ value: m, label: m }))}
             />
           </Col>
-          <Col xs={24} sm={12}>
+          <Col span={14}>
             <FormSelect
               control={control}
               name="module"
-              label="Thuộc Module"
-              required
-              placeholder="Chọn module"
+              label="Module nghiệp vụ"
               options={MODULE_OPTIONS}
+              disabled={Boolean(permission)}
             />
           </Col>
         </Row>
+
+        <FormInput
+          control={control}
+          name="apiPath"
+          label="API Path mapping"
+          placeholder="VD: /api/v1/users hoặc /api/v1/inspections/{id}"
+          extra="Dùng để đối soát với backend Spring Security AntMatcher."
+        />
+
+        <FormTextarea
+          control={control}
+          name="description"
+          label="Mô tả ý nghĩa quyền hạn"
+          placeholder="Mô tả rõ hành động người dùng được phép thực hiện..."
+          autoSize={{ minRows: 2, maxRows: 4 }}
+          maxLength={200}
+        />
       </Form>
     </Modal>
   )

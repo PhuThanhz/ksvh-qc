@@ -33,3 +33,22 @@ export function groupByModule(perms: readonly PermissionInfo[]): { module: strin
   }
   return [...groups].map(([module, items]) => ({ module, items }))
 }
+
+export function deriveApiMeta(p: PermissionInfo & { apiPath?: string; method?: string }) {
+  if (p.apiPath && p.method) {
+    return { apiPath: p.apiPath, method: p.method }
+  }
+  const [mod, action] = p.code.split(':')
+  const basePath = `/api/v1/${mod}s`
+  if (action?.includes('read')) return { method: 'GET', apiPath: basePath }
+  if (action?.includes('create') || action?.includes('upload') || action?.includes('perform')) {
+    return { method: 'POST', apiPath: basePath }
+  }
+  if (action?.includes('delete') || action?.includes('cancel')) {
+    return { method: 'DELETE', apiPath: `${basePath}/{id}` }
+  }
+  if (action?.includes('respond') || action?.includes('verify') || action?.includes('approve')) {
+    return { method: 'PATCH', apiPath: `${basePath}/{id}/${action}` }
+  }
+  return { method: 'PUT', apiPath: `${basePath}/{id}` }
+}

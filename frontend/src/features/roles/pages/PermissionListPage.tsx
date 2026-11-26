@@ -1,29 +1,17 @@
-import { Button, Flex, Select, Table, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import { Button, Flex, Select, Table } from 'antd'
 import { useCallback, useMemo, useState } from 'react'
-import { TableActions } from '@/components/data-display/TableActions'
 import { TableCard } from '@/components/data-display/TableCard'
-import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
 import { AdvancedFilter } from '@/components/data-entry/AdvancedFilter'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { useConfirm } from '@/components/feedback/useConfirm'
 import { useNotify } from '@/components/feedback/useNotify'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PermissionDetailModal } from '@/features/roles/components/PermissionDetailModal'
-import { deriveApiMeta, PermissionFormModal } from '@/features/roles/components/PermissionFormModal'
+import { PermissionFormModal } from '@/features/roles/components/PermissionFormModal'
+import { usePermissionColumns, type ExtendedPermission } from '@/features/roles/components/permissionTableColumns'
 import { usePermissionCatalog, useRoles } from '@/features/roles/hooks/useRoles'
-import { MODULE_LABEL, moduleLabel, type PermissionInfo } from '@/features/roles/roles.types'
+import { MODULE_LABEL, deriveApiMeta, moduleLabel } from '@/features/roles/roles.types'
 import { PERMISSIONS, ProtectedAction, usePermission } from '@/permissions'
-
-type ExtendedPermission = PermissionInfo & { apiPath?: string; method?: string; isCustom?: boolean }
-
-const METHOD_COLOR: Record<string, string> = {
-  GET: '#16a34a',
-  POST: '#2563eb',
-  PUT: '#d97706',
-  PATCH: '#0f172a',
-  DELETE: '#dc2626',
-}
 
 /**
  * Danh mục permission (gán quyền cho vai trò làm ở form Vai trò).
@@ -112,96 +100,14 @@ export function PermissionListPage() {
     [confirm, notify],
   )
 
-  const renderActions = useCallback(
-    (p: ExtendedPermission) => (
-      <TableActions
-        onView={() => setViewing(p)}
-        onEdit={() => setFormModal({ open: true, permission: p })}
-        editLabel="Chỉnh sửa Permission"
-        editAccess={PERMISSIONS.ROLE.MANAGE}
-        onDelete={() => void handleDeletePermission(p)}
-        deleteAccess={PERMISSIONS.ROLE.MANAGE}
-        recordName={p.description}
-      />
-    ),
-    [handleDeletePermission],
-  )
+  const handleView = useCallback((p: ExtendedPermission) => setViewing(p), [])
+  const handleEdit = useCallback((p: ExtendedPermission) => setFormModal({ open: true, permission: p }), [])
 
-  const listColumns = useMemo<ColumnsType<ExtendedPermission>>(
-    () => [
-      {
-        title: '#',
-        key: 'index',
-        width: 56,
-        align: 'center',
-        render: (_, __, i) => i + 1,
-      },
-      {
-        title: 'Tên Permission',
-        dataIndex: 'description',
-        width: 290,
-        render: (d: string, p) => (
-          <div>
-            <span className="cell-title-link" onClick={() => setViewing(p)}>
-              {d}
-            </span>
-            <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>
-              Mã: <code>{p.code}</code>
-            </div>
-          </div>
-        ),
-      },
-      {
-        title: 'API Path',
-        dataIndex: 'apiPath',
-        width: 240,
-        render: (path: string) => (
-          <Typography.Text style={{ fontFamily: 'var(--font-family-code)', fontSize: 13, color: '#334155' }}>
-            {path}
-          </Typography.Text>
-        ),
-      },
-      {
-        title: 'Method',
-        dataIndex: 'method',
-        width: 110,
-        render: (m: string) => (
-          <span
-            style={{
-              fontWeight: 700,
-              fontSize: 12.5,
-              color: METHOD_COLOR[m] ?? '#0f172a',
-              fontFamily: 'var(--font-family-code)',
-            }}
-          >
-            {m}
-          </span>
-        ),
-      },
-      {
-        title: 'Module',
-        dataIndex: 'module',
-        width: 200,
-        render: (m: string) => (
-          <div>
-            <div style={{ fontWeight: 600, fontSize: 12.5, color: '#334155', fontFamily: 'var(--font-family-code)' }}>
-              {m.toUpperCase()}
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>{moduleLabel(m)}</div>
-          </div>
-        ),
-      },
-      {
-        title: 'Thao tác',
-        key: 'actions',
-        width: actionColumnWidth(3),
-        className: 'col-actions',
-        align: 'center',
-        render: (_, p) => renderActions(p),
-      },
-    ],
-    [renderActions],
-  )
+  const listColumns = usePermissionColumns({
+    onView: handleView,
+    onEdit: handleEdit,
+    onDelete: handleDeletePermission,
+  })
 
   const error = (catalog.error && !catalog.data) || (roles.error && !roles.data)
   const activeFilterCount = (moduleFilter ? 1 : 0) + (methodFilter ? 1 : 0) + (keyword.trim() ? 1 : 0)

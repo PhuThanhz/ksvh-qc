@@ -147,7 +147,8 @@ public class InspectionPlanQueryService {
                     priorCount,
                     topicIds,
                     topicNames,
-                    List.copyOf(a.getCriterionIds())
+                    List.copyOf(a.getCriterionIds()),
+                    a.getDeadline()
             );
         }).toList();
 

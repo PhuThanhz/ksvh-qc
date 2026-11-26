@@ -1,13 +1,14 @@
-import { CalendarOutlined } from '@ant-design/icons'
-import { Button, DatePicker, Form, Input, Segmented, Spin } from 'antd'
+import { CalendarOutlined, SendOutlined } from '@ant-design/icons'
+import { Button, Form, Spin } from 'antd'
 import dayjs from 'dayjs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DetailDrawer } from '@/components/feedback/detail'
 import { PlanAssignmentEditor } from '@/features/inspections/components/PlanAssignmentEditor'
-import { PlanCopyModal } from '@/features/inspections/components/PlanCopyModal'
-import { PlanInspectorPanel } from '@/features/inspections/components/PlanInspectorPanel'
+import { PlanInfoFields } from '@/features/inspections/components/PlanInfoFields'
+import { defaultPlanTitle, type PlanInfoValues, type PlanKind } from '@/features/inspections/components/planInfo.utils'
 import { usePlan, useSavePlan } from '@/features/inspections/hooks/useInspectionData'
 import { useInspectorConflicts } from '@/features/inspections/hooks/useInspectorConflicts'
+import { usePlanActions } from '@/features/inspections/hooks/usePlanData'
 import type { PlanAssignmentRequest, PlanResponse } from '@/features/inspections/inspection.types'
 import { useOrgUnits } from '@/features/organizations/hooks/useOrganizations'
 import { useNotify } from '@/hooks/useNotify'
@@ -18,14 +19,7 @@ interface Props {
   onClose: () => void
 }
 
-type PlanKind = 'PERIODIC' | 'SURPRISE'
-
-interface FormValues {
-  inspectionKind: PlanKind
-  title: string
-  /** Hạn hoàn thành: mọi phiếu chấm phải xong trước ngày này (không còn ngày bắt đầu / ngày kiểm tra từng nhà hàng). */
-  deadline: dayjs.Dayjs
-  notes?: string
+interface FormValues extends PlanInfoValues {
   assignments: PlanAssignmentRequest[]
 }
 
@@ -33,24 +27,24 @@ const KIND_HINT: Record<PlanKind, string> = {
   PERIODIC: 'Mỗi nhà hàng chọn một mẫu phiếu; duyệt xong tự sinh phiếu chấm đủ tiêu chí của mẫu (mã PER-…).',
   SURPRISE: 'Mỗi nhà hàng chọn chuyên đề cần soi (nhóm tiêu chí); duyệt xong tự sinh phiếu đột xuất (mã DX-…).',
 }
-const defaultTitle = (kind: PlanKind, month: dayjs.Dayjs) =>
-  `${kind === 'SURPRISE' ? 'Kiểm tra đột xuất' : 'Kiểm tra định kỳ'} tháng ${month.format('MM/YYYY')}`
-
-/** Hạn mặc định: cuối tháng sau. */
-const defaultDeadline = () => dayjs().add(1, 'month').endOf('month')
+/** Kỳ mặc định: tháng sau; hạn mặc định = cuối tháng của kỳ. */
+const defaultPeriod = () => dayjs().add(1, 'month').startOf('month')
 
 /** Lập / sửa kế hoạch kiểm tra tháng trong drawer toàn màn hình: thông tin chung, đội chuyên viên, bảng phân công. */
 export function PlanFormModal({ open, plan, onClose }: Props) {
   const [form] = Form.useForm<FormValues>()
-  const [copyOpen, setCopyOpen] = useState(false)
-  const [inspectorId, setInspectorId] = useState<number>()
   /** Nhà hàng đang tick trong bảng phân công (chờ giao chuyên viên). */
   const [selectedRestaurants, setSelectedRestaurants] = useState<number[]>([])
   const save = useSavePlan()
+  const { submit } = usePlanActions()
+  const busy = save.isPending || submit.isPending
+  /** Nút vừa bấm: để chỉ nút đó quay loading. */
+  const [pendingSend, setPendingSend] = useState(false)
   const notify = useNotify()
   const isEdit = !!plan
   const planDetail = usePlan(open && plan ? plan.id : undefined)
   const deadline = Form.useWatch('deadline', form)
+  const periodValue = (Form.useWatch('period', form) as dayjs.Dayjs | undefined)?.startOf('month')
   /** Khoảng từ hôm nay tới hạn: để đếm lịch của chuyên viên ở kế hoạch khác. */
   const period = useMemo<[dayjs.Dayjs, dayjs.Dayjs] | null>(() => (deadline ? [dayjs().startOf('day'), deadline] : null), [deadline])
   const assignments: PlanAssignmentRequest[] = Form.useWatch('assignments', form) ?? []
@@ -63,42 +57,30 @@ export function PlanFormModal({ open, plan, onClose }: Props) {
   )
   const conflicts = useInspectorConflicts(assignments, period, plan?.id, restaurantName)
 
-  /**
-   * Bấm chuyên viên ở cột trái: giao các nhà hàng đang tick cho người đó (rồi bỏ tick);
-   * không tick dòng nào thì giao các nhà hàng chưa có người phụ trách.
-   */
-  const selectInspector = (id: number | undefined) => {
-    setInspectorId(id)
-    if (!id) return
-    const picked = new Set(selectedRestaurants)
-    const target = (a: PlanAssignmentRequest) => (picked.size > 0 ? picked.has(a.restaurantId) : !a.inspectorId)
-    if (assignments.some(target)) {
-      form.setFieldValue('assignments', assignments.map((a) => (target(a) ? { ...a, inspectorId: id } : a)))
-    }
-    setSelectedRestaurants([])
-  }
-
   useEffect(() => {
     if (!open) return
     if (plan) {
       const p = planDetail.data ?? plan
       form.setFieldsValue({
         inspectionKind: p.inspectionKind === 'SURPRISE' ? 'SURPRISE' : 'PERIODIC',
+        period: dayjs(p.startDate).startOf('month'),
         title: p.title,
         deadline: dayjs(p.endDate),
         notes: p.notes,
         assignments: (p.assignments ?? []).map((a) => ({
           restaurantId: a.restaurantId, inspectorId: a.inspectorId, templateId: a.templateId ?? null,
           topicGroupIds: a.topicGroupIds ?? [], criterionIds: a.criterionIds ?? [], scheduledDate: a.scheduledDate ?? null,
+          deadline: a.deadline ?? null,
         })),
       })
     } else {
-      const next = defaultDeadline()
+      const next = defaultPeriod()
       form.resetFields()
       form.setFieldsValue({
         inspectionKind: 'PERIODIC',
-        title: defaultTitle('PERIODIC', next),
-        deadline: next,
+        period: next,
+        title: defaultPlanTitle('PERIODIC', next),
+        deadline: next.endOf('month'),
         assignments: [],
       })
     }
@@ -108,7 +90,9 @@ export function PlanFormModal({ open, plan, onClose }: Props) {
   const incomplete = assignments.filter((a) => !a.inspectorId || missingScope(a)).length
   const inspectorCount = new Set(assignments.map((a) => a.inspectorId).filter(Boolean)).size
 
-  const onSubmit = async () => {
+  /** Lưu kế hoạch; `sendForApproval` = lưu xong gửi luôn lên người có quyền phê duyệt. */
+  const onSubmit = async (sendForApproval: boolean) => {
+    setPendingSend(sendForApproval)
     let vals: FormValues
     try {
       vals = await form.validateFields()
@@ -122,28 +106,44 @@ export function PlanFormModal({ open, plan, onClose }: Props) {
       return notify.error('Có nhà hàng bị phân công trùng trong kế hoạch')
     }
 
+    const periodStart = vals.period.startOf('month')
+    // Sửa kế hoạch mà không đổi tháng → giữ ngày bắt đầu cũ (server giữ nguyên khi gửi null)
+    const keepStart = isEdit && dayjs(plan.startDate).isSame(periodStart, 'month')
     const body = {
       title: vals.title,
-      // Chỉ gửi hạn hoàn thành; ngày bắt đầu do server đặt (ngày tạo kế hoạch)
+      // Ngày bắt đầu = ngày 1 của kỳ kế hoạch: lỗi phát sinh trước ngày này tính là "lỗi tồn từ kỳ trước"
+      startDate: keepStart ? null : periodStart.format('YYYY-MM-DD'),
       endDate: vals.deadline.format('YYYY-MM-DD'),
       notes: vals.notes,
       assignments: list.map((a) => (surprise ? { ...a, templateId: null } : { ...a, topicGroupIds: [], criterionIds: [] })),
     }
+    let saved: PlanResponse
     try {
-      if (isEdit) await save.mutateAsync({ id: plan.id, body })
-      else await save.mutateAsync({ body: { ...body, planCode: null, inspectionKind: kind } })
-      notify.success(isEdit ? 'Đã cập nhật kế hoạch' : 'Đã tạo kế hoạch kiểm tra')
-      onClose()
+      saved = isEdit
+        ? await save.mutateAsync({ id: plan.id, body })
+        : await save.mutateAsync({ body: { ...body, planCode: null, inspectionKind: kind } })
     } catch (err: unknown) {
-      notify.error((err as { message?: string })?.message ?? 'Đã xảy ra lỗi')
+      return notify.error((err as { message?: string })?.message ?? 'Đã xảy ra lỗi')
     }
+    if (!sendForApproval) {
+      notify.success(isEdit ? 'Đã lưu thay đổi kế hoạch' : 'Đã lưu nháp kế hoạch kiểm tra')
+      return onClose()
+    }
+    try {
+      await submit.mutateAsync(saved.id)
+      notify.success(`Đã lưu và gửi duyệt kế hoạch ${saved.planCode}`)
+    } catch (err: unknown) {
+      // Kế hoạch đã lưu nháp: đóng form để tránh tạo trùng khi bấm lại, gửi duyệt lại ở danh sách
+      notify.error(`Đã lưu nháp ${saved.planCode} nhưng chưa gửi duyệt được: ${(err as { message?: string })?.message ?? 'Đã xảy ra lỗi'}`)
+    }
+    onClose()
   }
 
   return (
     <DetailDrawer
       open={open}
       onClose={onClose}
-      afterClose={() => { setInspectorId(undefined); setSelectedRestaurants([]) }}
+      afterClose={() => setSelectedRestaurants([])}
       maskClosable={false}
       closeText="Huỷ"
       icon={<CalendarOutlined />}
@@ -155,73 +155,35 @@ export function PlanFormModal({ open, plan, onClose }: Props) {
           {incomplete > 0 && <span className="plan-summary__warn"> · {incomplete} dòng chưa đủ thông tin</span>}
         </span>
       }
-      actions={<Button type="primary" loading={save.isPending} onClick={() => void onSubmit()}>{isEdit ? 'Lưu thay đổi' : 'Lưu kế hoạch'}</Button>}
+      actions={
+        <>
+          <Button disabled={busy && pendingSend} loading={busy && !pendingSend} onClick={() => void onSubmit(false)}>
+            {isEdit ? 'Lưu thay đổi' : 'Lưu nháp'}
+          </Button>
+          <Button type="primary" icon={<SendOutlined />} disabled={busy && !pendingSend} loading={busy && pendingSend} onClick={() => void onSubmit(true)}>
+            {isEdit ? 'Lưu & gửi duyệt' : 'Gửi duyệt'}
+          </Button>
+        </>
+      }
     >
       <Spin spinning={isEdit && planDetail.isLoading}>
-        <Form form={form} layout="vertical">
-          <div className="plan-info">
-            <Form.Item name="inspectionKind" label="Loại kiểm tra" className="plan-info__kind" required
-              extra={isEdit ? 'Không đổi được loại sau khi tạo kế hoạch.' : undefined}>
-              <Segmented<PlanKind>
-                block
-                disabled={isEdit}
-                options={[{ label: 'Định kỳ', value: 'PERIODIC' }, { label: 'Đột xuất', value: 'SURPRISE' }]}
-                onChange={(next) => {
-                  const month = (form.getFieldValue('deadline') as dayjs.Dayjs | undefined) ?? dayjs()
-                  if (form.getFieldValue('title') === defaultTitle(kind, month)) form.setFieldValue('title', defaultTitle(next, month))
-                }}
-              />
-            </Form.Item>
-            <Form.Item name="title" label="Tiêu đề kế hoạch" rules={[{ required: true, message: 'Vui lòng nhập tiêu đề' }]}>
-              <Input placeholder="VD: Kiểm tra định kỳ tháng 12/2026" />
-            </Form.Item>
-            <Form.Item
-              name="deadline"
-              label="Hạn hoàn thành"
-              tooltip="Mọi nhà hàng trong kế hoạch phải được kiểm tra xong trước ngày này; chuyên viên tự sắp lịch đi."
-              rules={[{ required: true, message: 'Vui lòng chọn hạn hoàn thành' }]}
-            >
-              <DatePicker
-                format="DD/MM/YYYY"
-                placeholder="Chọn ngày phải hoàn thành"
-                style={{ width: '100%' }}
-                disabledDate={(d) => d.isBefore(dayjs(), 'day')}
-                presets={[
-                  { label: 'Cuối tháng này', value: dayjs().endOf('month') },
-                  { label: 'Cuối tháng sau', value: dayjs().add(1, 'month').endOf('month') },
-                ]}
-              />
-            </Form.Item>
-            <Form.Item name="notes" label="Mục tiêu / ghi chú" className="plan-info__notes">
-              <Input placeholder="VD: Tập trung nhóm VSATTP sau đợt lỗi tháng trước" />
-            </Form.Item>
-          </div>
+        <Form form={form} layout="vertical" className="plan-form">
+          <PlanInfoFields form={form} kind={kind} isEdit={isEdit} />
           <div className="plan-layout">
-            <PlanInspectorPanel
-              assignments={assignments}
-              selectedId={inspectorId}
-              onSelect={selectInspector}
-              conflictDays={conflicts.conflictDays}
-              otherLoad={conflicts.otherLoad}
-            />
             <Form.Item name="assignments" noStyle>
               <PlanAssignmentEditor
                 kind={kind}
-                inspectorId={inspectorId}
+                otherLoad={conflicts.otherLoad}
+                conflictDays={conflicts.conflictDays}
                 selectedRestaurantIds={selectedRestaurants}
                 onSelectRestaurants={setSelectedRestaurants}
-                onOpenCopy={() => setCopyOpen(true)}
+                periodStart={periodValue}
+                deadline={deadline}
               />
             </Form.Item>
           </div>
         </Form>
       </Spin>
-      <PlanCopyModal
-        open={copyOpen}
-        currentPlanId={plan?.id}
-        onClose={() => setCopyOpen(false)}
-        onCopy={(copied) => form.setFieldValue('assignments', [...(form.getFieldValue('assignments') ?? []), ...copied])}
-      />
     </DetailDrawer>
   )
 }
