@@ -20,7 +20,7 @@ type Props = Omit<DataTableProps<Criterion>, 'columns' | 'rowKey'> & {
   onFilterTemplate?: (templateId: number) => void
 }
 
-export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilterTemplate, ...props }: Props) {
+export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilterTemplate: _onFilterTemplate, ...props }: Props) {
   return (
     <DataTable<Criterion>
       {...props}

@@ -6,7 +6,13 @@ import { z } from 'zod'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormSelect } from '@/components/data-entry/FormSelect'
 import { useNotify } from '@/components/feedback/useNotify'
-import { MODULE_LABEL, type PermissionInfo } from '@/features/roles/roles.types'
+import type { PermissionInfo } from '@/features/roles/roles.types'
+import {
+  buildCustomPermissionCode,
+  deriveApiMeta,
+  METHOD_OPTIONS,
+  MODULE_OPTIONS,
+} from '@/features/roles/utils/permission-meta'
 
 const permissionFormSchema = z.object({
   description: z.string().trim().min(1, 'Vui lòng nhập tên Permission').max(150, 'Tối đa 150 ký tự'),
@@ -22,38 +28,6 @@ export interface PermissionFormModalProps {
   permission?: PermissionInfo & { apiPath?: string; method?: string }
   onClose: () => void
   onSave: (item: PermissionInfo & { apiPath: string; method: string; isCustom?: boolean }) => void
-}
-
-const METHOD_OPTIONS = [
-  { value: 'GET', label: 'GET' },
-  { value: 'POST', label: 'POST' },
-  { value: 'PUT', label: 'PUT' },
-  { value: 'PATCH', label: 'PATCH' },
-  { value: 'DELETE', label: 'DELETE' },
-]
-
-const MODULE_OPTIONS = Object.entries(MODULE_LABEL).map(([value, label]) => ({
-  value,
-  label: `${value.toUpperCase()} (${label})`,
-}))
-
-export function deriveApiMeta(p: PermissionInfo & { apiPath?: string; method?: string }) {
-  if (p.apiPath && p.method) {
-    return { apiPath: p.apiPath, method: p.method }
-  }
-  const [mod, action] = p.code.split(':')
-  const basePath = `/api/v1/${mod}s`
-  if (action?.includes('read')) return { method: 'GET', apiPath: basePath }
-  if (action?.includes('create') || action?.includes('upload') || action?.includes('perform')) {
-    return { method: 'POST', apiPath: basePath }
-  }
-  if (action?.includes('delete') || action?.includes('cancel')) {
-    return { method: 'DELETE', apiPath: `${basePath}/{id}` }
-  }
-  if (action?.includes('respond') || action?.includes('verify') || action?.includes('approve')) {
-    return { method: 'PATCH', apiPath: `${basePath}/{id}/${action}` }
-  }
-  return { method: 'PUT', apiPath: `${basePath}/{id}` }
 }
 
 export function PermissionFormModal({
@@ -107,21 +81,22 @@ export function PermissionFormModal({
     }
   }, [open, permission, reset])
 
-  const onSubmit = handleSubmit((values) => {
-    const actionSlug = values.method === 'GET' ? 'read' : values.method === 'POST' ? 'create' : values.method === 'DELETE' ? 'delete' : 'manage'
-    const code = permission?.code ?? `${values.module}:${actionSlug}:${Date.now().toString().slice(-3)}`
-    onSave({
-      code,
-      module: values.module,
-      description: values.description,
-      roles: permission?.roles ?? [],
-      apiPath: values.apiPath,
-      method: values.method,
-      isCustom: true,
-    })
-    notify.success(permission ? 'Đã cập nhật Permission' : 'Đã tạo mới Permission')
-    onClose()
-  })
+  const submitForm = () => {
+    void handleSubmit((values) => {
+      const code = permission?.code ?? buildCustomPermissionCode(values.module, values.method)
+      onSave({
+        code,
+        module: values.module,
+        description: values.description,
+        roles: permission?.roles ?? [],
+        apiPath: values.apiPath,
+        method: values.method,
+        isCustom: true,
+      })
+      notify.success(permission ? 'Đã cập nhật Permission' : 'Đã tạo mới Permission')
+      onClose()
+    })()
+  }
 
   return (
     <Modal
@@ -131,11 +106,11 @@ export function PermissionFormModal({
       cancelText="Huỷ"
       width={680}
       centered
-      onOk={() => void onSubmit()}
+      onOk={submitForm}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()}>
+      <Form layout="vertical" onFinish={submitForm}>
         <button type="submit" hidden />
         <Row gutter={16}>
           <Col xs={24} sm={12}>

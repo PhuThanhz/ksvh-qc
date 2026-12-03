@@ -1,6 +1,6 @@
 import { LockOutlined } from '@ant-design/icons'
 import { Checkbox, Flex, Modal, Space, Tag, Tooltip, Typography } from 'antd'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNotify } from '@/components/feedback/useNotify'
 import { rolesApi } from '@/features/roles/api/roles.api'
 import { roleKeys } from '@/features/roles/api/roles.keys'
@@ -25,21 +25,24 @@ export function PermissionAssignModal({
 }: PermissionAssignModalProps) {
   const notify = useNotify()
   const qc = useQueryClient()
-  const [selectedRoleIds, setSelectedRoleIds] = useState<number[]>([])
+  const [draft, setDraft] = useState<{ code: string; ids: number[] } | null>(null)
   const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    if (!open || !permission) return
-    const initial = roles.filter((r) => r.permissions.includes(permission.code)).map((r) => r.id)
-    setSelectedRoleIds(initial)
-  }, [open, permission, roles])
 
   if (!permission) return null
 
+  const initialRoleIds = roles.filter((r) => r.permissions.includes(permission.code)).map((r) => r.id)
+  const selectedRoleIds = draft && draft.code === permission.code ? draft.ids : initialRoleIds
+
+  const handleClose = () => {
+    setDraft(null)
+    onClose()
+  }
+
   const toggleRole = (roleId: number, checked: boolean) => {
-    setSelectedRoleIds((prev) =>
-      checked ? [...new Set([...prev, roleId])] : prev.filter((id) => id !== roleId),
-    )
+    const nextIds = checked
+      ? [...new Set([...selectedRoleIds, roleId])]
+      : selectedRoleIds.filter((id) => id !== roleId)
+    setDraft({ code: permission.code, ids: nextIds })
   }
 
   const handleSave = async () => {
@@ -51,7 +54,7 @@ export function PermissionAssignModal({
     })
 
     if (changedRoles.length === 0) {
-      onClose()
+      handleClose()
       return
     }
 
@@ -74,7 +77,7 @@ export function PermissionAssignModal({
       )
       await qc.invalidateQueries({ queryKey: roleKeys.all })
       notify.success(`Đã cập nhật phân quyền "${permission.description}"`)
-      onClose()
+      handleClose()
     } catch (err) {
       notify.error(getErrorMessage(err))
     } finally {
@@ -92,7 +95,7 @@ export function PermissionAssignModal({
       centered
       confirmLoading={saving}
       onOk={() => void handleSave()}
-      onCancel={onClose}
+      onCancel={handleClose}
       destroyOnHidden
     >
       <Flex vertical gap={14} style={{ paddingBottom: 12 }}>

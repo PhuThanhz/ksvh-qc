@@ -1,33 +1,20 @@
-import { Button, Flex, Select, Table, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
+import { Button, Flex, Select } from 'antd'
 import { useCallback, useMemo, useState } from 'react'
-import { TableActions } from '@/components/data-display/TableActions'
-import { TableCard } from '@/components/data-display/TableCard'
-import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
 import { AdvancedFilter } from '@/components/data-entry/AdvancedFilter'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { useConfirm } from '@/components/feedback/useConfirm'
 import { useNotify } from '@/components/feedback/useNotify'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PermissionDetailModal } from '@/features/roles/components/PermissionDetailModal'
-import { deriveApiMeta, PermissionFormModal } from '@/features/roles/components/PermissionFormModal'
+import { PermissionFormModal } from '@/features/roles/components/PermissionFormModal'
+import { PermissionTable, type ExtendedPermission } from '@/features/roles/components/PermissionTable'
 import { usePermissionCatalog, useRoles } from '@/features/roles/hooks/useRoles'
-import { MODULE_LABEL, moduleLabel, type PermissionInfo } from '@/features/roles/roles.types'
+import { MODULE_LABEL, moduleLabel } from '@/features/roles/roles.types'
+import { deriveApiMeta, METHOD_OPTIONS } from '@/features/roles/utils/permission-meta'
 import { PERMISSIONS, ProtectedAction, usePermission } from '@/permissions'
-
-type ExtendedPermission = PermissionInfo & { apiPath?: string; method?: string; isCustom?: boolean }
-
-const METHOD_COLOR: Record<string, string> = {
-  GET: '#16a34a',
-  POST: '#2563eb',
-  PUT: '#d97706',
-  PATCH: '#0f172a',
-  DELETE: '#dc2626',
-}
 
 /**
  * Danh mục permission (gán quyền cho vai trò làm ở form Vai trò).
- * Bảng danh sách tiêu chuẩn (Tên Permission, API Path, Method, Module, Xem chi tiết / Sửa / Xoá).
  */
 export function PermissionListPage() {
   const { can } = usePermission()
@@ -68,12 +55,8 @@ export function PermissionListPage() {
 
   const filteredList = useMemo(() => {
     let list = allPermissions
-    if (moduleFilter) {
-      list = list.filter((p) => p.module === moduleFilter)
-    }
-    if (methodFilter) {
-      list = list.filter((p) => p.method === methodFilter)
-    }
+    if (moduleFilter) list = list.filter((p) => p.module === moduleFilter)
+    if (methodFilter) list = list.filter((p) => p.method === methodFilter)
     if (keyword.trim()) {
       const q = keyword.trim().toLowerCase()
       list = list.filter(
@@ -112,96 +95,9 @@ export function PermissionListPage() {
     [confirm, notify],
   )
 
-  const renderActions = useCallback(
-    (p: ExtendedPermission) => (
-      <TableActions
-        onView={() => setViewing(p)}
-        onEdit={() => setFormModal({ open: true, permission: p })}
-        editLabel="Chỉnh sửa Permission"
-        editAccess={PERMISSIONS.ROLE.MANAGE}
-        onDelete={() => void handleDeletePermission(p)}
-        deleteAccess={PERMISSIONS.ROLE.MANAGE}
-        recordName={p.description}
-      />
-    ),
-    [handleDeletePermission],
-  )
-
-  const listColumns = useMemo<ColumnsType<ExtendedPermission>>(
-    () => [
-      {
-        title: '#',
-        key: 'index',
-        width: 56,
-        align: 'center',
-        render: (_, __, i) => i + 1,
-      },
-      {
-        title: 'Tên Permission',
-        dataIndex: 'description',
-        width: 290,
-        render: (d: string, p) => (
-          <div>
-            <span className="cell-title-link" onClick={() => setViewing(p)}>
-              {d}
-            </span>
-            <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>
-              Mã: <code>{p.code}</code>
-            </div>
-          </div>
-        ),
-      },
-      {
-        title: 'API Path',
-        dataIndex: 'apiPath',
-        width: 240,
-        render: (path: string) => (
-          <Typography.Text style={{ fontFamily: 'var(--font-family-code)', fontSize: 13, color: '#334155' }}>
-            {path}
-          </Typography.Text>
-        ),
-      },
-      {
-        title: 'Method',
-        dataIndex: 'method',
-        width: 110,
-        render: (m: string) => (
-          <span
-            style={{
-              fontWeight: 700,
-              fontSize: 12.5,
-              color: METHOD_COLOR[m] ?? '#0f172a',
-              fontFamily: 'var(--font-family-code)',
-            }}
-          >
-            {m}
-          </span>
-        ),
-      },
-      {
-        title: 'Module',
-        dataIndex: 'module',
-        width: 200,
-        render: (m: string) => (
-          <div>
-            <div style={{ fontWeight: 600, fontSize: 12.5, color: '#334155', fontFamily: 'var(--font-family-code)' }}>
-              {m.toUpperCase()}
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>{moduleLabel(m)}</div>
-          </div>
-        ),
-      },
-      {
-        title: 'Thao tác',
-        key: 'actions',
-        width: actionColumnWidth(3),
-        className: 'col-actions',
-        align: 'center',
-        render: (_, p) => renderActions(p),
-      },
-    ],
-    [renderActions],
-  )
+  const handleEdit = useCallback((p: ExtendedPermission) => {
+    setFormModal({ open: true, permission: p })
+  }, [])
 
   const error = (catalog.error && !catalog.data) || (roles.error && !roles.data)
   const activeFilterCount = (moduleFilter ? 1 : 0) + (methodFilter ? 1 : 0) + (keyword.trim() ? 1 : 0)
@@ -246,13 +142,7 @@ export function PermissionListPage() {
             style={{ width: 150 }}
             value={methodFilter}
             onChange={setMethodFilter}
-            options={[
-              { value: 'GET', label: 'GET' },
-              { value: 'POST', label: 'POST' },
-              { value: 'PUT', label: 'PUT' },
-              { value: 'PATCH', label: 'PATCH' },
-              { value: 'DELETE', label: 'DELETE' },
-            ]}
+            options={METHOD_OPTIONS}
           />
           <span className="app-stat-chip">
             Hiển thị <strong>{filteredList.length}</strong> / {allPermissions.length} quyền
@@ -267,17 +157,13 @@ export function PermissionListPage() {
             }}
           />
         ) : (
-          <TableCard>
-            <Table<ExtendedPermission>
-              rowKey="code"
-              size="middle"
-              loading={catalog.isFetching || roles.isFetching}
-              dataSource={filteredList}
-              columns={listColumns}
-              pagination={false}
-              scroll={{ x: 1050 }}
-            />
-          </TableCard>
+          <PermissionTable
+            loading={catalog.isFetching || roles.isFetching}
+            dataSource={filteredList}
+            onView={setViewing}
+            onEdit={handleEdit}
+            onDelete={(p) => void handleDeletePermission(p)}
+          />
         )}
       </Flex>
 
@@ -287,7 +173,7 @@ export function PermissionListPage() {
         roles={roleList}
         canEdit={canEdit}
         onClose={() => setViewing(undefined)}
-        onEdit={(p) => setFormModal({ open: true, permission: p })}
+        onEdit={handleEdit}
       />
 
       <PermissionFormModal

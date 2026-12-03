@@ -3059,6 +3059,7 @@ export interface components {
             id: number;
             code: string;
             name: string;
+            inspectionType: string | null;
             /** Format: int64 */
             companyId: number | null;
             active: boolean;
@@ -4592,6 +4593,7 @@ export interface operations {
             query?: {
                 keyword?: string;
                 companyId?: number;
+                inspectionType?: string;
                 active?: boolean;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
@@ -6209,10 +6211,7 @@ export interface operations {
     };
     getCopyableAssignments: {
         parameters: {
-            query: {
-                targetStartDate: string;
-                targetEndDate: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: number;

@@ -1,0 +1,42 @@
+# Cấu hình môi trường Staging (UAT / Kiểm thử với Phòng KSVH)
+# Kích hoạt bằng biến môi trường: SPRING_PROFILES_ACTIVE=staging
+
+spring:
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+
+springdoc:
+  # Mặc định tắt giống prod; có thể bật tạm khi cần kiểm tra API nội bộ qua STAGING_SWAGGER_ENABLED=true
+  api-docs:
+    enabled: ${STAGING_SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${STAGING_SWAGGER_ENABLED:false}
+
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+
+app:
+  seed:
+    # Cho phép bật seed dữ liệu mẫu khi dựng staging mới (mặc định tắt để nạp dữ liệu UAT thật)
+    sample-data: ${APP_SEED_SAMPLE_DATA:false}
+  auth:
+    cookie:
+      # Staging chạy qua HTTPS (domain dạng https://staging.qc.ksvh.vn) để test Camera/GPS/PWA trên điện thoại
+      secure: true
+      same-site: Strict
+  web:
+    cors:
+      # Chỉ cho phép domain staging thật từ biến môi trường (phân tách bởi dấu phẩy)
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+
+logging:
+  level:
+    root: INFO
+    vn.ksvh.qc: INFO
+    org.springframework.web: WARN
+    org.springframework.security: INFO
+    org.hibernate: WARN
