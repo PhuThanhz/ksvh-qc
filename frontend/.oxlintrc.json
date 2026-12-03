@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "typescript", "oxc"],
-  "ignorePatterns": ["src/types/api.generated.ts", "dist/**"],
+  "ignorePatterns": ["src/types/api.generated.ts", "dist/**", "playwright-report/**", "test-results/**"],
   "rules": {
     "no-console": "error",
     "typescript/no-explicit-any": "error",

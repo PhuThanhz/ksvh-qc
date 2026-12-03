@@ -1,0 +1,65 @@
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useInspectionDraft } from './useInspectionDraft'
+
+vi.mock('@/features/media', () => ({
+  useOfflineSync: () => ({ isOnline: true, pendingCount: 0, isSyncing: false }),
+}))
+
+describe('useInspectionDraft', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('khôi phục bản nháp từ localStorage và lưu debounced khi đang chấm', () => {
+    localStorage.setItem('qc_draft_ins_42', JSON.stringify({ 101: { result: 'FAIL', comment: 'Tủ bẩn' } }))
+
+    const { result, unmount } = renderHook(() => useInspectionDraft(42, 'IN_PROGRESS'))
+
+    const restored = result.current.getRating({
+      criterionId: 101,
+      result: 'UNRATED',
+      comment: undefined,
+      evidenceUrls: undefined,
+    })
+    expect(restored.result).toBe('FAIL')
+    expect(restored.comment).toBe('Tủ bẩn')
+
+    act(() => {
+      result.current.setCriterionResult(102, 'PASS')
+      result.current.setCriterionComment(102, 'Đạt chuẩn')
+    })
+
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+
+    const saved = JSON.parse(localStorage.getItem('qc_draft_ins_42') ?? '{}') as Record<string, unknown>
+    expect(saved['102']).toMatchObject({ result: 'PASS', comment: 'Đạt chuẩn' })
+
+    unmount()
+  })
+
+  it('xoá bản nháp khi phiếu đã nộp hoặc gọi clearDraft', () => {
+    localStorage.setItem('qc_draft_ins_99', JSON.stringify({ 1: { result: 'PASS' } }))
+
+    const { result, rerender } = renderHook(
+      ({ status }: { status: string }) => useInspectionDraft(99, status),
+      { initialProps: { status: 'IN_PROGRESS' } },
+    )
+
+    act(() => {
+      result.current.clearDraft()
+    })
+    expect(localStorage.getItem('qc_draft_ins_99')).toBeNull()
+
+    localStorage.setItem('qc_draft_ins_99', JSON.stringify({ 1: { result: 'PASS' } }))
+    rerender({ status: 'SUBMITTED' })
+    expect(localStorage.getItem('qc_draft_ins_99')).toBeNull()
+  })
+})

@@ -45,6 +45,10 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
+      - name: Unit & component tests (Vitest)
+        working-directory: frontend
+        run: npm test
+
       - name: Production Vite build
         working-directory: frontend
         run: npm run build
