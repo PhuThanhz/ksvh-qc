@@ -1,10 +1,9 @@
 import { AlertOutlined, BellOutlined, CheckSquareOutlined, UserOutlined } from '@ant-design/icons'
-import { Badge, Drawer } from 'antd'
-import { ActionSheet, TabBar } from 'antd-mobile'
-import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams, type RouteObject } from 'react-router'
-import { prefetchRouteChunks } from '@/app/router/prefetch'
-import { AdminLayout } from '@/components/layout/AdminLayout'
+import { ActionSheet, Badge, ConfigProvider as MobileConfig, Popup, TabBar, unstableSetRender } from 'antd-mobile'
+import mobileVi from 'antd-mobile/es/locales/vi-VN'
+import { useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import type { MenuEntry } from '@/components/layout/menu.types'
 import { MobileLayout } from '@/components/layout/MobileLayout'
 import { ROUTES } from '@/constants/routes'
@@ -15,29 +14,12 @@ import { useUnreadCount } from '@/features/notifications/hooks/useNotifications'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
 
-/** Ghép layout (không biết gì về phiên) với dữ liệu phiên + đăng xuất. */
-export function AdminShell({ menu, routes }: { menu: readonly MenuEntry[]; routes: readonly RouteObject[] }) {
-  const { user } = useSession()
-  useEffect(() => prefetchRouteChunks(routes), [routes])
-  const logout = useLogout()
-  const confirm = useConfirm()
-  const notify = useNotify()
-
-  const handleLogout = async () => {
-    const ok = await confirm({
-      title: 'Đăng xuất khỏi hệ thống?',
-      content: 'Bạn sẽ cần đăng nhập lại để tiếp tục làm việc.',
-      okText: 'Đăng xuất',
-      danger: true,
-    })
-    if (!ok) return
-    logout.mutate(undefined, {
-      onSuccess: () => notify.info('Đã đăng xuất thành công'),
-    })
-  }
-
-  return <AdminLayout menu={menu} user={user} onLogout={handleLogout} loggingOut={logout.isPending} />
-}
+// antd-mobile dùng hàm render cũ cho Toast/Dialog; khai báo một lần khi nạp khu vực /qc với React 19.
+unstableSetRender((node, container) => {
+  const root = createRoot(container)
+  root.render(node)
+  return async () => root.unmount()
+})
 
 export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const { user } = useSession()
@@ -72,8 +54,8 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const roleLabel = isStore
     ? 'Cửa hàng trưởng'
     : user?.roles?.includes('SYSTEM_ADMIN')
-    ? 'Quản trị hệ thống'
-    : 'Chuyên viên KSVH'
+      ? 'Quản trị hệ thống'
+      : 'Chuyên viên KSVH'
   const userInitial = user?.fullName ? user.fullName.trim().charAt(0).toUpperCase() : 'U'
 
   const isExecuteScreen = location.pathname.startsWith('/qc/execute')
@@ -94,7 +76,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
       <TabBar.Item
         key="notifications"
         icon={
-          <Badge count={unreadCount} size="small" offset={[2, -2]}>
+          <Badge content={unreadCount > 0 ? (unreadCount > 99 ? '99+' : unreadCount) : null}>
             <BellOutlined style={{ fontSize: 18 }} />
           </Badge>
         }
@@ -105,7 +87,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   )
 
   return (
-    <>
+    <MobileConfig locale={mobileVi}>
       <MobileLayout
         title={
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
@@ -176,15 +158,34 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
         }
       />
 
-      <Drawer
-        title="Thông báo"
-        placement="bottom"
-        open={notifOpen}
-        onClose={() => setNotifOpen(false)}
-        styles={{ wrapper: { height: '75vh' }, body: { padding: 0 } }}
+      <Popup
+        visible={notifOpen}
+        onMaskClick={() => setNotifOpen(false)}
+        position="bottom"
+        bodyStyle={{ height: '75vh', borderTopLeftRadius: 16, borderTopRightRadius: 16, overflowY: 'auto' }}
       >
+        <div
+          style={{
+            padding: '14px 16px 10px',
+            borderBottom: '1px solid #f1f5f9',
+            fontWeight: 600,
+            fontSize: 15,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <span>Thông báo</span>
+          <button
+            type="button"
+            onClick={() => setNotifOpen(false)}
+            style={{ background: 'none', border: 'none', color: '#64748b', fontSize: 13, cursor: 'pointer' }}
+          >
+            Đóng
+          </button>
+        </div>
         <NotificationList onItemClick={() => setNotifOpen(false)} />
-      </Drawer>
-    </>
+      </Popup>
+    </MobileConfig>
   )
 }
