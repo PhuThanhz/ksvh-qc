@@ -78,3 +78,54 @@ test('drawer tạo mẫu phiếu và thanh tab trạng thái hoạt động gọ
   expect(errors).toEqual([])
   await context.close()
 })
+
+test('giao diện /qc của chuyên viên thích ứng chuẩn trên PC (3 cột), iPad (2 cột) và điện thoại (1 cột)', async ({
+  browser,
+}) => {
+  const viewports = [
+    { name: 'PC', width: 1280, height: 800, expectDesktopNav: true, minGridWidth: 900, minCols: 3 },
+    { name: 'iPad', width: 768, height: 1024, expectDesktopNav: true, minGridWidth: 650, minCols: 2 },
+    { name: 'Phone', width: 375, height: 812, expectDesktopNav: false, minGridWidth: 300, minCols: 1 },
+  ] as const
+
+  for (const vp of viewports) {
+    const context = await browser.newContext({
+      viewport: { width: vp.width, height: vp.height },
+      locale: 'vi-VN',
+    })
+    const page = await context.newPage()
+    const errors = trackPageErrors(page)
+
+    await loginAs(page, 'inspector', 'Inspector@123')
+    await page.waitForURL(/\/qc/)
+    await expect(page.locator('.qc-card-grid').first()).toBeVisible({ timeout: 10000 })
+
+    const desktopNav = page.locator('.qc-shell__desktop-nav')
+    const mobileFooter = page.locator('.qc-shell__footer')
+    if (vp.expectDesktopNav) {
+      await expect(desktopNav, `${vp.name} phải hiển thị top nav`).toBeVisible()
+      await expect(mobileFooter, `${vp.name} phải ẩn bottom tab bar`).toBeHidden()
+    } else {
+      await expect(desktopNav, `${vp.name} phải ẩn top nav`).toBeHidden()
+      await expect(mobileFooter, `${vp.name} phải hiển thị bottom tab bar`).toBeVisible()
+    }
+
+    const metrics = await page.evaluate(() => {
+      const grid = document.querySelector('.qc-card-grid')
+      const rect = grid?.getBoundingClientRect()
+      const cols = grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : 0
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        gridWidth: rect?.width ?? 0,
+        cols,
+      }
+    })
+
+    expect(metrics.scrollWidth, `${vp.name} tràn ngang`).toBeLessThanOrEqual(metrics.innerWidth + 1)
+    expect(metrics.gridWidth, `${vp.name} bị bó hẹp như cột điện thoại`).toBeGreaterThanOrEqual(vp.minGridWidth)
+    expect(metrics.cols, `${vp.name} sai số cột lưới`).toBe(vp.minCols)
+    expect(errors).toEqual([])
+    await context.close()
+  }
+})

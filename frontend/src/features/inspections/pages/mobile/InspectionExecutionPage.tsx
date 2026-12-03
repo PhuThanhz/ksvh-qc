@@ -134,8 +134,12 @@ export function InspectionExecutionPage() {
   })
 
   return (
-    <div style={{ paddingBottom: 80, minHeight: '100vh', background: 'var(--app-surface-sunken)' }}>
-      <NavBar onBack={() => navigate('/qc')}>{ins.code}</NavBar>
+    <div style={{ paddingBottom: 80, minHeight: '100%', background: 'var(--app-surface-sunken)' }}>
+      <div style={{ background: 'var(--app-surface)', borderBottom: '1px solid var(--app-border)' }}>
+        <div style={{ maxWidth: 920, margin: '0 auto' }}>
+          <NavBar onBack={() => navigate('/qc')}>{ins.code}</NavBar>
+        </div>
+      </div>
 
       {ins.status === 'IN_PROGRESS' && totalCriteria > 0 && (
         <div
@@ -149,21 +153,23 @@ export function InspectionExecutionPage() {
             boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-            <span>
-              Tiến độ: <b>{ratedCount}/{totalCriteria}</b> ({progressPercent}%)
-            </span>
-            <span>
-              <span style={{ color: 'var(--app-success)', fontWeight: 600 }}>{passCount} Đạt</span> ·{' '}
-              <span style={{ color: 'var(--app-danger)', fontWeight: 600 }}>{failCount} Lỗi</span> ·{' '}
-              <span>{naCount} N/A</span>
-            </span>
+          <div style={{ maxWidth: 920, margin: '0 auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+              <span>
+                Tiến độ: <b>{ratedCount}/{totalCriteria}</b> ({progressPercent}%)
+              </span>
+              <span>
+                <span style={{ color: 'var(--app-success)', fontWeight: 600 }}>{passCount} Đạt</span> ·{' '}
+                <span style={{ color: 'var(--app-danger)', fontWeight: 600 }}>{failCount} Lỗi</span> ·{' '}
+                <span>{naCount} N/A</span>
+              </span>
+            </div>
+            <ProgressBar percent={progressPercent} />
           </div>
-          <ProgressBar percent={progressPercent} />
         </div>
       )}
 
-      <div style={{ padding: 12 }}>
+      <div className="qc-execution-container">
         {(!isOnline || pendingCount > 0) && (
           <div style={{ background: '#fffbe6', border: '1px solid #ffe58f', padding: '6px 12px', borderRadius: 8, marginBottom: 8, fontSize: 12, color: '#d46b08' }}>
             {!isOnline ? '⚠️ Đang offline. ' : ''}

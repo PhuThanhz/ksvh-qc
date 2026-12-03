@@ -33,28 +33,32 @@ export function AckInspectionList() {
   return (
     <Space direction="vertical" block>
       <div style={{ fontSize: 15, fontWeight: 600 }}>Phiếu chờ bạn xác nhận đã xem ({items.length})</div>
-      {items.map((ins) => (
-        <Card key={ins.id} style={{ borderRadius: 12 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-text)' }}>{ins.restaurantName}</div>
-          <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>
-            {ins.code} · Chuyên viên {ins.inspectorName ?? '—'}
-            {ins.submittedAt ? ` · Gửi ${formatDateTime(ins.submittedAt)}` : ''}
-          </div>
-          <div style={{ fontSize: 13, color: 'var(--app-success)', marginTop: 6 }}>
-            Không có lỗi vi phạm · {ins.passedCriteria}/{ins.totalCriteria} tiêu chí đạt
-          </div>
-          <Button
-            block
-            size="small"
-            color="primary"
-            style={{ marginTop: 10 }}
-            loading={acknowledge.isPending}
-            onClick={() => void onAck(ins)}
-          >
-            Xác nhận đã xem
-          </Button>
-        </Card>
-      ))}
+      <div className="qc-card-grid">
+        {items.map((ins) => (
+          <Card key={ins.id} className="qc-task-card">
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-text)' }}>{ins.restaurantName}</div>
+              <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>
+                {ins.code} · Chuyên viên {ins.inspectorName ?? '—'}
+                {ins.submittedAt ? ` · Gửi ${formatDateTime(ins.submittedAt)}` : ''}
+              </div>
+              <div style={{ fontSize: 13, color: 'var(--app-success)', marginTop: 6 }}>
+                Không có lỗi vi phạm · {ins.passedCriteria}/{ins.totalCriteria} tiêu chí đạt
+              </div>
+            </div>
+            <Button
+              block
+              size="small"
+              color="primary"
+              style={{ marginTop: 10 }}
+              loading={acknowledge.isPending}
+              onClick={() => void onAck(ins)}
+            >
+              Xác nhận đã xem
+            </Button>
+          </Card>
+        ))}
+      </div>
     </Space>
   )
 }

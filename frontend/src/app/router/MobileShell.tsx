@@ -12,6 +12,7 @@ import { NotificationBell } from '@/features/notifications'
 import { NotificationList } from '@/features/notifications/components/NotificationList'
 import { useUnreadCount } from '@/features/notifications/hooks/useNotifications'
 import { useConfirm } from '@/hooks/useConfirm'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { useNotify } from '@/hooks/useNotify'
 
 // antd-mobile dùng hàm render cũ cho Toast/Dialog; khai báo một lần khi nạp khu vực /qc với React 19.
@@ -26,6 +27,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const logout = useLogout()
   const confirm = useConfirm()
   const notify = useNotify()
+  const isMobile = useIsMobile()
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -61,6 +63,35 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const isExecuteScreen = location.pathname.startsWith('/qc/execute')
   const currentTab = searchParams.get('tab') === 'findings' ? 'findings' : 'tasks'
 
+  const desktopNav = (
+    <nav className="qc-shell__desktop-nav" aria-label="Điều hướng KSVH">
+      <button
+        type="button"
+        className={
+          !isExecuteScreen && currentTab === 'tasks'
+            ? 'qc-shell__nav-btn qc-shell__nav-btn--active'
+            : 'qc-shell__nav-btn'
+        }
+        onClick={() => navigate('/qc?tab=tasks')}
+      >
+        <CheckSquareOutlined />
+        <span>Việc của tôi</span>
+      </button>
+      <button
+        type="button"
+        className={
+          !isExecuteScreen && currentTab === 'findings'
+            ? 'qc-shell__nav-btn qc-shell__nav-btn--active'
+            : 'qc-shell__nav-btn'
+        }
+        onClick={() => navigate('/qc?tab=findings')}
+      >
+        <AlertOutlined />
+        <span>Lỗi vi phạm</span>
+      </button>
+    </nav>
+  )
+
   const mobileFooter = isExecuteScreen ? null : (
     <TabBar
       activeKey={currentTab}
@@ -90,34 +121,35 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
     <MobileConfig locale={mobileVi}>
       <MobileLayout
         title={
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <span
               style={{
-                width: 24,
-                height: 24,
-                borderRadius: 6,
+                width: 28,
+                height: 28,
+                borderRadius: 8,
                 background: 'linear-gradient(135deg, #1677ff 0%, #003eb3 100%)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#fff',
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 800,
                 letterSpacing: -0.5,
-                boxShadow: '0 2px 5px rgba(22, 119, 255, 0.35)',
+                boxShadow: '0 2px 6px rgba(22, 119, 255, 0.35)',
               }}
             >
               QC
             </span>
-            <span style={{ fontWeight: 700, fontSize: 16 }}>KSVH QC</span>
+            <span style={{ fontWeight: 700, fontSize: 16, color: '#0f172a' }}>KSVH QC</span>
           </div>
         }
         documentTitle="KSVH QC"
         rootPath={ROUTES.qc.root}
         tabs={tabs}
+        desktopNav={desktopNav}
         footer={mobileFooter}
         headerRight={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <NotificationBell isMobile />
             <div
               role="button"
@@ -127,23 +159,29 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') setUserMenuOpen(true)
               }}
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: '50%',
-                background: 'linear-gradient(135deg, var(--app-primary, #1677ff) 0%, #003eb3 100%)',
-                color: '#fff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: 'pointer',
-                boxShadow: '0 1px 4px rgba(0,0,0,0.15)',
-                userSelect: 'none',
-              }}
+              style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', userSelect: 'none' }}
             >
-              {userInitial}
+              <div className="qc-shell__user-label">
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a' }}>{user?.fullName}</div>
+                <div style={{ fontSize: 11.5, color: '#64748b' }}>{roleLabel}</div>
+              </div>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, var(--app-primary, #1677ff) 0%, #003eb3 100%)',
+                  color: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 700,
+                  fontSize: 13,
+                  boxShadow: '0 1px 4px rgba(0,0,0,0.15)',
+                }}
+              >
+                {userInitial}
+              </div>
             </div>
             <ActionSheet
               visible={userMenuOpen}
@@ -161,8 +199,12 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
       <Popup
         visible={notifOpen}
         onMaskClick={() => setNotifOpen(false)}
-        position="bottom"
-        bodyStyle={{ height: '75vh', borderTopLeftRadius: 16, borderTopRightRadius: 16, overflowY: 'auto' }}
+        position={isMobile ? 'bottom' : 'right'}
+        bodyStyle={
+          isMobile
+            ? { height: '75vh', borderTopLeftRadius: 16, borderTopRightRadius: 16, overflowY: 'auto' }
+            : { width: 420, maxWidth: '100vw', height: '100dvh', overflowY: 'auto' }
+        }
       >
         <div
           style={{

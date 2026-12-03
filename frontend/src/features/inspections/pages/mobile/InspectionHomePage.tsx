@@ -65,12 +65,18 @@ export function InspectionHomePage() {
         await Promise.all([refetchTasks(), refetchFindings(), refetchReviews()])
       }}
     >
-      <Space direction="vertical" block style={{ padding: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="qc-shell__container">
+      <Space direction="vertical" block style={{ '--gap': '14px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
             <div style={{ fontSize: 13, color: 'var(--app-text-secondary)' }}>{roleTitle}</div>
-            <div style={{ fontSize: 18, fontWeight: 700 }}>{user?.fullName}</div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: '#0f172a' }}>{user?.fullName}</div>
           </div>
+          {tab === 'tasks' && canCreate && (
+            <Button color="primary" fill="outline" size="middle" onClick={() => setCreateModal(true)}>
+              + Tạo phiếu kiểm tra mới
+            </Button>
+          )}
         </div>
 
       {(canPerform || canCreate) && (canRespond || canRemediate) && (
@@ -88,13 +94,7 @@ export function InspectionHomePage() {
 
       {tab === 'tasks' && (
         <>
-          {canCreate && (
-            <Button block color="primary" fill="outline" size="middle" onClick={() => setCreateModal(true)}>
-              + Tạo phiếu kiểm tra mới
-            </Button>
-          )}
-
-          <div style={{ marginTop: 8, fontSize: 15, fontWeight: 600 }}>
+          <div style={{ marginTop: 4, fontSize: 15.5, fontWeight: 600, color: '#0f172a' }}>
             Việc chấm cần làm ({tasks?.length || 0})
           </div>
 
@@ -124,15 +124,17 @@ export function InspectionHomePage() {
               ]}
             />
             {displayed.length > 0 ? (
-              displayed.map((f) => (
-                <MobileFindingCard
-                  key={f.id}
-                  finding={f}
-                  canRespond={canRespond}
-                  canRemediate={canRemediate}
-                  onAction={onOpenAction}
-                />
-              ))
+              <div className="qc-card-grid">
+                {displayed.map((f) => (
+                  <MobileFindingCard
+                    key={f.id}
+                    finding={f}
+                    canRespond={canRespond}
+                    canRemediate={canRemediate}
+                    onAction={onOpenAction}
+                  />
+                ))}
+              </div>
             ) : (
               !loadingFindings && (
                 <ErrorBlock
@@ -167,6 +169,7 @@ export function InspectionHomePage() {
         </Suspense>
       )}
     </Space>
+    </div>
   </PullToRefresh>
 )
 }
