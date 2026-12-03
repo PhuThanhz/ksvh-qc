@@ -87,28 +87,29 @@ export function RoleFormModal({ open, role, onClose }: RoleFormModalProps) {
     <Modal
       open={open}
       title={
-        <Flex align="center" justify="space-between" style={{ paddingRight: 28 }}>
-          <Flex align="center" gap={12}>
+        <Flex align="center" justify="space-between" wrap gap={8} style={{ paddingRight: 28 }}>
+          <Flex align="center" gap={10} style={{ flex: '1 1 200px', minWidth: 0 }}>
             <div
               style={{
-                width: 38,
-                height: 38,
+                width: 36,
+                height: 36,
                 borderRadius: 10,
                 background: '#eff6ff',
                 color: '#2563eb',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 18,
+                fontSize: 17,
+                flexShrink: 0,
               }}
             >
               <SafetyOutlined />
             </div>
-            <div>
-              <div style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 15.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
                 {role ? `Chỉnh sửa vai trò: ${role.name}` : 'Tạo vai trò mới'}
               </div>
-              <div style={{ fontSize: 12.5, fontWeight: 400, color: '#64748b', marginTop: 2 }}>
+              <div className="responsive-hide-mobile" style={{ fontSize: 12.5, fontWeight: 400, color: '#64748b', marginTop: 2 }}>
                 Điền thông tin cơ bản và thiết lập quyền hạn theo từng module hệ thống
               </div>
             </div>
@@ -145,15 +146,7 @@ export function RoleFormModal({ open, role, onClose }: RoleFormModalProps) {
     >
       <Form layout="vertical" onFinish={() => void onSubmit()}>
         <button type="submit" hidden />
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: hideInfo ? '1fr' : '310px 1fr',
-            height: 'calc(100vh - 220px)',
-            minHeight: 520,
-            maxHeight: 680,
-          }}
-        >
+        <div className={hideInfo ? 'responsive-split--role responsive-split--role-hidden' : 'responsive-split--role'}>
           {!hideInfo && (
             <RoleInfoSidebar
               control={control}

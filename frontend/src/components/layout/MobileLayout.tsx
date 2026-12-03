@@ -32,7 +32,7 @@ export function MobileLayout({ title, documentTitle, rootPath, tabs, headerRight
   return (
     <div
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         background: 'var(--app-chrome-solid)',
         display: 'flex',
         justifyContent: 'center',
@@ -43,19 +43,20 @@ export function MobileLayout({ title, documentTitle, rootPath, tabs, headerRight
         style={{
           width: '100%',
           maxWidth: 440,
-          minHeight: '100vh',
+          height: '100dvh',
           display: 'flex',
           flexDirection: 'column',
           background: 'var(--app-surface)',
           boxShadow: '0 20px 40px rgba(0, 0, 0, 0.35)',
           position: 'relative',
+          overflow: 'hidden',
         }}
       >
         <SafeArea position="top" />
         <NavBar backIcon={pathname !== rootPath} onBack={() => navigate(-1)} right={headerRight}>
           {title}
         </NavBar>
-        <main style={{ flex: 1, overflowY: 'auto', background: 'var(--app-surface-sunken)' }}>
+        <main style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', background: 'var(--app-surface-sunken)' }}>
           <ContentErrorBoundary>
             <Suspense fallback={<LoadingState />}>
               <Outlet />

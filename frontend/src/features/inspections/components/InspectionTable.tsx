@@ -1,10 +1,13 @@
 import { CloseCircleOutlined } from '@ant-design/icons'
 import { Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
 import { ActionButton, TableActions } from '@/components/data-display/TableActions'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { INSPECTION_STATUS_META } from '../constants/status'
+import { InspectionMobileCard } from '@/features/inspections/components/InspectionMobileCard'
 import type { InspectionResponse, InspectionStatus } from '@/features/inspections/inspection.types'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { formatDate } from '@/utils/format-date'
 import { INSPECTION_KIND_LABEL, INSPECTION_MODE_LABEL, type InspectionKind } from '@/features/inspections/inspection.types'
 import { PERMISSIONS, usePermission } from '@/permissions'
@@ -33,7 +36,25 @@ export function InspectionTable({
   onCancel,
 }: Props) {
   const { can } = usePermission()
+  const isMobile = useIsMobile()
   const canCancel = can(PERMISSIONS.INSPECTION.CANCEL)
+
+  if (isMobile) {
+    return (
+      <ResponsiveTableCardList
+        items={data ?? []}
+        loading={loading}
+        getKey={(r) => r.id}
+        currentPage={currentPage}
+        pageSize={pageSize}
+        totalItems={totalItems}
+        onPageChange={onPageChange}
+        renderItem={(r) => (
+          <InspectionMobileCard inspection={r} canCancel={canCancel} onView={onView} onCancel={onCancel} />
+        )}
+      />
+    )
+  }
 
   const columns: ColumnsType<InspectionResponse> = [
     {

@@ -28,6 +28,7 @@ export function TemplateGroupSidebar({
 }: TemplateGroupSidebarProps) {
   return (
     <div
+      className="responsive-split__sidebar"
       style={{
         background: 'rgba(255, 255, 255, 0.88)',
         border: '1px solid rgba(255, 255, 255, 0.7)',

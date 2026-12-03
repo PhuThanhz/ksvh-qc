@@ -1,6 +1,7 @@
 import { KeyOutlined } from '@ant-design/icons'
 import { Badge, Space, Tag, Typography } from 'antd'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
+import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { StatusBadge, type BadgeTone } from '@/components/data-display/StatusBadge'
 import { ActionButton, TableActions } from '@/components/data-display/TableActions'
 import type { User } from '@/features/users/users.types'
@@ -28,6 +29,50 @@ export function UserTable({ roleName, onView, onEdit, onDelete, onResetPassword,
       {...props}
       rowKey="id"
       scroll={{ x: 1380 }}
+      mobileRender={(u) => (
+        <MobileRecordCard
+          code={<span className="code-tag--blue">{u.username}</span>}
+          status={<StatusBadge status={u.active ? 'active' : 'inactive'} meta={ACTIVE_META} />}
+          title={u.fullName ? u.fullName.replace(/\s*\(.*?\)/g, '') : u.username}
+          onClick={() => onView(u)}
+          meta={[
+            {
+              label: 'Vai trò',
+              fullWidth: true,
+              value: (
+                <Space size={4} wrap>
+                  {u.roles.map((r) => (
+                    <Tag key={r} style={{ margin: 0 }}>
+                      {roleName(r)}
+                    </Tag>
+                  ))}
+                </Space>
+              ),
+            },
+            { label: 'Trạng thái kết nối', value: u.online ? 'Đang trực tuyến' : 'Ngoại tuyến' },
+            { label: 'Đăng nhập gần nhất', value: u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Chưa đăng nhập' },
+          ]}
+          actions={
+            <TableActions
+              onView={() => onView(u)}
+              onEdit={() => onEdit(u)}
+              editAccess={PERMISSIONS.USER.MANAGE}
+              onDelete={() => onDelete(u)}
+              deleteAccess={PERMISSIONS.USER.MANAGE}
+              recordName={u.fullName}
+              extra={
+                <ActionButton
+                  tone="edit"
+                  icon={<KeyOutlined />}
+                  tooltip="Đặt lại mật khẩu"
+                  ariaLabel={`Đặt lại mật khẩu ${u.fullName}`}
+                  onClick={() => onResetPassword(u)}
+                />
+              }
+            />
+          }
+        />
+      )}
       columns={[
         {
           title: '#',

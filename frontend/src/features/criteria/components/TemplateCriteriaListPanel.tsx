@@ -108,6 +108,7 @@ export function TemplateCriteriaListPanel({
         <Flex align="center" gap={8} wrap>
           <Input
             allowClear
+            className="responsive-picker-search"
             prefix={<SearchOutlined style={{ color: '#64748b' }} />}
             placeholder="Tìm mã hoặc tên tiêu chí..."
             value={keyword}
@@ -146,14 +147,11 @@ export function TemplateCriteriaListPanel({
       </div>
 
       <div
+        className="responsive-criteria-header"
         style={{
           padding: '9px 18px',
           borderBottom: '1px solid #eef2f6',
           background: '#fafbfc',
-          display: 'grid',
-          gridTemplateColumns: '36px 120px 1fr 100px',
-          alignItems: 'center',
-          gap: 12,
           fontSize: 12,
           fontWeight: 700,
           color: '#64748b',
@@ -167,7 +165,7 @@ export function TemplateCriteriaListPanel({
           disabled={displayedIds.length === 0}
           onChange={(e) => onToggleIds(displayedIds, e.target.checked)}
         />
-        <span>Mã tiêu chí</span>
+        <span className="responsive-criteria-col-code">Mã tiêu chí</span>
         <span>Nội dung tiêu chí kiểm soát</span>
         <span style={{ textAlign: 'right' }}>Mức độ</span>
       </div>
@@ -187,16 +185,13 @@ export function TemplateCriteriaListPanel({
             return (
               <div
                 key={c.id}
+                className="responsive-criteria-row"
                 onClick={() => onToggleIds([c.id], !checked)}
                 style={{
                   padding: '11px 18px',
                   borderBottom: '1px solid rgba(15, 23, 42, 0.05)',
                   background: checked ? 'rgba(239, 246, 255, 0.85)' : 'transparent',
                   cursor: 'pointer',
-                  display: 'grid',
-                  gridTemplateColumns: '36px 120px 1fr 100px',
-                  alignItems: 'center',
-                  gap: 12,
                   transition: 'background-color 0.12s ease',
                 }}
               >
@@ -205,7 +200,7 @@ export function TemplateCriteriaListPanel({
                   onClick={(e) => e.stopPropagation()}
                   onChange={(e) => onToggleIds([c.id], e.target.checked)}
                 />
-                <div>
+                <div className="responsive-criteria-col-code">
                   <span className="code-tag--blue">{c.code}</span>
                 </div>
                 <div style={{ minWidth: 0 }}>

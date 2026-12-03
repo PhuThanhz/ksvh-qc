@@ -1,12 +1,15 @@
 import { Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
+import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
 import { RiskLevelTag } from '@/components/data-display/RiskLevelTag'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { FINDING_STATUS_META } from '../constants/status'
 import { FindingActionButtons } from '@/features/inspections/components/FindingActionButtons'
 import type { FindingActionType } from '@/features/inspections/components/FindingActionModal'
+import { FindingTableMobileCard } from '@/features/inspections/components/FindingTableMobileCard'
 import type { FindingResponse, FindingStatus } from '@/features/inspections/inspection.types'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { formatDate } from '@/utils/format-date'
 import { PERMISSIONS, usePermission } from '@/permissions'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
@@ -37,10 +40,36 @@ export function FindingTable({
   onView,
 }: Props) {
   const { can } = usePermission()
+  const isMobile = useIsMobile()
   const canRespond = can(PERMISSIONS.FINDING.RESPOND)
   const canConclude = can(PERMISSIONS.FINDING.CONCLUDE_APPEAL)
   const canRemediate = can(PERMISSIONS.FINDING.REMEDIATE)
   const canVerify = can(PERMISSIONS.FINDING.VERIFY)
+
+  if (isMobile) {
+    return (
+      <ResponsiveTableCardList
+        items={data ?? []}
+        loading={loading}
+        getKey={(r) => r.id}
+        currentPage={currentPage}
+        pageSize={pageSize}
+        totalItems={totalItems}
+        onPageChange={onPageChange}
+        renderItem={(r) => (
+          <FindingTableMobileCard
+            finding={r}
+            canRespond={canRespond}
+            canConclude={canConclude}
+            canRemediate={canRemediate}
+            canVerify={canVerify}
+            onAction={onAction}
+            onView={onView}
+          />
+        )}
+      />
+    )
+  }
 
   const columns: ColumnsType<FindingResponse> = [
     {

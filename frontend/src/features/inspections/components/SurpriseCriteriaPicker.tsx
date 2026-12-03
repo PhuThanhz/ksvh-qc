@@ -137,6 +137,7 @@ export function SurpriseCriteriaPicker({
       >
         <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
           <Input
+            className="responsive-picker-search"
             prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
             placeholder="Tìm theo mã hoặc tên tiêu chí kiểm soát..."
             value={keyword}

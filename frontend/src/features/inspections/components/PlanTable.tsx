@@ -1,9 +1,12 @@
 import { Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { PLAN_STATUS_META } from '../constants/status'
 import { PlanActionButtons } from '@/features/inspections/components/PlanActionButtons'
+import { PlanMobileCard } from '@/features/inspections/components/PlanMobileCard'
 import type { PlanResponse, PlanStatus } from '@/features/inspections/inspection.types'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { formatDate } from '@/utils/format-date'
 import { PERMISSIONS, usePermission } from '@/permissions'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
@@ -38,8 +41,36 @@ export function PlanTable({
   onDelete,
 }: Props) {
   const { can } = usePermission()
+  const isMobile = useIsMobile()
   const canCreate = can(PERMISSIONS.PLAN.CREATE)
   const canApprove = can(PERMISSIONS.PLAN.APPROVE)
+
+  if (isMobile) {
+    return (
+      <ResponsiveTableCardList
+        items={data ?? []}
+        loading={loading}
+        getKey={(p) => p.id}
+        currentPage={currentPage}
+        pageSize={pageSize}
+        totalItems={totalItems}
+        onPageChange={onPageChange}
+        renderItem={(p) => (
+          <PlanMobileCard
+            plan={p}
+            canCreate={canCreate}
+            canApprove={canApprove}
+            onView={onView}
+            onEdit={onEdit}
+            onSubmit={onSubmit}
+            onApprove={onApprove}
+            onReject={onReject}
+            onDelete={onDelete}
+          />
+        )}
+      />
+    )
+  }
 
   const columns: ColumnsType<PlanResponse> = [
     {

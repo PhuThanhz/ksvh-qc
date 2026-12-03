@@ -74,10 +74,8 @@ export function ThemeModal({ open, onClose }: ThemeModalProps) {
       </Flex>
 
       <div
+        className="responsive-theme-grid"
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: 12,
           maxHeight: 390,
           overflowY: 'auto',
           paddingRight: 4,

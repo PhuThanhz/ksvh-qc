@@ -35,8 +35,8 @@ export function PageContainer({ title, subtitle, headerExtra, extra, children }:
     <PageActionsContext.Provider value={ctx}>
       <Flex vertical gap={16}>
         <div className="page-header page-container-header" style={{ marginBottom: 2 }}>
-          <Flex justify="space-between" align="flex-start" gap={16}>
-            <div style={{ flex: 1, minWidth: 240 }}>
+          <Flex justify="space-between" align="flex-start" gap={12} wrap>
+            <div style={{ flex: '1 1 220px', minWidth: 0 }}>
               <Typography.Title
                 level={2}
                 className="page-title"

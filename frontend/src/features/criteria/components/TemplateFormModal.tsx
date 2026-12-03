@@ -170,35 +170,35 @@ export function TemplateFormModal({ open, templateId, onClose }: TemplateFormMod
       rootClassName="detail-drawer"
       styles={{ body: { padding: '20px 28px', overflow: 'hidden', background: 'transparent' } }}
       title={
-        <Flex align="center" justify="space-between">
-          <Flex align="center" gap={12}>
-            <span className="detail-drawer__icon" style={{ background: '#eff6ff', color: '#2563eb' }}>
+        <Flex align="center" justify="space-between" wrap gap={10}>
+          <Flex align="center" gap={10} style={{ flex: '1 1 200px', minWidth: 0 }}>
+            <span className="detail-drawer__icon" style={{ background: '#eff6ff', color: '#2563eb', flexShrink: 0 }}>
               <FileDoneOutlined />
             </span>
-            <div>
-              <Typography.Title level={5} className="detail-drawer__title">
+            <div style={{ minWidth: 0 }}>
+              <Typography.Title level={5} className="detail-drawer__title" style={{ margin: 0 }}>
                 {editing ? `Chỉnh sửa mẫu phiếu: ${detail.data?.name ?? ''}` : 'Tạo mẫu phiếu kiểm tra'}
               </Typography.Title>
-              <div className="detail-drawer__subtitle">
+              <div className="detail-drawer__subtitle responsive-hide-mobile">
                 Bước 1: Chọn nhóm tiêu chí bên trái → Bước 2: Tích chọn tiêu chí (hoặc chọn tất cả) bên phải
               </div>
             </div>
           </Flex>
-          <Flex align="center" gap={10}>
+          <Flex align="center" gap={8} wrap>
             <Tag
               color={selectedSet.size > 0 ? 'blue' : 'default'}
-              style={{ margin: 0, padding: '4px 12px', borderRadius: 999, fontSize: 13, fontWeight: 600 }}
+              style={{ margin: 0, padding: '3px 10px', borderRadius: 999, fontSize: 12.5, fontWeight: 600 }}
             >
-              Đã chọn: {selectedSet.size} / {all.length} tiêu chí
+              Đã chọn: {selectedSet.size} / {all.length}
             </Tag>
             {selectedSet.size < all.length && (
               <Button size="small" onClick={() => toggleIds(all.map((c) => c.id), true)}>
-                Chọn toàn bộ ({all.length})
+                Chọn hết ({all.length})
               </Button>
             )}
             {selectedSet.size > 0 && (
               <Button size="small" danger type="text" onClick={() => toggleIds(all.map((c) => c.id), false)}>
-                Bỏ chọn hết
+                Bỏ chọn
               </Button>
             )}
           </Flex>
@@ -239,9 +239,9 @@ export function TemplateFormModal({ open, templateId, onClose }: TemplateFormMod
       <Spin spinning={loading}>
         <Form layout="vertical" onFinish={() => void onSubmit()}>
           <button type="submit" hidden />
-          <Flex vertical gap={16} style={{ maxWidth: 1480, margin: '0 auto', height: 'calc(100vh - 196px)', minHeight: 480 }}>
+          <Flex vertical gap={16} className="responsive-template-shell">
             <TemplateInfoBar control={control} editing={editing} companyOptions={companyOptions} companiesLoading={companies.isLoading} />
-            <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '320px 1fr', gap: 16 }}>
+            <div className="responsive-split">
               <TemplateGroupSidebar
                 allCriteria={all}
                 groupStats={groupStats}
