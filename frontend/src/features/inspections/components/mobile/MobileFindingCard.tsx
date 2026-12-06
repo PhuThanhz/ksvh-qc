@@ -27,7 +27,10 @@ export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVer
   const isOpen = f.status !== 'CLOSED' && f.status !== 'DISMISSED'
   const overdueDays = f.deadlineDate && isOpen ? dayjs().startOf('day').diff(dayjs(f.deadlineDate), 'day') : 0
   const statusLabel = FINDING_STATUS_META[f.status]?.label ?? f.status
-  const note = f.description?.trim()
+  // Mô tả tự sinh ("Phát hiện lỗi [mã] tại …: tên tiêu chí") chỉ lặp lại tiêu chí → ẩn; chỉ hiện ghi chú thật của chuyên viên.
+  const rawNote = f.description?.trim()
+  const note = rawNote && !rawNote.startsWith('Phát hiện lỗi') && !rawNote.includes(f.criterionName) ? rawNote : null
+  const dueTone = overdueDays > 0 ? 'late' : overdueDays >= -2 ? 'soon' : 'normal'
 
   return (
     <Card className="qc-task-card qc-finding-card">
@@ -38,22 +41,22 @@ export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVer
 
       <div className="qc-finding-card__criterion">{f.criterionName}</div>
 
-      <div className="qc-finding-card__meta">
-        <span className={`qc-finding-card__risk qc-finding-card__risk--${RISK_TONE[f.riskLevelCode] ?? 'medium'}`}>
-          {f.riskLevelCode} · {f.riskLevelName}
-        </span>
-        <span>{f.criterionCode}</span>
-        {f.violationCount > 1 && <span>Lần {f.violationCount}</span>}
-      </div>
-
       {note && <div className="qc-finding-card__note">{note}</div>}
 
-      {f.deadlineDate && isOpen && (
-        <div className={overdueDays > 0 ? 'qc-finding-card__due qc-finding-card__due--late' : 'qc-finding-card__due'}>
-          Hạn khắc phục {formatDate(f.deadlineDate)}
-          {overdueDays > 0 && <span> · quá hạn {overdueDays} ngày</span>}
-        </div>
-      )}
+      <div className="qc-finding-card__chips">
+        <span
+          className={`qc-finding-card__chip qc-finding-card__risk qc-finding-card__risk--${RISK_TONE[f.riskLevelCode] ?? 'medium'}`}
+          title={`${f.riskLevelCode} · ${f.riskLevelName} · ${f.criterionCode}`}
+        >
+          {f.riskLevelCode} · {f.riskLevelName}
+        </span>
+        {f.violationCount > 1 && <span className="qc-finding-card__chip">Lần {f.violationCount}</span>}
+        {f.deadlineDate && isOpen && (
+          <span className={`qc-finding-card__chip qc-finding-card__due--${dueTone}`}>
+            {overdueDays > 0 ? `Quá hạn ${overdueDays} ngày` : `Hạn ${formatDate(f.deadlineDate)}`}
+          </span>
+        )}
+      </div>
 
       <div>
         {f.status === 'OPEN' && canRespond && (
