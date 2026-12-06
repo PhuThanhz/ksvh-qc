@@ -32,10 +32,12 @@
 
 /* Sidebar dạng ngăn kéo trên điện thoại/iPad dọc: kính tối, chữ trắng như sidebar PC */
 .ant-drawer .ant-drawer-section.app-sidebar.mobile-navigation {
-  /* Kính trong: hình nền vẫn lộ ra phía sau, giống sidebar PC */
-  background: rgba(15, 23, 42, 0.22) !important;
-  backdrop-filter: blur(30px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
+  /* Kính mờ dày kiểu iOS: chữ phía sau không xuyên qua, kể cả lúc đang trượt ra
+     (trình duyệt tạm tắt blur khi khung cha đang mờ dần). */
+  /* Gần đặc để không phụ thuộc blur (một số trình duyệt/lúc chụp không vẽ blur); tông xám xanh hợp hình nền */
+  background: linear-gradient(180deg, rgba(51, 65, 85, 0.92) 0%, rgba(30, 41, 59, 0.94) 100%) !important;
+  backdrop-filter: blur(36px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(180%) !important;
   border-inline-end: 1px solid rgba(255, 255, 255, 0.16) !important;
   box-shadow: 8px 0 32px rgba(0, 0, 0, 0.18) !important;
 }
@@ -43,7 +45,9 @@
 /* Lớp phủ ngoài ngăn kéo nhạt hơn mặc định để không làm tối cả màn hình */
 .app-shell--themed.ant-drawer .ant-drawer-mask,
 .app-shell--themed .ant-drawer-mask {
-  background: rgba(15, 23, 42, 0.12) !important;
+  background: rgba(15, 23, 42, 0.18) !important;
+  backdrop-filter: blur(3px) !important;
+  -webkit-backdrop-filter: blur(3px) !important;
 }
 
 /* ---------- 2. Menu Điều hướng (Sidebar Navigation) ---------- */

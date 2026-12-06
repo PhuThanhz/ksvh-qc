@@ -340,56 +340,75 @@ tr:hover .perm-cell__plus { opacity: 0.6; }
 .sidebar-profile-flyout__menu {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
+/* Mục menu kiểu menu ngữ cảnh iOS: icon trơn, ngăn bằng đường kẻ mảnh, rê chuột chỉ nền xám nhạt */
 .sidebar-profile-flyout__item {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 10px;
-  border-radius: 12px;
+  padding: 10px 8px;
+  border-radius: 10px;
   border: none;
   background: transparent;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.15s ease, transform 0.15s ease;
+  font: inherit;
+  transition: background-color 0.12s ease;
 }
 
-.sidebar-profile-flyout__item:hover {
-  background: rgba(15, 23, 42, 0.05);
+.sidebar-profile-flyout__item + .sidebar-profile-flyout__item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 40px;
+  right: 8px;
+  height: 1px;
+  background: rgba(15, 23, 42, 0.07);
+}
+
+.sidebar-profile-flyout__item:hover,
+.sidebar-profile-flyout__item--danger:hover {
+  background: rgba(15, 23, 42, 0.045);
+}
+
+.sidebar-profile-flyout__item:hover::before,
+.sidebar-profile-flyout__item:hover + .sidebar-profile-flyout__item::before {
+  opacity: 0;
 }
 
 .sidebar-profile-flyout__item:active {
   background: rgba(15, 23, 42, 0.08);
-  transform: scale(0.99);
+}
+
+.sidebar-profile-flyout__item:focus {
+  outline: none;
+}
+
+.sidebar-profile-flyout__item:focus-visible {
+  outline: 2px solid rgba(0, 122, 255, 0.5);
+  outline-offset: -2px;
 }
 
 .sidebar-profile-flyout__icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: 17px;
   flex-shrink: 0;
-  transition: transform 0.15s ease;
-}
-
-.sidebar-profile-flyout__item:hover .sidebar-profile-flyout__icon {
-  transform: scale(1.06);
+  color: #475569;
+  background: none;
 }
 
 .sidebar-profile-flyout__icon--theme {
-  background: #eff6ff;
-  color: #2563eb;
+  color: #475569;
 }
 
 .sidebar-profile-flyout__icon--logout {
-  background: #fef2f2;
   color: #ef4444;
 }
 
@@ -402,13 +421,13 @@ tr:hover .perm-cell__plus { opacity: 0.6; }
 }
 
 .sidebar-profile-flyout__title {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1e293b;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: #0f172a;
 }
 
 .sidebar-profile-flyout__desc {
-  font-size: 11px;
+  font-size: 11.5px;
   color: #94a3b8;
 }
 
@@ -416,6 +435,17 @@ tr:hover .perm-cell__plus { opacity: 0.6; }
   color: #ef4444;
 }
 
-.sidebar-profile-flyout__item--danger:hover {
-  background: #fef2f2;
+.sidebar-profile-flyout__item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Thẻ tài khoản cuối sidebar: không hiện vòng xanh khi bấm chuột, chỉ khi dùng bàn phím */
+.sidebar-account-card:focus {
+  outline: none;
+}
+
+.sidebar-account-card:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 2px;
 }
