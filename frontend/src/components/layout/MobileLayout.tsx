@@ -1,8 +1,10 @@
-import { NavBar, SafeArea, TabBar } from 'antd-mobile'
+import { LeftOutlined } from '@ant-design/icons'
+import { SafeArea, TabBar } from 'antd-mobile'
 import { Suspense, useEffect, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { ContentErrorBoundary } from '@/components/feedback/ContentErrorBoundary'
 import { LoadingState } from '@/components/feedback/LoadingState'
+import { AmbientCanvas } from '@/components/layout/AmbientCanvas'
 import type { MenuEntry } from '@/components/layout/menu.types'
 import { usePermission } from '@/permissions'
 
@@ -11,20 +13,30 @@ export interface MobileLayoutProps {
   documentTitle?: string
   rootPath: string
   tabs: readonly MenuEntry[]
+  /** Thanh điều hướng kính mờ trên đỉnh dành cho iPad & PC (>= 768px). */
+  desktopNav?: ReactNode
   headerRight?: ReactNode
+  /** Thanh tab dưới đáy dành cho điện thoại (< 768px). */
   footer?: ReactNode
-  /** Ẩn thanh tiêu đề chung khi trang tự có NavBar riêng (vd màn chấm). */
-  hideHeader?: boolean
 }
 
-/** Khung giao diện điện thoại: thanh tiêu đề + tab dưới đáy, thao tác một tay, tránh tai thỏ/thanh home. */
-export function MobileLayout({ title, documentTitle, rootPath, tabs, headerRight, footer, hideHeader }: MobileLayoutProps) {
+/** Khung giao diện /qc đồng bộ Lotus Data Hub (Ambient Canvas + Frosted Glass) trên Điện thoại, iPad & PC. */
+export function MobileLayout({
+  title,
+  documentTitle,
+  rootPath,
+  tabs,
+  desktopNav,
+  headerRight,
+  footer,
+}: MobileLayoutProps) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { allows } = usePermission()
   const visibleTabs = tabs.filter((t) => allows(t.access))
   const active = visibleTabs.find((t) => t.path === pathname)?.path ?? rootPath
   const activeLabel = visibleTabs.find((t) => t.path === active)?.label
+  const showBack = pathname !== rootPath
 
   useEffect(() => {
     const base = documentTitle || (typeof title === 'string' ? title : 'KSVH QC')
@@ -32,73 +44,56 @@ export function MobileLayout({ title, documentTitle, rootPath, tabs, headerRight
   }, [activeLabel, title, documentTitle])
 
   return (
-    <div
-      style={{
-        minHeight: 'calc(100vh / var(--app-zoom))',
-        background: 'var(--app-chrome-solid)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'stretch',
-      }}
-    >
-      <div
-        style={{
-          // Không khoá cột hẹp: điện thoại, iPad, PC đều dùng hết chiều rộng; từng trang tự giới hạn bề rộng nội dung.
-          width: '100%',
-          // Chiều cao cố định để <main> là vùng cuộn → các thanh `position: sticky` bên trong dính được.
-          height: 'calc(100dvh / var(--app-zoom))',
-          display: 'flex',
-          flexDirection: 'column',
-          background: 'var(--app-surface)',
-          position: 'relative',
-        }}
-      >
-        <SafeArea position="top" />
-        {!hideHeader && (
-          <NavBar
-            backIcon={pathname !== rootPath}
-            onBack={() => navigate(-1)}
-            right={headerRight}
-            style={{
-              background: 'var(--app-surface)',
-              boxShadow: '0 1px 0 var(--app-border), 0 2px 8px rgba(15, 23, 42, 0.04)',
-              fontWeight: 600,
-              // Màn rộng: căn tiêu đề/nút theo cùng khung 1200px với nội dung trang.
-              paddingInline: 'max(12px, calc((100% - 1200px) / 2))',
-              position: 'relative',
-              zIndex: 2,
-            }}
-          >
-            {title}
-          </NavBar>
-        )}
-        <main style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: 'var(--app-surface-sunken)' }}>
-          <ContentErrorBoundary>
-            <Suspense fallback={<LoadingState />}>
-              <Outlet />
-            </Suspense>
-          </ContentErrorBoundary>
-        </main>
-        {footer !== undefined ? (
-          footer && (
-            <div style={{ background: 'var(--app-surface)', borderTop: '1px solid var(--app-border)' }}>
-              {/* Màn rộng: gom thanh tab vào giữa, không trải hết bề ngang */}
-              <div style={{ maxWidth: 640, margin: '0 auto' }}>{footer}</div>
+    <div className="qc-shell app-shell--themed app-shell--tone-dark">
+      <AmbientCanvas />
+      <SafeArea position="top" />
+
+      <header className="qc-shell__header">
+        <div className="qc-shell__header-inner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            {showBack && (
+              <button
+                type="button"
+                aria-label="Quay lại"
+                onClick={() => navigate(-1)}
+                className="qc-shell__icon-btn"
+                style={{ borderRadius: 10, flexShrink: 0 }}
+              >
+                <LeftOutlined style={{ fontSize: 13 }} />
+              </button>
+            )}
+            <div style={{ cursor: 'pointer' }} onClick={() => navigate(rootPath)}>
+              {title}
             </div>
-          )
-        ) : visibleTabs.length > 1 ? (
-          <TabBar
-            activeKey={active}
-            onChange={(key) => navigate(key)}
-            style={{ background: 'var(--app-surface)', borderTop: '1px solid var(--app-border)' }}
-          >
+          </div>
+
+          {desktopNav}
+
+          <div style={{ flexShrink: 0 }}>{headerRight}</div>
+        </div>
+      </header>
+
+      <main className="qc-shell__main">
+        <ContentErrorBoundary>
+          <Suspense fallback={<LoadingState />}>
+            <Outlet />
+          </Suspense>
+        </ContentErrorBoundary>
+      </main>
+
+      {footer !== undefined ? (
+        footer && <div className="qc-shell__footer">{footer}</div>
+      ) : visibleTabs.length > 1 ? (
+        <div className="qc-shell__footer">
+          <TabBar activeKey={active} onChange={(key) => navigate(key)}>
             {visibleTabs.map((t) => (
               <TabBar.Item key={t.path} icon={t.icon} title={t.label} />
             ))}
           </TabBar>
-        ) : null}
-        <SafeArea position="bottom" />
-      </div>
+        </div>
+      ) : null}
+
+      <SafeArea position="bottom" />
     </div>
   )
 }

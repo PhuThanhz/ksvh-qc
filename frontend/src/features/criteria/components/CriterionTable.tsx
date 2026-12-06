@@ -1,5 +1,6 @@
 import { Flex, Tag, Tooltip, Typography } from 'antd'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
+import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { TableActions } from '@/components/data-display/TableActions'
 import { ImpactTag } from '@/features/criteria/components/ImpactTag'
@@ -26,6 +27,29 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
       {...props}
       rowKey="id"
       scroll={{ x: 1200 }}
+      mobileRender={(c) => (
+        <MobileRecordCard
+          code={<span className="code-tag--blue">{c.code}</span>}
+          status={<StatusBadge status={c.active ? 'active' : 'inactive'} meta={ACTIVE_META} />}
+          title={c.name}
+          subtitle={c.checkMethod || undefined}
+          onClick={() => onView(c)}
+          meta={[
+            { label: 'Nhóm tiêu chí', value: c.groupName },
+            { label: 'Mức độ ảnh hưởng', value: <ImpactTag value={c.baseImpact} /> },
+          ]}
+          actions={
+            <TableActions
+              onView={() => onView(c)}
+              onEdit={() => onEdit(c)}
+              editAccess={PERMISSIONS.CRITERIA.MANAGE}
+              onDelete={() => onDelete(c)}
+              deleteAccess={PERMISSIONS.CRITERIA.MANAGE}
+              recordName={c.name}
+            />
+          }
+        />
+      )}
       columns={[
         {
           title: '#',

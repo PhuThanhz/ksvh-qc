@@ -5,35 +5,29 @@ import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormSelect } from '@/components/data-entry/FormSelect'
-import { FormTextarea } from '@/components/data-entry/FormTextarea'
 import { useNotify } from '@/components/feedback/useNotify'
-import { MODULE_LABEL, deriveApiMeta, type PermissionInfo } from '@/features/roles/roles.types'
-
-const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
+import type { PermissionInfo } from '@/features/roles/roles.types'
+import {
+  buildCustomPermissionCode,
+  deriveApiMeta,
+  METHOD_OPTIONS,
+  MODULE_OPTIONS,
+} from '@/features/roles/utils/permission-meta'
 
 const permissionFormSchema = z.object({
-  description: z.string().trim().min(3, 'Mô tả tối thiểu 3 ký tự').max(200, 'Tối đa 200 ký tự'),
-  apiPath: z.string().trim().min(1, 'API Path không được để trống'),
-  method: z.enum(HTTP_METHODS),
-  module: z.string().min(1, 'Chọn module'),
+  description: z.string().trim().min(1, 'Vui lòng nhập tên Permission').max(150, 'Tối đa 150 ký tự'),
+  apiPath: z.string().trim().min(1, 'Vui lòng nhập API Path').max(150, 'Tối đa 150 ký tự'),
+  method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']),
+  module: z.string().trim().min(1, 'Vui lòng chọn Module'),
 })
 
-type PermissionFormValues = z.infer<typeof permissionFormSchema>
+export type PermissionFormValues = z.infer<typeof permissionFormSchema>
 
 export interface PermissionFormModalProps {
   open: boolean
-  permission?: PermissionInfo
+  permission?: PermissionInfo & { apiPath?: string; method?: string }
   onClose: () => void
-  onSave: (p: PermissionInfo & { apiPath?: string; method?: string; isCustom?: boolean }) => void
-}
-
-const MODULE_OPTIONS = Object.entries(MODULE_LABEL).map(([value, label]) => ({
-  value,
-  label: `${value.toUpperCase()} (${label})`,
-}))
-
-function generatePermissionCode(module: string, actionSlug: string): string {
-  return `${module}:${actionSlug}:${Date.now().toString().slice(-3)}`
+  onSave: (item: PermissionInfo & { apiPath: string; method: string; isCustom?: boolean }) => void
 }
 
 export function PermissionFormModal({
@@ -87,21 +81,22 @@ export function PermissionFormModal({
     }
   }, [open, permission, reset])
 
-  const onSubmit = handleSubmit((values) => {
-    const actionSlug = values.method === 'GET' ? 'read' : values.method === 'POST' ? 'create' : values.method === 'DELETE' ? 'delete' : 'manage'
-    const code = permission?.code ?? generatePermissionCode(values.module, actionSlug)
-    onSave({
-      code,
-      module: values.module,
-      description: values.description,
-      roles: permission?.roles ?? [],
-      apiPath: values.apiPath,
-      method: values.method,
-      isCustom: true,
-    })
-    notify.success(permission ? 'Đã cập nhật Permission' : 'Đã tạo mới Permission')
-    onClose()
-  })
+  const submitForm = () => {
+    void handleSubmit((values) => {
+      const code = permission?.code ?? buildCustomPermissionCode(values.module, values.method)
+      onSave({
+        code,
+        module: values.module,
+        description: values.description,
+        roles: permission?.roles ?? [],
+        apiPath: values.apiPath,
+        method: values.method,
+        isCustom: true,
+      })
+      notify.success(permission ? 'Đã cập nhật Permission' : 'Đã tạo mới Permission')
+      onClose()
+    })()
+  }
 
   return (
     <Modal
@@ -109,48 +104,56 @@ export function PermissionFormModal({
       title={permission ? 'Chỉnh sửa Permission' : 'Tạo mới Permission'}
       okText={permission ? 'Lưu thay đổi' : 'Tạo mới'}
       cancelText="Huỷ"
+      width={680}
+      centered
+      onOk={submitForm}
       onCancel={onClose}
-      onOk={() => void onSubmit()}
-      destroyOnClose
-      width={560}
+      destroyOnHidden
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()} style={{ marginTop: 16 }}>
-        <Row gutter={12}>
-          <Col span={10}>
+      <Form layout="vertical" onFinish={submitForm}>
+        <button type="submit" hidden />
+        <Row gutter={16}>
+          <Col xs={24} sm={12}>
+            <FormInput
+              control={control}
+              name="description"
+              label="Tên Permission"
+              required
+              placeholder="Nhập tên quyền hạn..."
+              maxLength={150}
+            />
+          </Col>
+          <Col xs={24} sm={12}>
+            <FormInput
+              control={control}
+              name="apiPath"
+              label="API Path"
+              required
+              placeholder="Nhập path (VD: /api/v1/inspections)"
+              maxLength={150}
+            />
+          </Col>
+          <Col xs={24} sm={12}>
             <FormSelect
               control={control}
               name="method"
-              label="HTTP Method"
-              options={HTTP_METHODS.map((m) => ({ value: m, label: m }))}
+              label="Method"
+              required
+              placeholder="Chọn method"
+              options={METHOD_OPTIONS}
             />
           </Col>
-          <Col span={14}>
+          <Col xs={24} sm={12}>
             <FormSelect
               control={control}
               name="module"
-              label="Module nghiệp vụ"
+              label="Thuộc Module"
+              required
+              placeholder="Chọn module"
               options={MODULE_OPTIONS}
-              disabled={Boolean(permission)}
             />
           </Col>
         </Row>
-
-        <FormInput
-          control={control}
-          name="apiPath"
-          label="API Path mapping"
-          placeholder="VD: /api/v1/users hoặc /api/v1/inspections/{id}"
-          extra="Dùng để đối soát với backend Spring Security AntMatcher."
-        />
-
-        <FormTextarea
-          control={control}
-          name="description"
-          label="Mô tả ý nghĩa quyền hạn"
-          placeholder="Mô tả rõ hành động người dùng được phép thực hiện..."
-          autoSize={{ minRows: 2, maxRows: 4 }}
-          maxLength={200}
-        />
       </Form>
     </Modal>
   )

@@ -9,7 +9,7 @@ import { ViewTabs } from '@/components/layout/ViewTabs'
 import { RiskLevelCurrentTable } from '@/features/criteria/components/RiskLevelCurrentTable'
 import { RiskLevelDetailModal } from '@/features/criteria/components/RiskLevelDetailModal'
 import { RiskLevelFormModal } from '@/features/criteria/components/RiskLevelFormModal'
-import { RiskLevelSingleDetailModal } from '@/features/criteria/components/RiskLevelSingleDetailModal'
+import { RiskLevelItemDrawer } from '@/features/criteria/components/RiskLevelItemDrawer'
 import { RiskLevelVersionTable } from '@/features/criteria/components/RiskLevelVersionTable'
 import type { RiskLevel, RiskLevelVersion } from '@/features/criteria/criteria.types'
 import { useDeleteRiskLevelVersion, useRiskLevelVersions } from '@/features/criteria/hooks/useRiskConfig'
@@ -153,11 +153,13 @@ export function RiskLevelSection({ createOpen, onCreateClose }: RiskLevelSection
               key: 'current',
               label: 'Thang phân loại rủi ro (M1 – M4)',
               icon: <SafetyCertificateOutlined />,
+              count: currentLevels.length,
             },
             {
               key: 'history',
               label: 'Lịch sử thay đổi',
               icon: <HistoryOutlined />,
+              count: list.length,
             },
           ]}
         />
@@ -165,9 +167,9 @@ export function RiskLevelSection({ createOpen, onCreateClose }: RiskLevelSection
 
       {activeTab === 'current' ? (
         <RiskLevelCurrentTable
-          currentVersion={currentVersion}
           loading={versions.isLoading}
-          filteredLevels={filteredLevels}
+          currentVersion={currentVersion}
+          levels={filteredLevels}
           onViewLevel={setViewingLevel}
           onEditVersion={handleEditVersion}
         />
@@ -175,13 +177,13 @@ export function RiskLevelSection({ createOpen, onCreateClose }: RiskLevelSection
         <RiskLevelVersionTable
           loading={versions.isLoading}
           dataSource={filteredVersions}
-          onView={(v) => setDetailModal(v)}
-          onEdit={(v) => handleEditVersion(v)}
+          onView={setDetailModal}
+          onEdit={handleEditVersion}
           onDelete={(v) => void handleDeleteVersion(v)}
         />
       )}
 
-      <RiskLevelSingleDetailModal
+      <RiskLevelItemDrawer
         level={viewingLevel}
         currentVersion={currentVersion}
         editable={editable}
@@ -194,7 +196,7 @@ export function RiskLevelSection({ createOpen, onCreateClose }: RiskLevelSection
         version={detailModal}
         editable={editable}
         onClose={() => setDetailModal(null)}
-        onEdit={(v) => handleEditVersion(v)}
+        onEdit={handleEditVersion}
       />
 
       <RiskLevelFormModal

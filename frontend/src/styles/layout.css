@@ -4,7 +4,7 @@
 
 .app-sidebar,
 .apple-frosted-sidebar,
-:is(.bitrix-frosted-sidebar, .glass-chrome-sidebar) {
+.glass-chrome-sidebar {
   user-select: none !important;
   -webkit-user-select: none !important;
   caret-color: transparent !important;
@@ -12,7 +12,7 @@
 
 .app-sidebar *,
 .apple-frosted-sidebar *,
-:is(.bitrix-frosted-sidebar, .glass-chrome-sidebar) * {
+.glass-chrome-sidebar * {
   caret-color: transparent !important;
 }
 
@@ -99,15 +99,15 @@
 }
 .apple-frosted-sidebar .ant-menu-sub { background: transparent !important; }
 
-/* Bitrix Pre-blurred Glass Sidebar & Header */
-:is(.bitrix-frosted-sidebar, .glass-chrome-sidebar) {
+/* Pre-blurred Glass Chrome Sidebar & Header */
+.glass-chrome-sidebar {
   background: rgba(15, 23, 42, 0.55) !important;
   border-inline-end: 1px solid rgba(255, 255, 255, 0.18) !important;
   position: relative !important;
   overflow: hidden !important;
 }
 
-:is(.bitrix-frosted-sidebar, .glass-chrome-sidebar)::before {
+.glass-chrome-sidebar::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -119,7 +119,7 @@
   pointer-events: none;
 }
 
-:is(.bitrix-frosted-sidebar, .glass-chrome-sidebar)::after {
+.glass-chrome-sidebar::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -128,19 +128,10 @@
   pointer-events: none;
 }
 
-:is(.bitrix-frosted-sidebar, .glass-chrome-sidebar) > * {
-  position: relative;
-  z-index: 1;
-}
+.glass-chrome-sidebar > * { position: relative; z-index: 1; }
+.glass-chrome-sidebar .ant-menu { background: transparent !important; border-inline-end: none !important; position: relative; z-index: 1; }
 
-.bitrix-frosted-sidebar .ant-menu {
-  background: transparent !important;
-  border-inline-end: none !important;
-  position: relative;
-  z-index: 1;
-}
-
-.bitrix-frosted-sidebar :is(.ant-menu-item, .ant-menu-submenu-title) {
+.glass-chrome-sidebar :is(.ant-menu-item, .ant-menu-submenu-title) {
   color: rgba(255, 255, 255, 0.85) !important;
   font-size: 14px !important;
   font-weight: 500 !important;
@@ -152,22 +143,20 @@
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
 }
 
-.bitrix-frosted-sidebar :is(.ant-menu-item, .ant-menu-submenu-title) .ant-menu-item-icon {
+.glass-chrome-sidebar :is(.ant-menu-item, .ant-menu-submenu-title) .ant-menu-item-icon {
   color: rgba(255, 255, 255, 0.85) !important;
   font-size: 16px !important;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
 }
 
-.bitrix-frosted-sidebar :is(.ant-menu-item, .ant-menu-submenu-title):hover {
+.glass-chrome-sidebar :is(.ant-menu-item, .ant-menu-submenu-title):hover {
   background: rgba(255, 255, 255, 0.12) !important;
   color: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
 }
-.bitrix-frosted-sidebar :is(.ant-menu-item, .ant-menu-submenu-title):hover .ant-menu-item-icon {
-  color: #ffffff !important;
-}
+.glass-chrome-sidebar :is(.ant-menu-item, .ant-menu-submenu-title):hover .ant-menu-item-icon { color: #ffffff !important; }
 
-.bitrix-frosted-sidebar .ant-menu-item-selected {
+.glass-chrome-sidebar .ant-menu-item-selected {
   background: rgba(255, 255, 255, 0.22) !important;
   border: 1px solid rgba(255, 255, 255, 0.35) !important;
   border-radius: 12px !important;
@@ -175,18 +164,16 @@
   font-weight: 600 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
 }
-.bitrix-frosted-sidebar .ant-menu-item-selected :is(.ant-menu-item-icon, a, .ant-menu-title-content) {
-  color: #ffffff !important;
-}
+.glass-chrome-sidebar .ant-menu-item-selected :is(.ant-menu-item-icon, a, .ant-menu-title-content) { color: #ffffff !important; }
 
-:is(.bitrix-frosted-header, .glass-chrome-header) {
+.glass-chrome-header {
   background: rgba(15, 23, 42, 0.55) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.18) !important;
   position: relative !important;
   overflow: hidden !important;
 }
 
-:is(.bitrix-frosted-header, .glass-chrome-header)::before {
+.glass-chrome-header::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -198,7 +185,7 @@
   pointer-events: none;
 }
 
-:is(.bitrix-frosted-header, .glass-chrome-header)::after {
+.glass-chrome-header::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -207,13 +194,10 @@
   pointer-events: none;
 }
 
-:is(.bitrix-frosted-header, .glass-chrome-header) > * {
-  position: relative;
-  z-index: 1;
-}
+.glass-chrome-header > * { position: relative; z-index: 1; }
 
 .glass-pill-btn,
-.bitrix-frosted-header .ant-btn:not(.ant-btn-link) {
+.glass-chrome-header .ant-btn:not(.ant-btn-link) {
   background: rgba(255, 255, 255, 0.14) !important;
   border: 1px solid rgba(255, 255, 255, 0.28) !important;
   color: #ffffff !important;
@@ -222,7 +206,7 @@
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
 }
 .glass-pill-btn:hover,
-.bitrix-frosted-header .ant-btn:not(.ant-btn-link):hover {
+.glass-chrome-header .ant-btn:not(.ant-btn-link):hover {
   background: rgba(255, 255, 255, 0.22) !important;
   border-color: rgba(255, 255, 255, 0.4) !important;
   color: #ffffff !important;

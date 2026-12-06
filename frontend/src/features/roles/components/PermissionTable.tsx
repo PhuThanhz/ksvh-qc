@@ -1,14 +1,19 @@
-import { Typography } from 'antd'
+import { Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useMemo } from 'react'
 import { TableActions } from '@/components/data-display/TableActions'
+import { TableCard } from '@/components/data-display/TableCard'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
 import { moduleLabel, type PermissionInfo } from '@/features/roles/roles.types'
 import { PERMISSIONS } from '@/permissions'
 
-export type ExtendedPermission = PermissionInfo & { apiPath?: string; method?: string; isCustom?: boolean }
+export type ExtendedPermission = PermissionInfo & {
+  apiPath?: string
+  method?: string
+  isCustom?: boolean
+}
 
-const METHOD_COLOR: Record<string, string> = {
+const METHOD_HEX: Record<string, string> = {
   GET: '#16a34a',
   POST: '#2563eb',
   PUT: '#d97706',
@@ -16,16 +21,22 @@ const METHOD_COLOR: Record<string, string> = {
   DELETE: '#dc2626',
 }
 
-export function usePermissionColumns({
-  onView,
-  onEdit,
-  onDelete,
-}: {
+interface PermissionTableProps {
+  loading: boolean
+  dataSource: ExtendedPermission[]
   onView: (p: ExtendedPermission) => void
   onEdit: (p: ExtendedPermission) => void
   onDelete: (p: ExtendedPermission) => void
-}): ColumnsType<ExtendedPermission> {
-  return useMemo<ColumnsType<ExtendedPermission>>(
+}
+
+export function PermissionTable({
+  loading,
+  dataSource,
+  onView,
+  onEdit,
+  onDelete,
+}: PermissionTableProps) {
+  const columns = useMemo<ColumnsType<ExtendedPermission>>(
     () => [
       {
         title: '#',
@@ -68,7 +79,7 @@ export function usePermissionColumns({
             style={{
               fontWeight: 700,
               fontSize: 12.5,
-              color: METHOD_COLOR[m] ?? '#0f172a',
+              color: METHOD_HEX[m] ?? '#0f172a',
               fontFamily: 'var(--font-family-code)',
             }}
           >
@@ -109,5 +120,19 @@ export function usePermissionColumns({
       },
     ],
     [onView, onEdit, onDelete],
+  )
+
+  return (
+    <TableCard>
+      <Table<ExtendedPermission>
+        rowKey="code"
+        size="middle"
+        loading={loading}
+        dataSource={dataSource}
+        columns={columns}
+        pagination={false}
+        scroll={{ x: 1050 }}
+      />
+    </TableCard>
   )
 }

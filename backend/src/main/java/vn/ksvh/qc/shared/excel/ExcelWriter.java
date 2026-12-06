@@ -3,6 +3,7 @@ package vn.ksvh.qc.shared.excel;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellRangeAddressList;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.usermodel.*;
 
 import java.io.ByteArrayOutputStream;
@@ -52,27 +53,45 @@ public final class ExcelWriter {
         return build(sheets, true, guideLines);
     }
 
+    private static final int STREAMING_WINDOW_ROWS = 200;
+
     private static byte[] build(List<ExcelSheet<?>> sheets, boolean template, List<String> guideLines) {
-        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            Styles st = new Styles(wb);
-            if (template) {
-                writeGuide(wb, st, sheets, guideLines);
+        if (template) {
+            try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                writeAll(wb, wb, sheets, true, guideLines);
+                wb.write(out);
+                return out.toByteArray();
+            } catch (IOException e) {
+                throw new UncheckedIOException("Không tạo được file Excel", e);
             }
-            for (ExcelSheet<?> sheet : sheets) {
-                writeSheet(wb, st, sheet, template);
-            }
-            // File mẫu mở vào sheet Hướng dẫn để người nhập đọc trước.
-            wb.setActiveSheet(0);
-            wb.setSelectedTab(0);
+        }
+        // Xuất dữ liệu dùng SXSSFWorkbook (streaming, chỉ giữ 200 dòng trên RAM) để tránh tràn heap khi xuất hàng chục nghìn dòng.
+        try (SXSSFWorkbook wb = new SXSSFWorkbook(new XSSFWorkbook(), STREAMING_WINDOW_ROWS);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            wb.setCompressTempFiles(true);
+            writeAll(wb, wb.getXSSFWorkbook(), sheets, false, guideLines);
             wb.write(out);
+            wb.dispose();
             return out.toByteArray();
         } catch (IOException e) {
             throw new UncheckedIOException("Không tạo được file Excel", e);
         }
     }
 
-    private static <T> void writeSheet(XSSFWorkbook wb, Styles st, ExcelSheet<T> spec, boolean template) {
-        XSSFSheet sh = wb.createSheet(spec.name);
+    private static void writeAll(Workbook wb, XSSFWorkbook styleWb, List<ExcelSheet<?>> sheets, boolean template, List<String> guideLines) {
+        Styles st = new Styles(styleWb);
+        if (template) {
+            writeGuide(styleWb, st, sheets, guideLines);
+        }
+        for (ExcelSheet<?> sheet : sheets) {
+            writeSheet(wb, st, sheet, template);
+        }
+        wb.setActiveSheet(0);
+        wb.setSelectedTab(0);
+    }
+
+    private static <T> void writeSheet(Workbook wb, Styles st, ExcelSheet<T> spec, boolean template) {
+        Sheet sh = wb.createSheet(spec.name);
         int cols = spec.columns.size();
         sh.setDisplayGridlines(false);
 
@@ -93,7 +112,7 @@ public final class ExcelWriter {
 
         Row header = sh.createRow(HEADER_ROW);
         header.setHeightInPoints(32);
-        XSSFDrawing drawing = sh.createDrawingPatriarch();
+        Drawing<?> drawing = sh.createDrawingPatriarch();
         CreationHelper helper = wb.getCreationHelper();
         for (int c = 0; c < cols; c++) {
             ExcelSheet.Column<T> col = spec.columns.get(c);
@@ -159,7 +178,7 @@ public final class ExcelWriter {
         sh.getFooter().setCenter("Trang &P / &N");
     }
 
-    private static <T> void addDropdowns(XSSFSheet sh, ExcelSheet<T> spec, int lastRow) {
+    private static <T> void addDropdowns(Sheet sh, ExcelSheet<T> spec, int lastRow) {
         if (lastRow <= HEADER_ROW) {
             return;
         }

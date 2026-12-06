@@ -1,13 +1,9 @@
-import {
-  CheckOutlined,
-  CloseOutlined,
-  SearchOutlined,
-} from '@ant-design/icons'
+import { CheckOutlined, CloseOutlined, SearchOutlined } from '@ant-design/icons'
 import { Button, Empty, Flex, Input, Spin, Tag } from 'antd'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Criterion, CriterionGroup } from '@/features/criteria/criteria.types'
 import { useCriteriaList } from '@/features/criteria/hooks/useCriteria'
-import { SurpriseCriteriaGroupItem } from '@/features/inspections/components/SurpriseCriteriaGroupItem'
+import { SurpriseCriteriaGroupItem } from './SurpriseCriteriaGroupItem'
 
 export interface SurpriseCriteriaPickerProps {
   groups: CriterionGroup[]
@@ -17,9 +13,8 @@ export interface SurpriseCriteriaPickerProps {
 }
 
 /**
- * Bộ chọn phạm vi kiểm tra đột xuất chuẩn Apple:
- * Hiển thị rõ ràng từng nhóm chuyên đề VÀ toàn bộ các tiêu chí nhỏ bên trong.
- * Cho phép chọn nhanh theo cả nhóm hoặc tích chọn chi tiết từng tiêu chí con.
+ * Bộ chọn phạm vi kiểm tra đột xuất:
+ * Hiển thị từng nhóm chuyên đề và các tiêu chí nhỏ bên trong.
  */
 export function SurpriseCriteriaPicker({
   groups,
@@ -39,7 +34,6 @@ export function SurpriseCriteriaPicker({
   const allCriteria = useMemo(() => criteriaData?.items ?? [], [criteriaData?.items])
   const activeGroups = useMemo(() => groups.filter((g) => g.active), [groups])
 
-  // Nếu ban đầu truyền vào selectedGroupIds mà selectedCriterionIds rỗng thì tự động tích chọn
   useEffect(() => {
     if (selectedCriterionIds.length === 0 && selectedGroupIds.length > 0 && allCriteria.length > 0) {
       const gSet = new Set(selectedGroupIds)
@@ -66,89 +60,63 @@ export function SurpriseCriteriaPicker({
     const map = new Map<number, Criterion[]>()
     for (const g of activeGroups) {
       const list = criteriaByGroup.get(g.id) ?? []
-      if (!q) {
-        map.set(g.id, list)
-      } else {
-        const matched = list.filter(
-          (c) =>
-            c.code.toLowerCase().includes(q) ||
-            c.name.toLowerCase().includes(q) ||
-            (c.checkMethod && c.checkMethod.toLowerCase().includes(q)),
-        )
-        map.set(g.id, matched)
-      }
+      map.set(
+        g.id,
+        !q
+          ? list
+          : list.filter(
+              (c) =>
+                c.code.toLowerCase().includes(q) ||
+                c.name.toLowerCase().includes(q) ||
+                (c.checkMethod && c.checkMethod.toLowerCase().includes(q)),
+            ),
+      )
     }
     return map
   }, [activeGroups, criteriaByGroup, keyword])
 
   const selectedSet = useMemo(() => new Set(selectedCriterionIds), [selectedCriterionIds])
+  const hasKeyword = Boolean(keyword.trim())
 
-  const toggleCriterion = useCallback(
-    (criterionId: number) => {
-      const nextSet = new Set(selectedSet)
-      if (nextSet.has(criterionId)) {
-        nextSet.delete(criterionId)
-      } else {
-        nextSet.add(criterionId)
-      }
-      const nextCriterionIds = Array.from(nextSet)
-      const nextGroupIds = activeGroups
-        .filter((g) => {
-          const gCrits = criteriaByGroup.get(g.id) ?? []
-          return gCrits.some((c) => nextSet.has(c.id))
-        })
-        .map((g) => g.id)
-
-      onChange(nextCriterionIds, nextGroupIds)
-    },
-    [selectedSet, activeGroups, criteriaByGroup, onChange],
-  )
-
-  const toggleGroup = useCallback(
-    (groupId: number, checkAll: boolean) => {
-      const gCrits = criteriaByGroup.get(groupId) ?? []
-      const gCritIds = gCrits.map((c) => c.id)
-      const nextSet = new Set(selectedSet)
-
-      if (checkAll) {
-        for (const id of gCritIds) nextSet.add(id)
-      } else {
-        for (const id of gCritIds) nextSet.delete(id)
-      }
-
-      const nextCriterionIds = Array.from(nextSet)
-      const nextGroupIds = activeGroups
-        .filter((g) => {
-          const crits = criteriaByGroup.get(g.id) ?? []
-          return crits.some((c) => nextSet.has(c.id))
-        })
-        .map((g) => g.id)
-
-      onChange(nextCriterionIds, nextGroupIds)
-    },
-    [selectedSet, criteriaByGroup, activeGroups, onChange],
-  )
-
-  const selectAll = () => {
-    onChange(allCriteria.map((c) => c.id), activeGroups.map((g) => g.id))
+  const isGroupExpanded = (groupId: number) => {
+    if (hasKeyword) return true
+    if (manualExpanded[groupId] !== undefined) return manualExpanded[groupId]
+    const gCrits = criteriaByGroup.get(groupId) ?? []
+    return gCrits.some((c) => selectedSet.has(c.id))
   }
 
-  const clearAll = () => onChange([], [])
+  const anyExpanded = activeGroups.some((g) => isGroupExpanded(g.id))
 
-  const toggleExpand = useCallback((groupId: number) => {
-    setManualExpanded((prev) => ({ ...prev, [groupId]: !prev[groupId] }))
-  }, [])
+  const emitSelection = (nextSet: Set<number>) => {
+    const nextCriterionIds = Array.from(nextSet)
+    const nextGroupIds = activeGroups
+      .filter((g) => (criteriaByGroup.get(g.id) ?? []).some((c) => nextSet.has(c.id)))
+      .map((g) => g.id)
+    onChange(nextCriterionIds, nextGroupIds)
+  }
+
+  const toggleCriterion = (criterionId: number) => {
+    const nextSet = new Set(selectedSet)
+    if (nextSet.has(criterionId)) nextSet.delete(criterionId)
+    else nextSet.add(criterionId)
+    emitSelection(nextSet)
+  }
+
+  const toggleGroup = (groupId: number, checkAll: boolean) => {
+    const gCrits = criteriaByGroup.get(groupId) ?? []
+    const nextSet = new Set(selectedSet)
+    for (const c of gCrits) {
+      if (checkAll) nextSet.add(c.id)
+      else nextSet.delete(c.id)
+    }
+    emitSelection(nextSet)
+  }
 
   const expandAll = (open: boolean) => {
     const next: Record<number, boolean> = {}
     for (const g of activeGroups) next[g.id] = open
     setManualExpanded(next)
   }
-
-  const isAnyExpanded = useMemo(
-    () => activeGroups.some((g) => manualExpanded[g.id] ?? (keyword.trim() !== '' || (criteriaByGroup.get(g.id) ?? []).some((c) => selectedSet.has(c.id)))),
-    [activeGroups, manualExpanded, keyword, criteriaByGroup, selectedSet],
-  )
 
   return (
     <div
@@ -160,9 +128,16 @@ export function SurpriseCriteriaPicker({
         boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.05)',
       }}
     >
-      <div style={{ padding: '12px 16px', background: '#f8fafc', borderBottom: '1px solid rgba(15, 23, 42, 0.08)' }}>
+      <div
+        style={{
+          padding: '12px 16px',
+          background: '#f8fafc',
+          borderBottom: '1px solid rgba(15, 23, 42, 0.08)',
+        }}
+      >
         <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
           <Input
+            className="responsive-picker-search"
             prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
             placeholder="Tìm theo mã hoặc tên tiêu chí kiểm soát..."
             value={keyword}
@@ -170,16 +145,20 @@ export function SurpriseCriteriaPicker({
             allowClear
             style={{ width: 280, borderRadius: 8 }}
           />
-
           <Flex align="center" gap={8} wrap="wrap">
-            <Button size="small" htmlType="button" onClick={selectAll} icon={<CheckOutlined />}>
+            <Button
+              size="small"
+              htmlType="button"
+              onClick={() => onChange(allCriteria.map((c) => c.id), activeGroups.map((g) => g.id))}
+              icon={<CheckOutlined />}
+            >
               Chọn tất cả ({allCriteria.length})
             </Button>
-            <Button size="small" htmlType="button" onClick={clearAll} icon={<CloseOutlined />}>
+            <Button size="small" htmlType="button" onClick={() => onChange([], [])} icon={<CloseOutlined />}>
               Bỏ chọn tất cả
             </Button>
-            <Button size="small" type="text" htmlType="button" onClick={() => expandAll(!isAnyExpanded)}>
-              {isAnyExpanded ? 'Thu gọn' : 'Mở rộng tất cả'}
+            <Button size="small" type="text" htmlType="button" onClick={() => expandAll(!anyExpanded)}>
+              {anyExpanded ? 'Thu gọn' : 'Mở rộng tất cả'}
             </Button>
             <Tag
               style={{
@@ -210,21 +189,21 @@ export function SurpriseCriteriaPicker({
           <Flex vertical gap={10}>
             {activeGroups.map((group) => {
               const allGroupCriteria = criteriaByGroup.get(group.id) ?? []
-              const groupCriteria = filteredCriteriaByGroup.get(group.id) ?? []
-              const hasSelected = allGroupCriteria.some((c) => selectedSet.has(c.id))
-              const isExpanded = manualExpanded[group.id] ?? (hasSelected || Boolean(keyword.trim()))
-
+              if (allGroupCriteria.length === 0 && hasKeyword) return null
+              const expanded = isGroupExpanded(group.id)
               return (
                 <SurpriseCriteriaGroupItem
                   key={group.id}
                   group={group}
-                  isExpanded={isExpanded}
-                  groupCriteria={groupCriteria}
                   allGroupCriteria={allGroupCriteria}
+                  visibleCriteria={filteredCriteriaByGroup.get(group.id) ?? []}
                   selectedSet={selectedSet}
-                  keyword={keyword}
-                  onToggleExpand={toggleExpand}
-                  onToggleGroup={toggleGroup}
+                  isExpanded={expanded}
+                  hasKeyword={hasKeyword}
+                  onToggleExpand={() =>
+                    setManualExpanded((prev) => ({ ...prev, [group.id]: !expanded }))
+                  }
+                  onToggleGroup={(checked) => toggleGroup(group.id, checked)}
                   onToggleCriterion={toggleCriterion}
                 />
               )

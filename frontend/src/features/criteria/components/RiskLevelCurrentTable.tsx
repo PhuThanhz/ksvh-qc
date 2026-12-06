@@ -1,5 +1,4 @@
 import { Flex, Table, Tag, Typography } from 'antd'
-import React from 'react'
 import { RiskLevelTag } from '@/components/data-display/RiskLevelTag'
 import { TableActions } from '@/components/data-display/TableActions'
 import { TableCard } from '@/components/data-display/TableCard'
@@ -9,33 +8,27 @@ import type { RiskLevel, RiskLevelVersion } from '@/features/criteria/criteria.t
 import { PERMISSIONS } from '@/permissions'
 import { formatDate } from '@/utils/format-date'
 
-export interface RiskLevelCurrentTableProps {
-  currentVersion?: RiskLevelVersion
-  loading: boolean
-  filteredLevels: readonly RiskLevel[]
-  onViewLevel: (level: RiskLevel) => void
-  onEditVersion?: (version: RiskLevelVersion) => void
-}
-
 const fmt = (n: number) => n.toLocaleString('vi-VN')
 
-export const RiskLevelCurrentTable = React.memo(function RiskLevelCurrentTable({
-  currentVersion,
+interface RiskLevelCurrentTableProps {
+  loading: boolean
+  currentVersion?: RiskLevelVersion
+  levels: readonly RiskLevel[]
+  onViewLevel: (level: RiskLevel) => void
+  onEditVersion: (version: RiskLevelVersion) => void
+}
+
+export function RiskLevelCurrentTable({
   loading,
-  filteredLevels,
+  currentVersion,
+  levels,
   onViewLevel,
   onEditVersion,
 }: RiskLevelCurrentTableProps) {
   return (
     <TableCard>
       {currentVersion && (
-        <Flex
-          justify="space-between"
-          align="center"
-          wrap="wrap"
-          gap={8}
-          style={{ borderBottom: '1px solid #eef2f6' }}
-        >
+        <Flex justify="space-between" align="center" wrap="wrap" gap={8} style={{ borderBottom: '1px solid #eef2f6' }}>
           <Flex align="center" gap={8}>
             <Typography.Title level={5} style={{ margin: 0, fontSize: 15 }}>
               Bảng thang mức độ rủi ro & thời hạn khắc phục bắt buộc
@@ -52,7 +45,7 @@ export const RiskLevelCurrentTable = React.memo(function RiskLevelCurrentTable({
         rowKey="code"
         size="middle"
         loading={loading}
-        dataSource={[...filteredLevels]}
+        dataSource={[...levels]}
         pagination={false}
         scroll={{ x: 960 }}
         columns={[
@@ -119,7 +112,7 @@ export const RiskLevelCurrentTable = React.memo(function RiskLevelCurrentTable({
             render: (_, l) => (
               <TableActions
                 onView={() => onViewLevel(l)}
-                onEdit={currentVersion && onEditVersion ? () => onEditVersion(currentVersion) : undefined}
+                onEdit={currentVersion ? () => onEditVersion(currentVersion) : undefined}
                 editLabel="Chỉnh sửa thang phân loại"
                 editAccess={PERMISSIONS.CRITERIA.MANAGE}
                 recordName={`mức ${l.code} (${l.name})`}
@@ -130,4 +123,4 @@ export const RiskLevelCurrentTable = React.memo(function RiskLevelCurrentTable({
       />
     </TableCard>
   )
-})
+}

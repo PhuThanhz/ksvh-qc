@@ -116,10 +116,14 @@ export function InspectionExecutionPage() {
   const inProgress = ins.status === 'IN_PROGRESS'
 
   return (
-    <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', background: 'var(--app-surface-sunken)' }}>
-      <NavBar onBack={() => navigate('/qc')} style={{ background: 'var(--app-surface)', fontWeight: 600 }}>
-        {ins.code}
-      </NavBar>
+    <div style={{ minHeight: '100%', paddingBottom: 80, display: 'flex', flexDirection: 'column', background: 'var(--app-surface-sunken)' }}>
+      <div style={{ background: 'var(--app-surface)', borderBottom: '1px solid var(--app-border)' }}>
+        <div style={{ maxWidth: 920, margin: '0 auto' }}>
+          <NavBar onBack={() => navigate('/qc')} style={{ fontWeight: 600 }}>
+            {ins.code}
+          </NavBar>
+        </div>
+      </div>
 
       {inProgress && (
         <ExecutionStickyProgress
@@ -131,8 +135,8 @@ export function InspectionExecutionPage() {
         />
       )}
 
-      {/* Nội dung trải hết bề ngang: PC full màn hình, điện thoại tự thu về 1 cột. */}
-      <div style={{ flex: 1, width: '100%', padding: 'clamp(12px, 2vw, 24px)', boxSizing: 'border-box' }}>
+      {/* Khung nội dung giới hạn 940px, căn giữa trên iPad/PC (xem .qc-execution-container). */}
+      <div className="qc-execution-container" style={{ flex: 1, boxSizing: 'border-box' }}>
         <ExecutionStatusBanner
           isOnline={draft.isOnline}
           pendingCount={pendingCount}

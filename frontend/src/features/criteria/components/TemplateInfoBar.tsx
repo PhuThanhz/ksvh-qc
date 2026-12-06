@@ -1,5 +1,4 @@
 import { Col, Flex, Form, Row, Switch } from 'antd'
-import React from 'react'
 import { Controller, type Control } from 'react-hook-form'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormSelect } from '@/components/data-entry/FormSelect'
@@ -10,19 +9,19 @@ const INSPECTION_TYPE_OPTIONS = [
   { value: 'SURPRISE', label: 'Đột xuất' },
 ]
 
-export interface TemplateBasicInfoFieldsProps {
+interface TemplateInfoBarProps {
   control: Control<TemplateFormValues>
   editing: boolean
   companyOptions: { value: number; label: string }[]
-  companyLoading: boolean
+  companiesLoading: boolean
 }
 
-export const TemplateBasicInfoFields = React.memo(function TemplateBasicInfoFields({
+export function TemplateInfoBar({
   control,
   editing,
   companyOptions,
-  companyLoading,
-}: TemplateBasicInfoFieldsProps) {
+  companiesLoading,
+}: TemplateInfoBarProps) {
   return (
     <div
       style={{
@@ -74,7 +73,7 @@ export const TemplateBasicInfoFields = React.memo(function TemplateBasicInfoFiel
             allowClear
             showSearch={{ optionFilterProp: 'label' }}
             options={companyOptions}
-            loading={companyLoading}
+            loading={companiesLoading}
           />
         </Col>
         <Col xs={24} sm={12} md={4}>
@@ -105,4 +104,4 @@ export const TemplateBasicInfoFields = React.memo(function TemplateBasicInfoFiel
       </Row>
     </div>
   )
-})
+}

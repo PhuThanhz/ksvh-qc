@@ -1,5 +1,6 @@
 import { Tag } from 'antd'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
+import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { TableActions } from '@/components/data-display/TableActions'
 import type { Template } from '@/features/criteria/criteria.types'
@@ -24,6 +25,36 @@ export function TemplateTable({ onView, onEdit, onDelete, ...props }: TemplateTa
       {...props}
       rowKey="id"
       scroll={{ x: 1600 }}
+      mobileRender={(t) => {
+        const isSurprise = t.inspectionType === 'SURPRISE' || t.inspectionType?.toLowerCase().includes('đột')
+        return (
+          <MobileRecordCard
+            code={<span className="code-tag--blue">{t.code}</span>}
+            status={<StatusBadge status={t.active ? 'active' : 'inactive'} meta={ACTIVE_META} />}
+            title={t.name}
+            subtitle={t.description || undefined}
+            onClick={() => onView(t)}
+            meta={[
+              {
+                label: 'Loại mẫu',
+                value: <Tag color={isSurprise ? 'orange' : 'blue'}>{isSurprise ? 'Đột xuất' : 'Định kỳ'}</Tag>,
+              },
+              { label: 'Tiêu chí', value: `${t.criterionCount} tiêu chí` },
+              { label: 'Công ty áp dụng', value: t.companyName ?? 'Dùng chung toàn hệ thống', fullWidth: true },
+            ]}
+            actions={
+              <TableActions
+                onView={() => onView(t)}
+                onEdit={() => onEdit(t)}
+                editAccess={PERMISSIONS.CRITERIA.MANAGE}
+                onDelete={() => onDelete(t)}
+                deleteAccess={PERMISSIONS.CRITERIA.MANAGE}
+                recordName={t.name}
+              />
+            }
+          />
+        )
+      }}
       columns={[
         {
           title: '#',

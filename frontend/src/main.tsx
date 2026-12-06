@@ -8,6 +8,8 @@ import { setupSession } from '@/features/auth'
 import { createQueryClient } from '@/lib/query-client'
 import '@/styles/global.css'
 import '@/styles/theme-ambient.css'
+import '@/styles/responsive.css'
+import '@/styles/qc-workspace.css'
 
 dayjs.locale('vi')
 

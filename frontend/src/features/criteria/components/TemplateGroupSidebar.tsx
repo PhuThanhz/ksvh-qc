@@ -1,39 +1,34 @@
 import { AppstoreOutlined } from '@ant-design/icons'
 import { Checkbox, Flex, Tag } from 'antd'
-import React from 'react'
 import type { Criterion } from '@/features/criteria/criteria.types'
 
-export interface GroupStat {
+export interface TemplateGroupStat {
   id: number
   name: string
   items: Criterion[]
   selectedCount: number
 }
 
-export interface TemplateGroupSelectorProps {
-  groupStats: readonly GroupStat[]
+interface TemplateGroupSidebarProps {
+  allCriteria: Criterion[]
+  groupStats: TemplateGroupStat[]
   activeGroupId: number | 'ALL'
-  totalCriteriaCount: number
-  selectedSet: ReadonlySet<number>
+  selectedCount: number
   onSelectGroup: (groupId: number | 'ALL') => void
   onToggleIds: (ids: readonly number[], turnOn: boolean) => void
-  allIds: readonly number[]
 }
 
-export const TemplateGroupSelector = React.memo(function TemplateGroupSelector({
+export function TemplateGroupSidebar({
+  allCriteria,
   groupStats,
   activeGroupId,
-  totalCriteriaCount,
-  selectedSet,
+  selectedCount,
   onSelectGroup,
   onToggleIds,
-  allIds,
-}: TemplateGroupSelectorProps) {
-  const allSelected = totalCriteriaCount > 0 && selectedSet.size === totalCriteriaCount
-  const someSelected = selectedSet.size > 0 && selectedSet.size < totalCriteriaCount
-
+}: TemplateGroupSidebarProps) {
   return (
     <div
+      className="responsive-split__sidebar"
       style={{
         background: 'rgba(255, 255, 255, 0.88)',
         border: '1px solid rgba(255, 255, 255, 0.7)',
@@ -75,14 +70,11 @@ export const TemplateGroupSelector = React.memo(function TemplateGroupSelector({
             Chọn nhóm tiêu chí
           </span>
         </Flex>
-        <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500 }}>
-          {groupStats.length} nhóm
-        </span>
+        <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500 }}>{groupStats.length} nhóm</span>
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: 10 }}>
         <Flex vertical gap={6}>
-          {/* Mục Xem tất cả các nhóm */}
           <div
             onClick={() => onSelectGroup('ALL')}
             style={{
@@ -100,10 +92,10 @@ export const TemplateGroupSelector = React.memo(function TemplateGroupSelector({
           >
             <Flex align="center" gap={10} style={{ minWidth: 0 }}>
               <Checkbox
-                checked={allSelected}
-                indeterminate={someSelected}
+                checked={allCriteria.length > 0 && selectedCount === allCriteria.length}
+                indeterminate={selectedCount > 0 && selectedCount < allCriteria.length}
                 onClick={(e) => e.stopPropagation()}
-                onChange={(e) => onToggleIds(allIds, e.target.checked)}
+                onChange={(e) => onToggleIds(allCriteria.map((c) => c.id), e.target.checked)}
               />
               <AppstoreOutlined style={{ color: activeGroupId === 'ALL' ? '#2563eb' : '#64748b' }} />
               <span
@@ -116,15 +108,11 @@ export const TemplateGroupSelector = React.memo(function TemplateGroupSelector({
                 Tất cả nhóm tiêu chí
               </span>
             </Flex>
-            <Tag
-              color={selectedSet.size > 0 ? 'blue' : 'default'}
-              style={{ margin: 0, borderRadius: 999, fontWeight: 600 }}
-            >
-              {selectedSet.size}/{totalCriteriaCount}
+            <Tag color={selectedCount > 0 ? 'blue' : 'default'} style={{ margin: 0, borderRadius: 999, fontWeight: 600 }}>
+              {selectedCount}/{allCriteria.length}
             </Tag>
           </div>
 
-          {/* Danh sách từng nhóm tiêu chí */}
           {groupStats.map((g) => {
             const isActive = activeGroupId === g.id
             const gIds = g.items.map((c) => c.id)
@@ -182,4 +170,4 @@ export const TemplateGroupSelector = React.memo(function TemplateGroupSelector({
       </div>
     </div>
   )
-})
+}

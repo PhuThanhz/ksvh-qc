@@ -5,21 +5,21 @@ import { FormTextarea } from '@/components/data-entry/FormTextarea'
 import type { Role } from '@/features/roles/roles.types'
 import type { RoleFormValues } from '@/features/roles/schemas/role.schema'
 
-export interface RoleBasicInfoPaneProps {
+interface RoleInfoSidebarProps {
   control: Control<RoleFormValues>
   role?: Role
   selectedCount: number
-  totalPermCount: number
-  moduleCount: number
+  totalPerms: number
+  totalModules: number
 }
 
-export function RoleBasicInfoPane({
+export function RoleInfoSidebar({
   control,
   role,
   selectedCount,
-  totalPermCount,
-  moduleCount,
-}: RoleBasicInfoPaneProps) {
+  totalPerms,
+  totalModules,
+}: RoleInfoSidebarProps) {
   return (
     <div
       style={{
@@ -117,7 +117,7 @@ export function RoleBasicInfoPane({
           >
             <div style={{ fontSize: 20, fontWeight: 700, color: '#2563eb', fontVariantNumeric: 'tabular-nums' }}>
               {selectedCount}
-              <span style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8' }}>/{totalPermCount}</span>
+              <span style={{ fontSize: 13, fontWeight: 500, color: '#94a3b8' }}>/{totalPerms}</span>
             </div>
             <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>Quyền đã chọn</div>
           </div>
@@ -131,7 +131,7 @@ export function RoleBasicInfoPane({
             }}
           >
             <div style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>
-              {moduleCount}
+              {totalModules}
             </div>
             <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>Module hệ thống</div>
           </div>

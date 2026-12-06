@@ -1,28 +1,27 @@
 import { EditOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
-import React from 'react'
 import { RiskLevelTag } from '@/components/data-display/RiskLevelTag'
 import { DetailModal } from '@/components/feedback/DetailModal'
 import type { RiskLevel, RiskLevelVersion } from '@/features/criteria/criteria.types'
 import { formatDateTime } from '@/utils/format-date'
 
-export interface RiskLevelSingleDetailModalProps {
+const fmt = (n: number) => n.toLocaleString('vi-VN')
+
+interface RiskLevelItemDrawerProps {
   level: RiskLevel | null
   currentVersion?: RiskLevelVersion
   editable: boolean
   onClose: () => void
-  onEditVersion?: (version: RiskLevelVersion) => void
+  onEditVersion: (version: RiskLevelVersion) => void
 }
 
-const fmt = (n: number) => n.toLocaleString('vi-VN')
-
-export const RiskLevelSingleDetailModal = React.memo(function RiskLevelSingleDetailModal({
+export function RiskLevelItemDrawer({
   level,
   currentVersion,
   editable,
   onClose,
   onEditVersion,
-}: RiskLevelSingleDetailModalProps) {
+}: RiskLevelItemDrawerProps) {
   return (
     <DetailModal
       open={Boolean(level)}
@@ -62,11 +61,7 @@ export const RiskLevelSingleDetailModal = React.memo(function RiskLevelSingleDet
               },
               {
                 label: 'Thời hạn khắc phục bắt buộc',
-                value: (
-                  <b>
-                    {level.remediationDays === 0 ? 'Xử lý ngay' : `${level.remediationDays} ngày`}
-                  </b>
-                ),
+                value: <b>{level.remediationDays === 0 ? 'Xử lý ngay' : `${level.remediationDays} ngày`}</b>,
               },
               {
                 label: 'Hành động bắt buộc khi vi phạm',
@@ -78,8 +73,7 @@ export const RiskLevelSingleDetailModal = React.memo(function RiskLevelSingleDet
       }
       extraFooter={
         editable &&
-        currentVersion &&
-        onEditVersion && (
+        currentVersion && (
           <Button
             type="primary"
             icon={<EditOutlined />}
@@ -94,4 +88,4 @@ export const RiskLevelSingleDetailModal = React.memo(function RiskLevelSingleDet
       }
     />
   )
-})
+}

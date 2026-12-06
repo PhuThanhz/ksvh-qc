@@ -1512,6 +1512,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inspection-plans/my-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mySchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inspection-plans/inspector-schedule": {
         parameters: {
             query?: never;
@@ -3108,6 +3124,42 @@ export interface components {
             totalUnresolvedCount: number;
             warningDetails: string[];
         };
+        MyScheduleItemResponse: {
+            /** Format: int64 */
+            assignmentId: number | null;
+            /** Format: int64 */
+            planId: number | null;
+            planCode: string | null;
+            planTitle: string | null;
+            /** @enum {string|null} */
+            planStatus: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | null;
+            /** Format: date */
+            planStartDate: string | null;
+            /** Format: date */
+            planEndDate: string | null;
+            /** Format: date */
+            date: string;
+            exactDate: boolean;
+            /** Format: int64 */
+            restaurantId: number;
+            restaurantCode: string | null;
+            restaurantName: string | null;
+            /** Format: int64 */
+            inspectorId: number;
+            inspectorName: string | null;
+            templateName: string | null;
+            topicNames: string[];
+            /** @enum {string} */
+            inspectionType: "PERIODIC" | "SURPRISE" | "VERIFICATION";
+            /** @enum {string|null} */
+            inspectionMode: "ON_SITE" | "REMOTE" | null;
+            /** Format: int64 */
+            inspectionId: number | null;
+            inspectionCode: string | null;
+            /** @enum {string|null} */
+            inspectionStatus: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "AWAITING_ACK" | "COMPLETED" | "CANCELLED" | null;
+            complianceScore: number | null;
+        };
         InspectorScheduleItem: {
             /** Format: int64 */
             inspectorId: number;
@@ -3364,6 +3416,7 @@ export type PageResponseTemplateResponse = components['schemas']['PageResponseTe
 export type TemplateOption = components['schemas']['TemplateOption'];
 export type PageResponsePlanResponse = components['schemas']['PageResponsePlanResponse'];
 export type PriorFindingsWarning = components['schemas']['PriorFindingsWarning'];
+export type MyScheduleItemResponse = components['schemas']['MyScheduleItemResponse'];
 export type InspectorScheduleItem = components['schemas']['InspectorScheduleItem'];
 export type PageResponseFindingResponse = components['schemas']['PageResponseFindingResponse'];
 export type CandidateReviewerResponse = components['schemas']['CandidateReviewerResponse'];
@@ -6292,6 +6345,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PriorFindingsWarning"];
+                };
+            };
+        };
+    };
+    mySchedule: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyScheduleItemResponse"][];
                 };
             };
         };

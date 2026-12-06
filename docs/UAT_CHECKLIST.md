@@ -79,11 +79,22 @@ Tài liệu kiểm thử nghiệm thu người dùng theo 6 bước quy trình v
 
 ---
 
+### BƯỚC 7: Kiểm Tra Đột Xuất Lai & Cấu Hình Rủi Ro Theo Mẫu / Nhà Hàng
+
+| STT | Vai trò | Thao tác thực hiện | Kết quả mong đợi | Kết quả kiểm thử |
+|---|---|---|---|:---:|
+| 7.1 | Quản trị nghiệp vụ / Trưởng nhóm | Truy cập **Mẫu phiếu kiểm tra**, tạo mẫu phiếu mới và chọn loại kiểm tra là **Đột xuất** (`SURPRISE`), chọn bộ tiêu chí tương ứng. | Mẫu phiếu hiển thị đúng huy hiệu cam **Đột xuất** trên bảng, lọc được theo bộ lọc loại mẫu phiếu và giữ nguyên `inspectionType = SURPRISE` khi lưu/mở sửa lại. | [ ] Đạt<br>[ ] Chưa đạt |
+| 7.2 | Trưởng nhóm KSVH | Lập kế hoạch kiểm tra **Đột xuất**: chọn 1 nhà hàng áp dụng **Mẫu phiếu đột xuất có sẵn**, và 1 nhà hàng khác chuyển sang tab **Tùy biến Chuyên đề & Tiêu chí**. Duyệt kế hoạch. | Hệ thống chấp nhận cả hai hình thức trong cùng kế hoạch đột xuất và tự động sinh phiếu `DX-...` có đúng danh sách tiêu chí của từng nhà hàng. | [ ] Đạt<br>[ ] Chưa đạt |
+| 7.3 | Trưởng nhóm / Chuyên viên | Tạo phiếu kiểm tra đột xuất **đơn lẻ** và **hàng loạt**, chuyển đổi qua lại giữa 2 chế độ *Chọn mẫu phiếu đột xuất* và *Tùy biến Chuyên đề & Tiêu chí*. | Cả 2 chế độ đều tạo được phiếu kiểm tra đột xuất đúng phạm vi tiêu chí; nếu bỏ trống cả mẫu lẫn tiêu chí thì hệ thống chặn và báo lỗi tiếng Việt rõ ràng. | [ ] Đạt<br>[ ] Chưa đạt |
+| 7.4 | Quản lý KSVH | Truy cập **Quy tắc rủi ro**, kiểm tra cấu hình **kỳ đếm tần suất** theo mẫu phiếu và thiết lập **ngưỡng nâng/hạ mức riêng** cho 1 nhà hàng cụ thể. | Khi phát sinh vi phạm lặp lại tại nhà hàng đó, hệ thống tính điểm rủi ro ($= \text{Mức ảnh hưởng} \times \text{Tần suất trong kỳ}$) và nâng mức ảnh hưởng theo đúng ngưỡng riêng của nhà hàng đó. | [ ] Đạt<br>[ ] Chưa đạt |
+
+---
+
 ### KẾT LUẬN NGHIỆM THU TỔNG THỂ
 
-* **Tổng số kịch bản kiểm thử:** 21 kịch bản
-* **Số kịch bản ĐẠT:** ______ / 21
-* **Số kịch bản CHƯA ĐẠT:** ______ / 21
+* **Tổng số kịch bản kiểm thử:** 25 kịch bản
+* **Số kịch bản ĐẠT:** ______ / 25
+* **Số kịch bản CHƯA ĐẠT:** ______ / 25
 * **Đánh giá chung của Hội đồng Nghiệm thu:**  
   [ ] Hệ thống đáp ứng đầy đủ yêu cầu kỹ thuật và quy trình vận hành kiểm soát chất lượng.  
   [ ] Cho phép đưa vào vận hành thử nghiệm (Pilot 1 tháng) tại các cụm nhà hàng chỉ định.  

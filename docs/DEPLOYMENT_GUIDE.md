@@ -121,7 +121,21 @@ cd /opt/ksvh-qc
 
 ---
 
-## 5. Giám sát & Vận hành
+## 5. Môi trường Staging / UAT
+
+Hệ thống hỗ trợ sẵn profile `staging` (`backend/src/main/resources/application-staging.yml`) và tệp override `docker-compose.staging.yml` tách biệt hoàn toàn DB (`ksvh_qc_staging`), MinIO volume và container name để chạy UAT với Phòng KSVH qua HTTPS (bắt buộc để kiểm thử Camera, GPS và PWA trên điện thoại thật):
+
+```bash
+cp .env.example .env.staging
+# Cập nhật APP_CLIENT_URL, CORS_ALLOWED_ORIGINS, AUTH_ALLOWED_ORIGINS, S3_PUBLIC_ENDPOINT theo domain staging
+# (Tuỳ chọn) Đặt APP_SEED_SAMPLE_DATA=true nếu muốn nạp dữ liệu mẫu ban đầu
+
+docker compose -f docker-compose.yml -f docker-compose.staging.yml --env-file .env.staging up -d --build
+```
+
+---
+
+## 6. Giám sát & Vận hành
 
 | Hạng mục | Lệnh / Địa chỉ |
 |---|---|

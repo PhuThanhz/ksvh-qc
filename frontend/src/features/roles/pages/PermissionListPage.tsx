@@ -1,6 +1,5 @@
-import { Button, Flex, Select, Table } from 'antd'
+import { Button, Flex, Select } from 'antd'
 import { useCallback, useMemo, useState } from 'react'
-import { TableCard } from '@/components/data-display/TableCard'
 import { AdvancedFilter } from '@/components/data-entry/AdvancedFilter'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { useConfirm } from '@/components/feedback/useConfirm'
@@ -8,14 +7,14 @@ import { useNotify } from '@/components/feedback/useNotify'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PermissionDetailModal } from '@/features/roles/components/PermissionDetailModal'
 import { PermissionFormModal } from '@/features/roles/components/PermissionFormModal'
-import { usePermissionColumns, type ExtendedPermission } from '@/features/roles/components/permissionTableColumns'
+import { PermissionTable, type ExtendedPermission } from '@/features/roles/components/PermissionTable'
 import { usePermissionCatalog, useRoles } from '@/features/roles/hooks/useRoles'
-import { MODULE_LABEL, deriveApiMeta, moduleLabel } from '@/features/roles/roles.types'
+import { MODULE_LABEL, moduleLabel } from '@/features/roles/roles.types'
+import { deriveApiMeta, METHOD_OPTIONS } from '@/features/roles/utils/permission-meta'
 import { PERMISSIONS, ProtectedAction, usePermission } from '@/permissions'
 
 /**
  * Danh mục permission (gán quyền cho vai trò làm ở form Vai trò).
- * Bảng danh sách tiêu chuẩn (Tên Permission, API Path, Method, Module, Xem chi tiết / Sửa / Xoá).
  */
 export function PermissionListPage() {
   const { can } = usePermission()
@@ -56,12 +55,8 @@ export function PermissionListPage() {
 
   const filteredList = useMemo(() => {
     let list = allPermissions
-    if (moduleFilter) {
-      list = list.filter((p) => p.module === moduleFilter)
-    }
-    if (methodFilter) {
-      list = list.filter((p) => p.method === methodFilter)
-    }
+    if (moduleFilter) list = list.filter((p) => p.module === moduleFilter)
+    if (methodFilter) list = list.filter((p) => p.method === methodFilter)
     if (keyword.trim()) {
       const q = keyword.trim().toLowerCase()
       list = list.filter(
@@ -100,14 +95,9 @@ export function PermissionListPage() {
     [confirm, notify],
   )
 
-  const handleView = useCallback((p: ExtendedPermission) => setViewing(p), [])
-  const handleEdit = useCallback((p: ExtendedPermission) => setFormModal({ open: true, permission: p }), [])
-
-  const listColumns = usePermissionColumns({
-    onView: handleView,
-    onEdit: handleEdit,
-    onDelete: handleDeletePermission,
-  })
+  const handleEdit = useCallback((p: ExtendedPermission) => {
+    setFormModal({ open: true, permission: p })
+  }, [])
 
   const error = (catalog.error && !catalog.data) || (roles.error && !roles.data)
   const activeFilterCount = (moduleFilter ? 1 : 0) + (methodFilter ? 1 : 0) + (keyword.trim() ? 1 : 0)
@@ -152,13 +142,7 @@ export function PermissionListPage() {
             style={{ width: 150 }}
             value={methodFilter}
             onChange={setMethodFilter}
-            options={[
-              { value: 'GET', label: 'GET' },
-              { value: 'POST', label: 'POST' },
-              { value: 'PUT', label: 'PUT' },
-              { value: 'PATCH', label: 'PATCH' },
-              { value: 'DELETE', label: 'DELETE' },
-            ]}
+            options={METHOD_OPTIONS}
           />
           <span className="app-stat-chip">
             Hiển thị <strong>{filteredList.length}</strong> / {allPermissions.length} quyền
@@ -173,17 +157,13 @@ export function PermissionListPage() {
             }}
           />
         ) : (
-          <TableCard>
-            <Table<ExtendedPermission>
-              rowKey="code"
-              size="middle"
-              loading={catalog.isFetching || roles.isFetching}
-              dataSource={filteredList}
-              columns={listColumns}
-              pagination={false}
-              scroll={{ x: 1050 }}
-            />
-          </TableCard>
+          <PermissionTable
+            loading={catalog.isFetching || roles.isFetching}
+            dataSource={filteredList}
+            onView={setViewing}
+            onEdit={handleEdit}
+            onDelete={(p) => void handleDeletePermission(p)}
+          />
         )}
       </Flex>
 
@@ -193,7 +173,7 @@ export function PermissionListPage() {
         roles={roleList}
         canEdit={canEdit}
         onClose={() => setViewing(undefined)}
-        onEdit={(p) => setFormModal({ open: true, permission: p })}
+        onEdit={handleEdit}
       />
 
       <PermissionFormModal

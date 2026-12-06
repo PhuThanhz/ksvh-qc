@@ -19,6 +19,8 @@ export function useApprovalQueue(enabled: boolean) {
     queryKey: ['dashboard', 'approval-queue'],
     queryFn: () => dashboardApi.approvalQueue(),
     enabled,
+    staleTime: 15_000,
     refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
   })
 }

@@ -25,6 +25,14 @@ export function usePlan(id?: Id) {
   })
 }
 
+export function useMySchedule(params?: { from?: string; to?: string }) {
+  return useQuery({
+    queryKey: inspectionKeys.mySchedule(params?.from, params?.to),
+    queryFn: () => plansApi.mySchedule(params),
+    placeholderData: keepPreviousData,
+  })
+}
+
 export function useSavePlan() {
   const qc = useQueryClient()
   return useMutation({

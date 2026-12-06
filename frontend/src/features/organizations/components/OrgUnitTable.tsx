@@ -1,6 +1,7 @@
 import { EnvironmentOutlined } from '@ant-design/icons'
 import { Flex, Space, Tooltip, Typography } from 'antd'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
+import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { TableActions } from '@/components/data-display/TableActions'
 import { ActiveBadge } from '@/features/organizations/components/ActiveBadge'
 import { EscalationCell } from '@/features/organizations/components/EscalationCell'
@@ -147,6 +148,38 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, fixedUnit
     <DataTable<OrgUnit>
       {...props}
       rowKey="id"
+      mobileRender={(row) => (
+        <MobileRecordCard
+          code={<span className="code-tag--blue">{row.code}</span>}
+          status={<ActiveBadge active={row.active} />}
+          title={row.name}
+          subtitle={row.address || undefined}
+          onClick={() => onView(row)}
+          meta={[
+            { label: 'Loại', value: <OrgUnitTypeTag type={row.unitType} /> },
+            { label: 'Công ty', value: row.companyName },
+            ...(!isDepartment
+              ? [
+                  {
+                    label: 'Bán kính GPS',
+                    value: row.checkinRadiusM ? `${row.checkinRadiusM} m` : 'Chưa cấu hình',
+                  },
+                  { label: 'Ngưỡng nâng mức', value: <EscalationCell unit={row} /> },
+                ]
+              : []),
+          ]}
+          actions={
+            <TableActions
+              onView={() => onView(row)}
+              onEdit={() => onEdit(row)}
+              editAccess={PERMISSIONS.ORGANIZATION.MANAGE}
+              onDelete={() => onDelete(row)}
+              deleteAccess={PERMISSIONS.ORGANIZATION.MANAGE}
+              recordName={row.name}
+            />
+          }
+        />
+      )}
       // Nhà hàng dùng ngưỡng nâng mức riêng: vạch cam ở mép trái dòng để dễ nhận ra khi lướt bảng
       rowClassName={(u: OrgUnit) => (u.unitType === 'RESTAURANT' && hasEscalationOverride(u) ? 'row--custom-escalation' : '')}
       // Độ rộng các cột phù hợp sau khi ẩn 2 cột CHT và OBM ra modal chi tiết

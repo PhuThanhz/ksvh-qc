@@ -131,33 +131,36 @@
 }
 
 @media (max-width: 767px) {
-  .ant-modal {
+  .ant-modal:not(.ant-modal-confirm) {
     max-width: calc(100vw / var(--app-zoom)) !important;
     width: calc(100vw / var(--app-zoom)) !important;
     top: 0 !important;
     padding-bottom: 0 !important;
     margin: 0 !important;
   }
-  .ant-modal :is(.ant-modal-content, .ant-modal-container) {
-    min-height: calc(100vh / var(--app-zoom)) !important;
+  .ant-modal:not(.ant-modal-confirm) :is(.ant-modal-content, .ant-modal-container) {
+    min-height: calc(100dvh / var(--app-zoom)) !important;
     border-radius: 0 !important;
     display: flex !important;
     flex-direction: column !important;
     padding: 0 !important;
   }
-  .ant-modal .ant-modal-body {
+  .ant-modal:not(.ant-modal-confirm) .ant-modal-body {
     flex: 1 1 auto !important;
     overflow-y: auto !important;
-    max-height: calc(100vh / var(--app-zoom) - 120px) !important;
+    max-height: calc(100dvh / var(--app-zoom) - 120px) !important;
   }
-  .ant-modal .ant-modal-footer {
+  .ant-modal:not(.ant-modal-confirm) .ant-modal-footer {
     position: sticky !important;
     bottom: 0 !important;
-    background: inherit !important;
-    padding-top: 10px !important;
+    background: #ffffff !important;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom)) !important;
     border-top: 1px solid var(--app-border) !important;
     margin-top: auto !important;
     z-index: 10 !important;
+  }
+  .ant-modal.ant-modal-confirm {
+    max-width: calc(100vw / var(--app-zoom) - 32px) !important;
   }
   .ant-input-affix-wrapper {
     width: 100% !important;

@@ -1,13 +1,12 @@
 import { EditOutlined, PlusCircleOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, Flex, Tag } from 'antd'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Button, Flex, Segmented, Tag } from 'antd'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { DetailDrawer } from '@/components/feedback/detail'
 import { useNotify } from '@/components/feedback/useNotify'
-import { CriterionBatchPane } from '@/features/criteria/components/CriterionBatchPane'
-import { CriterionModeTabs } from '@/features/criteria/components/CriterionModeTabs'
-import { CriterionSingleForm } from '@/features/criteria/components/CriterionSingleForm'
+import { CriterionBatchSection } from '@/features/criteria/components/CriterionBatchSection'
+import { CriterionSingleFields } from '@/features/criteria/components/CriterionSingleFields'
 import type { Criterion, CriterionGroup } from '@/features/criteria/criteria.types'
 import { useBatchCriterionEditor } from '@/features/criteria/hooks/useBatchCriterionEditor'
 import { useCriteriaList, useSaveCriterion } from '@/features/criteria/hooks/useCriteria'
@@ -50,10 +49,13 @@ export function CriterionFormModal({
   const save = useSaveCriterion()
   const allCriteria = useCriteriaList({ page: 0, size: 200 })
 
-  const [userMode, setUserMode] = useState<'single' | 'batch' | null>(null)
-  const mode = criterion ? 'single' : (userMode ?? defaultMode ?? 'single')
-  const [pasteOpen, setPasteOpen] = useState(false)
-  const [pasteText, setPasteText] = useState('')
+  const [modeOverride, setModeOverride] = useState<'single' | 'batch' | null>(null)
+  const mode: 'single' | 'batch' = criterion ? 'single' : (modeOverride ?? defaultMode ?? 'single')
+
+  const handleClose = () => {
+    setModeOverride(null)
+    onClose()
+  }
 
   const activeGroups = useMemo(
     () => groups.filter((g) => g.active || g.id === criterion?.groupId),
@@ -76,50 +78,38 @@ export function CriterionFormModal({
     [allCriteria.data?.items],
   )
 
-  const handleClose = useCallback(() => {
-    setUserMode(null)
-    setPasteOpen(false)
-    setPasteText('')
-    onClose()
-  }, [onClose])
-
   const batchEditor = useBatchCriterionEditor(selectedGroup, handleClose)
 
-  const prevOpenRef = useRef(false)
   useEffect(() => {
-    if (open && !prevOpenRef.current) {
-      if (criterion) {
-        reset({
-          groupId: criterion.groupId,
-          code: criterion.code,
-          name: criterion.name,
-          checkMethod: criterion.checkMethod ?? '',
-          evidenceRequired: criterion.evidenceRequired ?? '',
-          baseImpact: criterion.baseImpact,
-          sortOrder: criterion.sortOrder,
-          active: criterion.active,
-        })
-      } else {
-        const initGid = defaultGroupId ?? activeGroups[0]?.id ?? null
-        const initGroup = activeGroups.find((g) => g.id === initGid)
-        const initPrefix = initGroup ? `TC-${initGroup.code.replace(/^GRP-?/i, '')}` : 'TC'
-        const initCode = nextSequentialCode(initPrefix, existingCodes, 2, '-')
-        reset({
-          ...emptyValues(initGid ?? undefined),
-          code: initCode,
-        })
-      }
+    if (!open) return
+    if (criterion) {
+      reset({
+        groupId: criterion.groupId,
+        code: criterion.code,
+        name: criterion.name,
+        checkMethod: criterion.checkMethod ?? '',
+        evidenceRequired: criterion.evidenceRequired ?? '',
+        baseImpact: criterion.baseImpact,
+        sortOrder: criterion.sortOrder,
+        active: criterion.active,
+      })
+    } else {
+      const initGid = defaultGroupId ?? activeGroups[0]?.id ?? null
+      const initGroup = activeGroups.find((g) => g.id === initGid)
+      const initPrefix = initGroup ? `TC-${initGroup.code.replace(/^GRP-?/i, '')}` : 'TC'
+      const initCode = nextSequentialCode(initPrefix, existingCodes, 2, '-')
+      reset({
+        ...emptyValues(initGid ?? undefined),
+        code: initCode,
+      })
     }
-    prevOpenRef.current = open
-  }, [open, criterion, defaultGroupId, activeGroups, existingCodes, reset])
+  }, [open, criterion, defaultGroupId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Tự sinh mã tiêu chí khi người dùng đổi nhóm hoặc gõ tên (chỉ khi tạo mới và chưa tự gõ mã)
   const isCodeDirty = formState.dirtyFields.code
   const watchedName = useWatch({ control, name: 'name' })
 
   useEffect(() => {
-    if (!open || criterion || isCodeDirty) return
-    if (!selectedGroup) return
+    if (!open || criterion || isCodeDirty || !selectedGroup) return
     const groupPrefix = `TC-${selectedGroup.code.replace(/^GRP-?/i, '')}`
     const trimmed = (watchedName ?? '').trim()
     const generated = trimmed
@@ -151,21 +141,10 @@ export function CriterionFormModal({
     ),
   )
 
-  const groupOptions = useMemo(
-    () =>
-      activeGroups.map((g) => ({
-        value: g.id,
-        label: `${g.code} – ${g.name}${g.companyName ? ` (${g.companyName})` : ''}`,
-      })),
-    [activeGroups],
-  )
-
-  const handleSelectGroup = useCallback(
-    (val: number) => {
-      setValue('groupId', val, { shouldValidate: true })
-    },
-    [setValue],
-  )
+  const groupOptions = activeGroups.map((g) => ({
+    value: g.id,
+    label: `${g.code} – ${g.name}${g.companyName ? ` (${g.companyName})` : ''}`,
+  }))
 
   return (
     <DetailDrawer
@@ -196,13 +175,7 @@ export function CriterionFormModal({
             ? 'Nhập nhanh danh sách tiêu chí, hỗ trợ dán từ Excel (Ctrl+V) và áp dụng mức độ rủi ro hàng loạt'
             : 'Nhập thông tin tiêu chí, phương pháp đánh giá và mức độ ảnh hưởng rủi ro cơ sở'
       }
-      audit={
-        criterion
-          ? {
-              updatedAt: formatDateTime(criterion.updatedAt),
-            }
-          : undefined
-      }
+      audit={criterion ? { updatedAt: formatDateTime(criterion.updatedAt) } : undefined}
       footerNote={mode === 'batch' ? <span className="batch-drawer__code">{batchEditor.codeNote}</span> : undefined}
       actions={
         mode === 'batch' ? (
@@ -221,28 +194,35 @@ export function CriterionFormModal({
         )
       }
     >
-      {!criterion && <CriterionModeTabs mode={mode} onChange={setUserMode} />}
+      {!criterion && (
+        <div style={{ marginBottom: 16 }}>
+          <Segmented
+            value={mode}
+            onChange={(v) => setModeOverride(v as 'single' | 'batch')}
+            options={[
+              { label: 'Thêm từng tiêu chí (Chi tiết)', value: 'single', icon: <PlusCircleOutlined /> },
+              { label: 'Thêm nhiều tiêu chí (Hàng loạt / Excel)', value: 'batch', icon: <UnorderedListOutlined /> },
+            ]}
+            block
+            size="large"
+          />
+        </div>
+      )}
 
       {mode === 'single' ? (
-        <CriterionSingleForm
+        <CriterionSingleFields
           control={control}
-          setValue={setValue}
-          criterion={criterion}
           groupOptions={groupOptions}
-          onSubmit={onSubmit}
+          editing={Boolean(criterion)}
+          onSubmit={() => void onSubmit()}
         />
       ) : (
-        <CriterionBatchPane
+        <CriterionBatchSection
           selectedGroupId={selectedGroupId}
           selectedGroup={selectedGroup}
           groupOptions={groupOptions}
-          onSelectGroup={handleSelectGroup}
+          onSelectGroup={(val) => setValue('groupId', val, { shouldValidate: true })}
           batchEditor={batchEditor}
-          pasteOpen={pasteOpen}
-          onTogglePaste={() => setPasteOpen((v) => !v)}
-          onClosePaste={() => setPasteOpen(false)}
-          pasteText={pasteText}
-          onChangePasteText={setPasteText}
         />
       )}
     </DetailDrawer>

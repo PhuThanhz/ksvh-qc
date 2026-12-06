@@ -1,13 +1,13 @@
 import { LockOutlined } from '@ant-design/icons'
-import { useQueryClient } from '@tanstack/react-query'
 import { Checkbox, Flex, Modal, Space, Tag, Tooltip, Typography } from 'antd'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useNotify } from '@/components/feedback/useNotify'
 import { rolesApi } from '@/features/roles/api/roles.api'
 import { roleKeys } from '@/features/roles/api/roles.keys'
 import { lockReason } from '@/features/roles/hooks/useTogglePermission'
 import { moduleLabel, type PermissionInfo, type Role } from '@/features/roles/roles.types'
 import { getErrorMessage } from '@/lib/http'
+import { useQueryClient } from '@tanstack/react-query'
 
 export interface PermissionAssignModalProps {
   open: boolean
@@ -25,28 +25,24 @@ export function PermissionAssignModal({
 }: PermissionAssignModalProps) {
   const notify = useNotify()
   const qc = useQueryClient()
-  const [userSelectedRoleIds, setUserSelectedRoleIds] = useState<number[] | null>(null)
+  const [draft, setDraft] = useState<{ code: string; ids: number[] } | null>(null)
   const [saving, setSaving] = useState(false)
-
-  const initialRoleIds = useMemo(
-    () => (permission ? roles.filter((r) => r.permissions.includes(permission.code)).map((r) => r.id) : []),
-    [permission, roles],
-  )
-
-  const selectedRoleIds = userSelectedRoleIds ?? initialRoleIds
 
   if (!permission) return null
 
+  const initialRoleIds = roles.filter((r) => r.permissions.includes(permission.code)).map((r) => r.id)
+  const selectedRoleIds = draft && draft.code === permission.code ? draft.ids : initialRoleIds
+
   const handleClose = () => {
-    setUserSelectedRoleIds(null)
+    setDraft(null)
     onClose()
   }
 
   const toggleRole = (roleId: number, checked: boolean) => {
-    setUserSelectedRoleIds((prev) => {
-      const current = prev ?? initialRoleIds
-      return checked ? [...new Set([...current, roleId])] : current.filter((id) => id !== roleId)
-    })
+    const nextIds = checked
+      ? [...new Set([...selectedRoleIds, roleId])]
+      : selectedRoleIds.filter((id) => id !== roleId)
+    setDraft({ code: permission.code, ids: nextIds })
   }
 
   const handleSave = async () => {
@@ -80,7 +76,7 @@ export function PermissionAssignModal({
         }),
       )
       await qc.invalidateQueries({ queryKey: roleKeys.all })
-      notify.success(`Đã cập nhật phân quyền cho "${permission.description || permission.code}"`)
+      notify.success(`Đã cập nhật phân quyền "${permission.description}"`)
       handleClose()
     } catch (err) {
       notify.error(getErrorMessage(err))
@@ -92,95 +88,70 @@ export function PermissionAssignModal({
   return (
     <Modal
       open={open}
-      title={
-        <Space direction="vertical" size={2}>
-          <Typography.Text strong style={{ fontSize: 16 }}>
-            Phân quyền theo vai trò
-          </Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-            Chọn những vai trò được phép thực hiện hành động này.
-          </Typography.Text>
-        </Space>
-      }
-      okText="Lưu thay đổi"
+      title={`Sửa phân quyền: ${permission.description}`}
+      okText="Lưu phân quyền"
       cancelText="Huỷ"
+      width={620}
+      centered
       confirmLoading={saving}
       onOk={() => void handleSave()}
       onCancel={handleClose}
-      destroyOnClose
-      width={560}
+      destroyOnHidden
     >
-      <div
-        style={{
-          padding: '12px 16px',
-          background: '#f8fafc',
-          borderRadius: 8,
-          marginBottom: 16,
-          marginTop: 8,
-          border: '1px solid #e2e8f0',
-        }}
-      >
-        <Flex justify="space-between" align="center" style={{ marginBottom: 6 }}>
-          <Tag color="blue" style={{ fontFamily: 'monospace', fontWeight: 600 }}>
-            {permission.code}
-          </Tag>
+      <Flex vertical gap={14} style={{ paddingBottom: 12 }}>
+        <Flex align="center" gap={8} wrap>
+          <span className="code-tag--blue">{permission.code}</span>
           <Tag>{moduleLabel(permission.module)}</Tag>
         </Flex>
-        <Typography.Text>{permission.description || '(Không có mô tả)'}</Typography.Text>
-      </div>
 
-      <Typography.Title level={5} style={{ fontSize: 13, textTransform: 'uppercase', color: '#64748b' }}>
-        Danh sách vai trò ({roles.length})
-      </Typography.Title>
+        <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          Chọn các vai trò được phép thực hiện quyền hạn này:
+        </Typography.Text>
 
-      <Flex vertical gap={8} style={{ maxHeight: 320, overflowY: 'auto', paddingRight: 4 }}>
-        {roles.map((r) => {
-          const checked = selectedRoleIds.includes(r.id)
-          const lock = lockReason(r, permission)
-          const disabled = Boolean(lock)
-
-          const item = (
-            <div
-              key={r.id}
-              onClick={() => !disabled && toggleRole(r.id, !checked)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '8px 12px',
-                borderRadius: 6,
-                border: '1px solid #f1f5f9',
-                background: checked ? '#f0fdf4' : '#ffffff',
-                cursor: disabled ? 'not-allowed' : 'pointer',
-                opacity: disabled ? 0.75 : 1,
-              }}
-            >
-              <Checkbox
-                checked={checked}
-                disabled={disabled}
-                onChange={(e) => toggleRole(r.id, e.target.checked)}
+        <Flex vertical gap={8}>
+          {roles.map((role) => {
+            const locked = lockReason(role, permission)
+            const checked = selectedRoleIds.includes(role.id)
+            return (
+              <div
+                key={role.id}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: 8,
+                  border: `1px solid ${checked ? '#bfdbfe' : '#e2e8f0'}`,
+                  background: checked ? '#f8fafc' : '#ffffff',
+                }}
               >
-                <Typography.Text strong={checked}>{r.name}</Typography.Text>
-                <Typography.Text type="secondary" style={{ marginLeft: 8, fontSize: 12 }}>
-                  ({r.code})
-                </Typography.Text>
-              </Checkbox>
-              {lock && (
-                <Tag icon={<LockOutlined />} color="default" style={{ fontSize: 11 }}>
-                  Mặc định
-                </Tag>
-              )}
-            </div>
-          )
-
-          return lock ? (
-            <Tooltip key={r.id} title={lock}>
-              {item}
-            </Tooltip>
-          ) : (
-            item
-          )
-        })}
+                <Checkbox
+                  checked={checked}
+                  disabled={Boolean(locked)}
+                  onChange={(e) => toggleRole(role.id, e.target.checked)}
+                  style={{ width: '100%' }}
+                >
+                  <Space size={8} wrap>
+                    <Typography.Text strong>{role.name}</Typography.Text>
+                    <Typography.Text type="secondary" code>
+                      {role.code}
+                    </Typography.Text>
+                    {role.systemRole && <Tag style={{ margin: 0 }}>Gốc</Tag>}
+                    {locked && (
+                      <Tooltip title={locked}>
+                        <Tag color="warning" icon={<LockOutlined />} style={{ margin: 0 }}>
+                          Bắt buộc
+                        </Tag>
+                      </Tooltip>
+                    )}
+                  </Space>
+                  {role.description && (
+                    <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>
+                      {role.description}
+                    </div>
+                  )}
+                </Checkbox>
+              </div>
+            )
+          })}
+        </Flex>
       </Flex>
     </Modal>
   )

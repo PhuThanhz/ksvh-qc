@@ -68,7 +68,7 @@ export function AdvancedFilter({
         {/* Hàng 1: Ô tìm kiếm kéo dài bên trái · Nút Thêm mới (pageActions) nằm ngay góc phải cùng hàng */}
         <Flex align="center" gap={10} wrap style={{ width: '100%' }}>
           {search ? (
-            <div style={{ flex: 1, minWidth: 260 }}>
+            <div style={{ flex: '1 1 220px', minWidth: 0 }}>
               <SearchInput {...search} maxWidth="none" />
             </div>
           ) : (

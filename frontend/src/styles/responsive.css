@@ -1,0 +1,282 @@
+/* ==========================================================================
+   KSVH QC Responsive Design System & Reusable Mobile Patterns
+   Chuẩn hoá hiển thị điện thoại (375px / 390px / 430px) và máy tính bảng (768px–900px)
+   ========================================================================== */
+
+/* Chống tràn ngang toàn cục mà vẫn giữ được position: sticky */
+html,
+body,
+#root,
+.app-shell,
+.app-main {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* ---------- 1. Thẻ bản ghi chuẩn dùng chung trên điện thoại (MobileRecordCard) ---------- */
+.mobile-record-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.mobile-record-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  padding: 13px 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mobile-record-card--clickable {
+  cursor: pointer;
+}
+
+.mobile-record-card--clickable:active {
+  border-color: rgba(37, 99, 235, 0.35);
+  background: #f8fafc;
+}
+
+.mobile-record-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mobile-record-card__title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.38;
+  word-break: break-word;
+}
+
+.mobile-record-card__sub {
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.4;
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.mobile-record-card__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.mobile-record-card__meta-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mobile-record-card__meta-item--full {
+  grid-column: 1 / -1;
+}
+
+.mobile-record-card__meta-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mobile-record-card__meta-value {
+  font-size: 13px;
+  color: #1e293b;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.mobile-record-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+/* ---------- 2. Bố cục Master-Detail & Grid thích ứng dùng chung ---------- */
+.responsive-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.responsive-split--role {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  height: calc(100vh / var(--app-zoom) - 220px);
+  min-height: 520px;
+  max-height: 680px;
+}
+
+.responsive-split--role-hidden {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.responsive-criteria-header,
+.responsive-criteria-row {
+  display: grid;
+  grid-template-columns: 36px 120px minmax(0, 1fr) 100px;
+  align-items: center;
+  gap: 12px;
+}
+
+.responsive-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.responsive-template-shell {
+  max-width: 1480px;
+  margin: 0 auto;
+  height: calc(100vh / var(--app-zoom) - 196px);
+  min-height: 480px;
+}
+
+/* ---------- 3. Tablet & Mobile (< 900px) ---------- */
+@media (max-width: 900px) {
+  .responsive-split,
+  .responsive-split--role {
+    grid-template-columns: minmax(0, 1fr) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+
+  .responsive-template-shell {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .responsive-split__sidebar {
+    max-height: 240px;
+  }
+}
+
+/* ---------- 4. Điện thoại (< 768px) ---------- */
+@media (max-width: 767px) {
+  /* Tiêu đề trang gọn, không tràn nút */
+  .page-header .page-title {
+    font-size: 20px !important;
+  }
+  .page-header .page-subtitle {
+    font-size: 12.5px !important;
+  }
+  .page-header .page-actions {
+    width: 100%;
+    justify-content: flex-start !important;
+    margin-inline-start: 0 !important;
+  }
+
+  /* Thanh tab trạng thái cuộn ngang mượt bằng tay, không tràn khung */
+  .view-tabs {
+    width: 100%;
+    max-width: 100%;
+  }
+  .view-tabs > .ant-tabs-nav {
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .view-tabs > .ant-tabs-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .view-tabs > .ant-tabs-nav .ant-tabs-nav-wrap {
+    overflow-x: auto !important;
+    flex: 1 1 auto !important;
+    scrollbar-width: none !important;
+  }
+  .view-tabs > .ant-tabs-nav .ant-tabs-nav-wrap::-webkit-scrollbar {
+    display: none !important;
+  }
+  .responsive-hide-mobile {
+    display: none !important;
+  }
+  .view-tabs > .ant-tabs-nav .ant-tabs-nav-operations {
+    display: none !important;
+  }
+  .view-tabs .ant-tabs-tab {
+    padding: 6px 12px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap;
+  }
+
+  /* Bộ lọc mở rộng: các ô Select / DatePicker tự co full-width dễ bấm */
+  .advanced-filter .advanced-filter__panel {
+    width: 100%;
+  }
+  .advanced-filter .advanced-filter__panel > .ant-select,
+  .advanced-filter .advanced-filter__panel > .ant-picker,
+  .advanced-filter .advanced-filter__panel > .ant-input-affix-wrapper {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .advanced-filter .page-actions {
+    width: 100%;
+    margin-inline-start: 0 !important;
+  }
+  .advanced-filter .page-actions .ant-btn-primary {
+    width: 100%;
+  }
+
+  /* Bảng tiêu chí trong Drawer tạo mẫu phiếu thu gọn trên điện thoại */
+  .responsive-criteria-header {
+    grid-template-columns: 30px minmax(0, 1fr) 76px;
+    padding: 8px 12px !important;
+    gap: 8px;
+  }
+  .responsive-criteria-header .responsive-criteria-col-code {
+    display: none;
+  }
+  .responsive-criteria-row {
+    grid-template-columns: 30px minmax(0, 1fr) 76px;
+    padding: 10px 12px !important;
+    gap: 8px;
+  }
+  .responsive-criteria-row .responsive-criteria-col-code {
+    display: none;
+  }
+
+  /* Lưới chọn ảnh nền ThemeModal 2 cột trên điện thoại */
+  .responsive-theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Drawer chi tiết dùng padding thoáng hơn trên màn hình nhỏ */
+  .detail-drawer .ant-drawer-header {
+    padding: 14px 16px !important;
+  }
+  .detail-drawer .ant-drawer-body {
+    padding: 14px 14px !important;
+    overflow-y: auto !important;
+  }
+  .detail-drawer .ant-drawer-footer {
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Thanh công cụ tìm kiếm trong Picker co full-width */
+  .responsive-picker-search {
+    width: 100% !important;
+  }
+}

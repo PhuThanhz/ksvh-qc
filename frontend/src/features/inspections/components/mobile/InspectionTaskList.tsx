@@ -1,131 +1,124 @@
-import { Button, ErrorBlock } from 'antd-mobile'
-import { useNavigate } from 'react-router'
+import { SearchOutlined } from '@ant-design/icons'
+import { ErrorBlock, Segmented } from 'antd-mobile'
+import { useMemo, useState } from 'react'
+import { QcInspectionCard } from './QcInspectionCard'
 import type { InspectionResponse } from '@/features/inspections/inspection.types'
-import { INSPECTION_KIND_LABEL, INSPECTION_MODE_LABEL } from '@/features/inspections/inspection.types'
-import { formatDate } from '@/utils/format-date'
-import { DUE_TONE_STYLE, dueInfo } from './taskDue'
+
+type TaskScope = 'active' | 'processing' | 'completed' | 'all'
 
 interface Props {
   tasks?: InspectionResponse[]
+  allInspections?: InspectionResponse[]
   loading?: boolean
-  /** Người đang đăng nhập: chỉ phiếu của chính họ mới có nút chấm; phiếu người khác hiện tên người chấm. */
-  currentUserId?: number
-  emptyText?: string
+  canPerform?: boolean
 }
 
-const pill = (color: string, background: string) => ({
-  display: 'inline-flex',
-  alignItems: 'center',
-  padding: '2px 10px',
-  borderRadius: 999,
-  fontSize: 12,
-  fontWeight: 600,
-  color,
-  background,
-})
+export function InspectionTaskList({ tasks, allInspections, loading, canPerform = true }: Props) {
+  const [scope, setScope] = useState<TaskScope>(canPerform ? 'active' : 'all')
+  const [keyword, setKeyword] = useState('')
 
-function TaskCard({ task, currentUserId }: { task: InspectionResponse; currentUserId?: number }) {
-  const navigate = useNavigate()
-  const inProgress = task.status === 'IN_PROGRESS'
-  const isMine = currentUserId === undefined || task.inspectorId === currentUserId
-  const due = dueInfo(task.dueDate)
-  const dueStyle = DUE_TONE_STYLE[due.tone]
-  const scope = task.topicNames.length > 0 ? task.topicNames.join(', ') : task.templateName
+  const merged = useMemo(() => {
+    const map = new Map<number, InspectionResponse>()
+    for (const item of tasks ?? []) map.set(item.id, item)
+    for (const item of allInspections ?? []) {
+      if (!map.has(item.id)) map.set(item.id, item)
+    }
+    return Array.from(map.values())
+  }, [tasks, allInspections])
+
+  const counts = useMemo(() => {
+    const active = merged.filter((i) => i.status === 'ASSIGNED' || i.status === 'IN_PROGRESS').length
+    const processing = merged.filter((i) => i.status === 'SUBMITTED' || i.status === 'AWAITING_ACK').length
+    const completed = merged.filter((i) => i.status === 'COMPLETED').length
+    return { active, processing, completed, all: merged.length }
+  }, [merged])
+
+  const filtered = useMemo(() => {
+    const kw = keyword.trim().toLowerCase()
+    return merged.filter((i) => {
+      if (scope === 'active' && i.status !== 'ASSIGNED' && i.status !== 'IN_PROGRESS') return false
+      if (scope === 'processing' && i.status !== 'SUBMITTED' && i.status !== 'AWAITING_ACK') return false
+      if (scope === 'completed' && i.status !== 'COMPLETED') return false
+      if (!kw) return true
+      return (
+        i.code.toLowerCase().includes(kw) ||
+        (i.restaurantName ?? '').toLowerCase().includes(kw) ||
+        (i.templateName ?? '').toLowerCase().includes(kw) ||
+        i.topicNames.some((t) => t.toLowerCase().includes(kw))
+      )
+    })
+  }, [merged, scope, keyword])
 
   return (
-    <div
-      style={{
-        background: 'var(--app-surface)',
-        borderRadius: 16,
-        padding: 14,
-        border: `1px solid ${due.tone === 'overdue' ? 'var(--app-danger-border)' : 'var(--app-border)'}`,
-        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--app-text)', lineHeight: 1.3 }}>{task.restaurantName}</div>
-          <div style={{ fontSize: 12, color: 'var(--app-text-muted)', marginTop: 2 }}>{task.code}</div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="qc-filter-bar">
+        <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+          <Segmented
+            value={scope}
+            onChange={(v) => setScope(v as TaskScope)}
+            options={[
+              { label: `Cần chấm (${counts.active})`, value: 'active' },
+              { label: `Đang xử lý (${counts.processing})`, value: 'processing' },
+              { label: `Hoàn thành (${counts.completed})`, value: 'completed' },
+              { label: `Tất cả (${counts.all})`, value: 'all' },
+            ]}
+          />
         </div>
-        {inProgress && <span style={pill('var(--app-warning)', 'var(--app-warning-bg)')}>Đang chấm</span>}
-      </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-        <span style={pill('var(--app-info)', 'var(--app-info-bg)')}>{INSPECTION_KIND_LABEL[task.inspectionType]}</span>
-        <span style={pill('var(--app-text-body)', 'var(--app-surface-sunken)')}>{INSPECTION_MODE_LABEL[task.inspectionMode]}</span>
-        <span style={pill(dueStyle.color, dueStyle.background)}>
-          {task.dueDate ? `Hạn ${formatDate(task.dueDate)} · ${due.label}` : due.label}
-        </span>
-      </div>
-
-      {scope && (
-        <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 8, lineHeight: 1.4 }}>{scope}</div>
-      )}
-      {inProgress && task.totalCriteria > 0 && (
-        <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 4 }}>
-          Đã chấm {task.passedCriteria + task.failedCriteria + task.naCriteria}/{task.totalCriteria} tiêu chí
-        </div>
-      )}
-
-      {!isMine && (
-        <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 4 }}>
-          Người chấm: <b style={{ color: 'var(--app-text)' }}>{task.inspectorName ?? '—'}</b>
-        </div>
-      )}
-
-      {isMine && (
-        <Button
-          block
-          color="primary"
-          fill={inProgress ? 'solid' : 'outline'}
-          style={{ marginTop: 12, height: 44, borderRadius: 999, fontWeight: 600 }}
-          onClick={() => navigate(`/qc/execute/${task.id}`)}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            background: '#f8fafc',
+            border: '1px solid #cbd5e1',
+            borderRadius: 9,
+            padding: '6px 11px',
+            minWidth: 220,
+            flex: '1 1 220px',
+            maxWidth: 340,
+          }}
         >
-          {inProgress ? 'Tiếp tục chấm' : task.inspectionMode === 'REMOTE' ? 'Bắt đầu kiểm tra' : 'Check-in GPS & bắt đầu'}
-        </Button>
+          <SearchOutlined style={{ color: '#64748b', fontSize: 14 }} />
+          <input
+            type="text"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Tìm mã phiếu, nhà hàng, mẫu..."
+            style={{
+              border: 'none',
+              outline: 'none',
+              background: 'transparent',
+              width: '100%',
+              fontSize: 13,
+              color: '#0f172a',
+            }}
+          />
+        </div>
+      </div>
+
+      {filtered.length > 0 ? (
+        <div className="qc-card-grid">
+          {filtered.map((t) => (
+            <QcInspectionCard key={t.id} inspection={t} canPerform={canPerform} />
+          ))}
+        </div>
+      ) : (
+        !loading && (
+          <div className="qc-surface-card" style={{ padding: '28px 16px' }}>
+            <ErrorBlock
+              status="empty"
+              style={{ '--image-height': '72px' }}
+              title="Không có biên bản phù hợp"
+              description={
+                scope === 'active'
+                  ? 'Bạn đã hoàn tất toàn bộ phiếu cần chấm hiện tại. Chuyển sang tab "Hoàn thành" hoặc "Lịch công việc" để tra cứu.'
+                  : 'Thử đổi bộ lọc trạng thái hoặc từ khoá tìm kiếm.'
+              }
+            />
+          </div>
+        )
       )}
     </div>
   )
-}
-
-function Section({ title, tasks, currentUserId }: { title: string; tasks: InspectionResponse[]; currentUserId?: number }) {
-  if (tasks.length === 0) return null
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--app-text-secondary)', textTransform: 'uppercase', letterSpacing: 0.4 }}>
-        {title} ({tasks.length})
-      </div>
-      {/* Điện thoại 1 cột, iPad 2 cột, PC 3 cột */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 10 }}>
-        {tasks.map((t) => (
-          <TaskCard key={t.id} task={t} currentUserId={currentUserId} />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/** Danh sách việc chấm của chuyên viên: server đã sắp Đang chấm → hạn gần nhất → không có hạn. */
-export function InspectionTaskList({ tasks, loading, currentUserId, emptyText }: Props) {
-  if (tasks && tasks.length > 0) {
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <Section title="Đang chấm" currentUserId={currentUserId} tasks={tasks.filter((t) => t.status === 'IN_PROGRESS')} />
-        <Section title="Cần làm" currentUserId={currentUserId} tasks={tasks.filter((t) => t.status !== 'IN_PROGRESS')} />
-      </div>
-    )
-  }
-
-  if (!loading) {
-    return (
-      <ErrorBlock
-        status="empty"
-        style={{ '--image-height': '80px' }}
-        title={emptyText ?? 'Chưa có việc chấm'}
-        description="Kéo xuống để làm mới danh sách"
-      />
-    )
-  }
-
-  return null
 }
