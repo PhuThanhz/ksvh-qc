@@ -32,6 +32,7 @@ import type {
   PlanUpdateRequest,
   PriorFindingsWarning,
   InspectorScheduleItem,
+  MyScheduleItem,
   SurpriseInspectionSuggestion,
 } from '@/features/inspections/inspection.types'
 import { api } from '@/lib/http'
@@ -45,6 +46,7 @@ const PATH = {
   planReject: (id: Id) => `/inspection-plans/${id}/reject`,
   planWarnings: '/inspection-plans/restaurant-warnings',
   inspectorSchedule: '/inspection-plans/inspector-schedule',
+  mySchedule: '/inspection-plans/my-schedule',
   planCopyableAssignments: (id: Id) => `/inspection-plans/${id}/copyable-assignments`,
   inspections: '/inspections',
   inspection: (id: Id) => `/inspections/${id}`,
@@ -90,6 +92,9 @@ export const plansApi = {
   /** Lịch đã có của chuyên viên trong khoảng ngày (cảnh báo trùng lịch). */
   inspectorSchedule: (params: { from: string; to: string; excludePlanId?: number }) =>
     api.get<InspectorScheduleItem[]>(PATH.inspectorSchedule, { params }).then(data),
+  /** Lịch công tác cá nhân của chuyên viên (hoặc nhà hàng của CHT). */
+  mySchedule: (params?: { from?: string; to?: string }) =>
+    api.get<MyScheduleItem[]>(PATH.mySchedule, { params }).then(data),
   copyableAssignments: (id: Id) =>
     api.get<PlanAssignmentResponse[]>(PATH.planCopyableAssignments(id)).then(data),
 }

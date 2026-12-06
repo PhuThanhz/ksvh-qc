@@ -19,6 +19,8 @@ export const inspectionKeys = {
   planList: (params?: Record<string, unknown>) => [...inspectionKeys.plans(), 'list', params] as const,
   inspectorSchedule: (from?: string, to?: string, excludePlanId?: number) =>
     [...inspectionKeys.plans(), 'inspector-schedule', from, to, excludePlanId] as const,
+  mySchedule: (from?: string, to?: string) =>
+    [...inspectionKeys.plans(), 'my-schedule', from, to] as const,
   plan: (id: Id) => [...inspectionKeys.plans(), 'detail', id] as const,
 
   inspections: () => [...inspectionKeys.all, 'records'] as const,

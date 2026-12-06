@@ -20,4 +20,29 @@ export interface PlanUpdateRequest {
   assignments?: PlanAssignmentRequest[]
 }
 
+export interface MyScheduleItem {
+  assignmentId?: number | null
+  planId?: number | null
+  planCode?: string | null
+  planTitle?: string | null
+  planStatus?: PlanStatus | null
+  planStartDate?: string | null
+  planEndDate?: string | null
+  date: string
+  exactDate: boolean
+  restaurantId: number
+  restaurantCode?: string | null
+  restaurantName?: string | null
+  inspectorId: number
+  inspectorName?: string | null
+  templateName?: string | null
+  topicNames: string[]
+  inspectionType: 'PERIODIC' | 'SURPRISE' | 'VERIFICATION'
+  inspectionMode?: 'ON_SITE' | 'REMOTE' | null
+  inspectionId?: number | null
+  inspectionCode?: string | null
+  inspectionStatus?: InspectionStatus | null
+  complianceScore?: number | null
+}
+
 export type PlanPageResponse = PageResponse<PlanResponse>

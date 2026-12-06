@@ -1,30 +1,36 @@
 /* ==========================================================================
-   KSVH QC Field Workspace (/qc) - Responsive cho Điện thoại, iPad & PC
+   KSVH QC Specialist & Store Portal (/qc)
+   Đồng bộ ngôn ngữ thiết kế Lotus Data Hub (Ambient Canvas + Frosted Glass)
+   Thích ứng mượt trên Điện thoại, iPad & PC
    ========================================================================== */
 
 .qc-shell {
+  position: relative;
   width: 100%;
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--app-surface-sunken, #f8fafc);
+  background: transparent;
   overflow: hidden;
 }
 
 .qc-shell__header {
+  position: relative;
   width: 100%;
-  background: var(--app-surface, #ffffff);
-  border-bottom: 1px solid var(--app-border, rgba(15, 23, 42, 0.08));
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
   flex-shrink: 0;
-  z-index: 20;
+  z-index: 40;
 }
 
 .qc-shell__header-inner {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1320px;
   margin: 0 auto;
-  height: 54px;
+  height: 56px;
   padding: 0 14px;
   display: flex;
   align-items: center;
@@ -35,45 +41,111 @@
 .qc-shell__desktop-nav {
   display: none;
   align-items: center;
-  gap: 6px;
-  background: #f1f5f9;
-  padding: 3px;
-  border-radius: 10px;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 4px;
+  border-radius: 12px;
 }
 
 .qc-shell__nav-btn {
   border: none;
   background: transparent;
-  color: #475569;
-  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
   font-weight: 500;
-  padding: 6px 14px;
-  border-radius: 8px;
+  padding: 6px 13px;
+  border-radius: 9px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.15s ease;
+  white-space: nowrap;
+  transition: all 0.16s ease;
 }
 
 .qc-shell__nav-btn:hover {
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 .qc-shell__nav-btn--active {
-  background: #ffffff;
-  color: #0f172a;
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: #0f172a !important;
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+.qc-shell__nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.qc-shell__nav-btn--active .qc-shell__nav-badge {
+  background: #0b4fd8;
+  color: #ffffff;
+}
+
+.qc-shell__date-chip {
+  display: none;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.qc-shell__icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.qc-shell__icon-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.qc-shell__user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.16s ease;
+}
+
+.qc-shell__user-pill:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .qc-shell__user-label {
   display: none;
   text-align: right;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .qc-shell__main {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -82,18 +154,109 @@
 
 .qc-shell__container {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 16px;
+  padding: 14px 14px 28px;
 }
 
 .qc-shell__footer {
+  position: relative;
+  z-index: 40;
   flex-shrink: 0;
-  background: var(--app-surface, #ffffff);
-  border-top: 1px solid var(--app-border, rgba(15, 23, 42, 0.08));
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
 }
 
-/* Lưới thẻ linh hoạt: 1 cột điện thoại -> 2 cột iPad -> 3 cột PC */
+/* ---------- Hero Banner & Section Title ---------- */
+.qc-hero {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.76) 0%, rgba(11, 79, 216, 0.64) 100%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 16px;
+  padding: 16px 18px;
+  color: #ffffff;
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+}
+
+.qc-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 2px;
+}
+
+.qc-section-header__title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+
+.qc-section-header__line {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.32);
+}
+
+/* ---------- KPI Grid ---------- */
+.qc-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.qc-kpi-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  padding: 13px 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -10px rgba(0, 0, 0, 0.32);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.qc-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- Floating Surface & Filter Bar ---------- */
+.qc-surface-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -10px rgba(0, 0, 0, 0.35);
+}
+
+.qc-filter-bar {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 13px;
+  padding: 10px 12px;
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ---------- Split Grids & Card Grid ---------- */
+.qc-overview-split,
+.qc-schedule-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
 .qc-card-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -103,8 +266,14 @@
 
 .qc-task-card {
   border-radius: 14px !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -10px rgba(0, 0, 0, 0.35) !important;
   height: 100%;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.qc-task-card:hover {
+  transform: translateY(-2px);
 }
 
 .qc-task-card .adm-card-body {
@@ -114,10 +283,52 @@
   justify-content: space-between;
 }
 
-/* Màn hình thực hiện chấm điểm (/qc/execute/:id) rộng thoáng trên iPad & PC */
+/* ---------- Calendar Grid ---------- */
+.qc-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.qc-calendar-day {
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: #f8fafc;
+  padding: 5px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.qc-calendar-day:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.qc-calendar-day--outside {
+  opacity: 0.38;
+  background: transparent;
+}
+
+.qc-calendar-day--today {
+  border-color: #0b4fd8;
+  background: #eff6ff;
+}
+
+.qc-calendar-day--selected {
+  background: #0b4fd8 !important;
+  border-color: #0b4fd8 !important;
+  color: #ffffff !important;
+}
+
+/* ---------- Màn hình thực hiện chấm điểm (/qc/execute/:id) ---------- */
 .qc-execution-container {
   width: 100%;
-  max-width: 920px;
+  max-width: 940px;
   margin: 0 auto;
   padding: 12px;
 }
@@ -127,28 +338,32 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: var(--app-surface, #ffffff);
-  border-top: 1px solid var(--app-border, rgba(15, 23, 42, 0.08));
-  box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.1);
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   z-index: 100;
 }
 
 .qc-submit-bar__inner {
   width: 100%;
-  max-width: 920px;
+  max-width: 940px;
   margin: 0 auto;
 }
 
-/* iPad (>= 640px) */
+/* iPad dọc (>= 640px) */
 @media (min-width: 640px) {
   .qc-card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
+  .qc-hero {
+    padding: 20px 24px;
+  }
 }
 
-/* iPad ngang & PC (>= 768px) */
+/* iPad & PC (>= 768px) */
 @media (min-width: 768px) {
   .qc-shell__header-inner {
     height: 60px;
@@ -160,8 +375,11 @@
   .qc-shell__user-label {
     display: block;
   }
+  .qc-shell__user-pill {
+    padding: 4px 6px 4px 12px;
+  }
   .qc-shell__container {
-    padding: 24px;
+    padding: 20px 24px 36px;
   }
   .qc-shell__footer {
     display: none;
@@ -171,10 +389,29 @@
   }
 }
 
-/* PC màn hình rộng (>= 1100px) */
-@media (min-width: 1100px) {
+/* PC chuẩn (>= 1024px) */
+@media (min-width: 1024px) {
+  .qc-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .qc-overview-split {
+    grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+    gap: 18px;
+  }
+  .qc-schedule-split {
+    grid-template-columns: 390px minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+/* PC màn hình rộng (>= 1180px) */
+@media (min-width: 1180px) {
   .qc-card-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
+  }
+  .qc-shell__date-chip {
+    display: inline-block;
   }
 }

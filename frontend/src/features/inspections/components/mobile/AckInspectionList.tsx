@@ -32,7 +32,10 @@ export function AckInspectionList() {
 
   return (
     <Space direction="vertical" block>
-      <div style={{ fontSize: 15, fontWeight: 600 }}>Phiếu chờ bạn xác nhận đã xem ({items.length})</div>
+      <div className="qc-section-header">
+        <span className="qc-section-header__title">Phiếu chờ bạn xác nhận đã xem ({items.length})</span>
+        <div className="qc-section-header__line" />
+      </div>
       <div className="qc-card-grid">
         {items.map((ins) => (
           <Card key={ins.id} className="qc-task-card">

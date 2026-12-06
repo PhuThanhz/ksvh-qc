@@ -9,10 +9,11 @@ interface Props {
   finding: FindingResponse
   canRespond: boolean
   canRemediate: boolean
+  canVerify?: boolean
   onAction: (finding: FindingResponse, action: FindingActionType) => void
 }
 
-export function MobileFindingCard({ finding: f, canRespond, canRemediate, onAction }: Props) {
+export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVerify = false, onAction }: Props) {
   const isOverdue = f.deadlineDate && dayjs(f.deadlineDate).isBefore(dayjs(), 'day') && f.status !== 'CLOSED' && f.status !== 'DISMISSED'
   const meta = FINDING_STATUS_META[f.status]
   const tagColor = meta ? (meta.tone === 'processing' ? 'primary' : meta.tone) : 'default'
@@ -80,11 +81,16 @@ export function MobileFindingCard({ finding: f, canRespond, canRemediate, onActi
           </Button>
         )}
 
-        {f.status === 'PENDING_VERIFICATION' && (
-          <div style={{ marginTop: 8, fontSize: 12, color: 'var(--app-text-body)', textAlign: 'center', background: 'var(--app-surface-sunken)', padding: 6, borderRadius: 6 }}>
-            Đã gửi khắc phục · Đang chờ Chuyên viên KSVH nghiệm thu
-          </div>
-        )}
+        {f.status === 'PENDING_VERIFICATION' &&
+          (canVerify ? (
+            <Button block size="small" color="primary" style={{ marginTop: 10 }} onClick={() => onAction(f, 'VERIFY')}>
+              Nghiệm thu khắc phục
+            </Button>
+          ) : (
+            <div style={{ marginTop: 8, fontSize: 12, color: 'var(--app-text-body)', textAlign: 'center', background: 'var(--app-surface-sunken)', padding: 6, borderRadius: 6 }}>
+              Đã gửi khắc phục · Đang chờ Chuyên viên KSVH nghiệm thu
+            </div>
+          ))}
       </div>
     </Card>
   )

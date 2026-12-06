@@ -4,6 +4,7 @@ import { Suspense, useEffect, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { ContentErrorBoundary } from '@/components/feedback/ContentErrorBoundary'
 import { LoadingState } from '@/components/feedback/LoadingState'
+import { AmbientCanvas } from '@/components/layout/AmbientCanvas'
 import type { MenuEntry } from '@/components/layout/menu.types'
 import { usePermission } from '@/permissions'
 
@@ -12,14 +13,14 @@ export interface MobileLayoutProps {
   documentTitle?: string
   rootPath: string
   tabs: readonly MenuEntry[]
-  /** Thanh điều hướng trên đỉnh dành cho iPad & PC (>= 768px). */
+  /** Thanh điều hướng kính mờ trên đỉnh dành cho iPad & PC (>= 768px). */
   desktopNav?: ReactNode
   headerRight?: ReactNode
   /** Thanh tab dưới đáy dành cho điện thoại (< 768px). */
   footer?: ReactNode
 }
 
-/** Khung giao diện /qc thích ứng cả 3 thiết bị: Điện thoại (bottom tab), iPad & PC (top nav + lưới rộng). */
+/** Khung giao diện /qc đồng bộ Lotus Data Hub (Ambient Canvas + Frosted Glass) trên Điện thoại, iPad & PC. */
 export function MobileLayout({
   title,
   documentTitle,
@@ -43,7 +44,8 @@ export function MobileLayout({
   }, [activeLabel, title, documentTitle])
 
   return (
-    <div className="qc-shell">
+    <div className="qc-shell app-shell--themed app-shell--tone-dark">
+      <AmbientCanvas />
       <SafeArea position="top" />
 
       <header className="qc-shell__header">
@@ -54,19 +56,8 @@ export function MobileLayout({
                 type="button"
                 aria-label="Quay lại"
                 onClick={() => navigate(-1)}
-                style={{
-                  border: '1px solid rgba(15, 23, 42, 0.1)',
-                  background: '#f8fafc',
-                  color: '#0f172a',
-                  width: 34,
-                  height: 34,
-                  borderRadius: 9,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
+                className="qc-shell__icon-btn"
+                style={{ borderRadius: 10, flexShrink: 0 }}
               >
                 <LeftOutlined style={{ fontSize: 13 }} />
               </button>

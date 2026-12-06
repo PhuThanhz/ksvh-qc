@@ -28,6 +28,27 @@ public interface PlanAssignmentRepository extends JpaRepository<PlanAssignment, 
             """)
     List<PlanAssignment> findScheduled(java.time.LocalDate from, java.time.LocalDate to, Long excludePlanId);
 
+    @Query("""
+            select a from PlanAssignment a, InspectionPlan p
+            where p.id = a.planId
+              and a.inspectorId = :inspectorId
+              and p.status in (vn.ksvh.qc.inspection.domain.PlanStatus.APPROVED, vn.ksvh.qc.inspection.domain.PlanStatus.PENDING_APPROVAL)
+              and coalesce(a.scheduledDate, p.endDate) between :from and :to
+            order by coalesce(a.scheduledDate, p.endDate) asc, a.id asc
+            """)
+    List<PlanAssignment> findInspectorScheduleRange(Long inspectorId, java.time.LocalDate from, java.time.LocalDate to);
+
+    @Query("""
+            select a from PlanAssignment a, InspectionPlan p
+            where p.id = a.planId
+              and a.restaurantId in :restaurantIds
+              and p.status = vn.ksvh.qc.inspection.domain.PlanStatus.APPROVED
+              and p.inspectionKind = vn.ksvh.qc.inspection.domain.InspectionKind.PERIODIC
+              and coalesce(a.scheduledDate, p.endDate) between :from and :to
+            order by coalesce(a.scheduledDate, p.endDate) asc, a.id asc
+            """)
+    List<PlanAssignment> findRestaurantScheduleRange(Collection<Long> restaurantIds, java.time.LocalDate from, java.time.LocalDate to);
+
     @Query("select a.planId, count(a) from PlanAssignment a where a.planId in :planIds group by a.planId")
     List<Object[]> countByPlanIdIn(Collection<Long> planIds);
 

@@ -1,19 +1,26 @@
-import { AlertOutlined, BellOutlined, CheckSquareOutlined, UserOutlined } from '@ant-design/icons'
-import { ActionSheet, Badge, ConfigProvider as MobileConfig, Popup, TabBar, unstableSetRender } from 'antd-mobile'
+import {
+  AlertOutlined,
+  AppstoreOutlined,
+  BgColorsOutlined,
+  CalendarOutlined,
+  CheckSquareOutlined,
+} from '@ant-design/icons'
+import { ActionSheet, Badge, ConfigProvider as MobileConfig, TabBar, unstableSetRender } from 'antd-mobile'
 import mobileVi from 'antd-mobile/es/locales/vi-VN'
-import { useState } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { AppLogo } from '@/components/layout/AppLogo'
 import type { MenuEntry } from '@/components/layout/menu.types'
 import { MobileLayout } from '@/components/layout/MobileLayout'
 import { ROUTES } from '@/constants/routes'
 import { useLogout, useSession } from '@/features/auth'
+import { useFindings, useMyTasks } from '@/features/inspections/hooks/useInspectionData'
 import { NotificationBell } from '@/features/notifications'
-import { NotificationList } from '@/features/notifications/components/NotificationList'
-import { useUnreadCount } from '@/features/notifications/hooks/useNotifications'
 import { useConfirm } from '@/hooks/useConfirm'
-import { useIsMobile } from '@/hooks/useIsMobile'
 import { useNotify } from '@/hooks/useNotify'
+
+const ThemeModal = lazy(() => import('@/features/theme').then((m) => ({ default: m.ThemeModal })))
 
 // antd-mobile dùng hàm render cũ cho Toast/Dialog; khai báo một lần khi nạp khu vực /qc với React 19.
 unstableSetRender((node, container) => {
@@ -22,26 +29,45 @@ unstableSetRender((node, container) => {
   return async () => root.unmount()
 })
 
+const DATE_FMT = new Intl.DateTimeFormat('vi-VN', {
+  weekday: 'long',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+
+export type QcTabKey = 'overview' | 'tasks' | 'schedule' | 'findings'
+
+function cleanName(fullName?: string): string {
+  if (!fullName) return 'Người dùng'
+  return fullName.replace(/\s*\([^)]*\)/g, '').trim() || fullName
+}
+
 export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const { user } = useSession()
   const logout = useLogout()
   const confirm = useConfirm()
   const notify = useNotify()
-  const isMobile = useIsMobile()
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
   const [userMenuOpen, setUserMenuOpen] = useState(false)
-  const [notifOpen, setNotifOpen] = useState(false)
+  const [themeOpen, setThemeOpen] = useState(false)
+  const [todayLabel] = useState(() => DATE_FMT.format(new Date()))
 
-  const { data: unreadData } = useUnreadCount()
-  const unreadCount = unreadData?.unreadCount ?? 0
+  const { data: myTasks } = useMyTasks()
+  const { data: findingsPage } = useFindings({ page: 0, size: 50 })
+
+  const activeTaskCount = myTasks?.length ?? 0
+  const urgentFindingCount = (findingsPage?.items ?? []).filter(
+    (f) => f.status === 'OPEN' || f.status === 'CONFIRMED' || f.status === 'REMEDIATING' || f.status === 'PENDING_VERIFICATION',
+  ).length
 
   const handleLogout = async () => {
     setUserMenuOpen(false)
     const ok = await confirm({
-      title: 'Đăng xuất?',
+      title: 'Đăng xuất khỏi hệ thống?',
       content: 'Xác nhận thoát khỏi phiên làm việc hiện tại.',
       okText: 'Đăng xuất',
       danger: true,
@@ -58,62 +84,59 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
     : user?.roles?.includes('SYSTEM_ADMIN')
       ? 'Quản trị hệ thống'
       : 'Chuyên viên KSVH'
-  const userInitial = user?.fullName ? user.fullName.trim().charAt(0).toUpperCase() : 'U'
+  const displayName = cleanName(user?.fullName)
+  const parts = displayName.split(/\s+/)
+  const userInitial = (parts[parts.length - 1]?.[0] ?? 'U').toUpperCase()
 
   const isExecuteScreen = location.pathname.startsWith('/qc/execute')
-  const currentTab = searchParams.get('tab') === 'findings' ? 'findings' : 'tasks'
+  const rawTab = searchParams.get('tab')
+  const currentTab: QcTabKey =
+    rawTab === 'tasks' || rawTab === 'schedule' || rawTab === 'findings' || rawTab === 'overview'
+      ? rawTab
+      : 'overview'
+
+  const navItems: { key: QcTabKey; label: string; shortLabel: string; icon: ReactNode; badge?: number }[] = [
+    { key: 'overview', label: 'Tổng quan', shortLabel: 'Tổng quan', icon: <AppstoreOutlined /> },
+    { key: 'tasks', label: 'Việc chấm', shortLabel: 'Việc chấm', icon: <CheckSquareOutlined />, badge: activeTaskCount },
+    { key: 'schedule', label: 'Lịch công việc', shortLabel: 'Lịch việc', icon: <CalendarOutlined /> },
+    { key: 'findings', label: 'Lỗi & Nghiệm thu', shortLabel: 'Vi phạm', icon: <AlertOutlined />, badge: urgentFindingCount },
+  ]
 
   const desktopNav = (
     <nav className="qc-shell__desktop-nav" aria-label="Điều hướng KSVH">
-      <button
-        type="button"
-        className={
-          !isExecuteScreen && currentTab === 'tasks'
-            ? 'qc-shell__nav-btn qc-shell__nav-btn--active'
-            : 'qc-shell__nav-btn'
-        }
-        onClick={() => navigate('/qc?tab=tasks')}
-      >
-        <CheckSquareOutlined />
-        <span>Việc của tôi</span>
-      </button>
-      <button
-        type="button"
-        className={
-          !isExecuteScreen && currentTab === 'findings'
-            ? 'qc-shell__nav-btn qc-shell__nav-btn--active'
-            : 'qc-shell__nav-btn'
-        }
-        onClick={() => navigate('/qc?tab=findings')}
-      >
-        <AlertOutlined />
-        <span>Lỗi vi phạm</span>
-      </button>
+      {navItems.map((item) => {
+        const isActive = !isExecuteScreen && currentTab === item.key
+        return (
+          <button
+            key={item.key}
+            type="button"
+            className={isActive ? 'qc-shell__nav-btn qc-shell__nav-btn--active' : 'qc-shell__nav-btn'}
+            onClick={() => navigate(`/qc?tab=${item.key}`)}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+            {item.badge !== undefined && item.badge > 0 && (
+              <span className="qc-shell__nav-badge">{item.badge > 99 ? '99+' : item.badge}</span>
+            )}
+          </button>
+        )
+      })}
     </nav>
   )
 
   const mobileFooter = isExecuteScreen ? null : (
-    <TabBar
-      activeKey={currentTab}
-      onChange={(key) => {
-        if (key === 'tasks') navigate('/qc?tab=tasks')
-        else if (key === 'findings') navigate('/qc?tab=findings')
-        else if (key === 'notifications') setNotifOpen(true)
-        else if (key === 'profile') setUserMenuOpen(true)
-      }}
-    >
-      <TabBar.Item key="tasks" icon={<CheckSquareOutlined style={{ fontSize: 18 }} />} title="Việc của tôi" />
-      <TabBar.Item key="findings" icon={<AlertOutlined style={{ fontSize: 18 }} />} title="Lỗi vi phạm" />
-      <TabBar.Item
-        key="notifications"
-        icon={
-          <Badge content={unreadCount > 0 ? (unreadCount > 99 ? '99+' : unreadCount) : null}>
-            <BellOutlined style={{ fontSize: 18 }} />
-          </Badge>
-        }
-        title="Thông báo"
-      />
-      <TabBar.Item key="profile" icon={<UserOutlined style={{ fontSize: 18 }} />} title="Tài khoản" />
+    <TabBar activeKey={currentTab} onChange={(key) => navigate(`/qc?tab=${key}`)}>
+      {navItems.map((item) => (
+        <TabBar.Item
+          key={item.key}
+          icon={
+            <Badge content={item.badge && item.badge > 0 ? (item.badge > 99 ? '99+' : item.badge) : null}>
+              <span style={{ fontSize: 18 }}>{item.icon}</span>
+            </Badge>
+          }
+          title={item.shortLabel}
+        />
+      ))}
     </TabBar>
   )
 
@@ -121,26 +144,22 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
     <MobileConfig locale={mobileVi}>
       <MobileLayout
         title={
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <span
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: 8,
-                background: 'linear-gradient(135deg, #1677ff 0%, #003eb3 100%)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#fff',
-                fontSize: 12,
-                fontWeight: 800,
-                letterSpacing: -0.5,
-                boxShadow: '0 2px 6px rgba(22, 119, 255, 0.35)',
-              }}
-            >
-              QC
-            </span>
-            <span style={{ fontWeight: 700, fontSize: 16, color: '#0f172a' }}>KSVH QC</span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <AppLogo size={36} tile />
+            <div style={{ lineHeight: 1.15 }}>
+              <div style={{ fontWeight: 700, fontSize: 15.5, letterSpacing: '0.06em', color: '#ffffff' }}>KSVH QC</div>
+              <div
+                style={{
+                  fontSize: 9,
+                  fontWeight: 500,
+                  letterSpacing: '0.2em',
+                  textTransform: 'uppercase',
+                  color: 'rgba(255, 255, 255, 0.72)',
+                }}
+              >
+                Kiểm soát vận hành
+              </div>
+            </div>
           </div>
         }
         documentTitle="KSVH QC"
@@ -149,44 +168,76 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
         desktopNav={desktopNav}
         footer={mobileFooter}
         headerRight={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <NotificationBell isMobile />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="qc-shell__date-chip">{todayLabel}</span>
+            <button
+              type="button"
+              className="qc-shell__icon-btn"
+              title="Đổi chủ đề / hình nền"
+              aria-label="Đổi chủ đề hình nền"
+              onClick={() => setThemeOpen(true)}
+            >
+              <BgColorsOutlined style={{ fontSize: 16 }} />
+            </button>
+            <NotificationBell />
             <div
               role="button"
               tabIndex={0}
               aria-label="Tài khoản cá nhân"
+              className="qc-shell__user-pill"
               onClick={() => setUserMenuOpen(true)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') setUserMenuOpen(true)
               }}
-              style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', userSelect: 'none' }}
             >
               <div className="qc-shell__user-label">
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a' }}>{user?.fullName}</div>
-                <div style={{ fontSize: 11.5, color: '#64748b' }}>{roleLabel}</div>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: '#ffffff' }}>{displayName}</div>
+                <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.74)' }}>{roleLabel}</div>
               </div>
               <div
                 style={{
+                  position: 'relative',
                   width: 32,
                   height: 32,
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, var(--app-primary, #1677ff) 0%, #003eb3 100%)',
-                  color: '#fff',
+                  background: 'rgba(255, 255, 255, 0.22)',
+                  border: '1px solid rgba(255, 255, 255, 0.4)',
+                  color: '#ffffff',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontWeight: 700,
                   fontSize: 13,
-                  boxShadow: '0 1px 4px rgba(0,0,0,0.15)',
                 }}
               >
                 {userInitial}
+                <span
+                  style={{
+                    position: 'absolute',
+                    right: -1,
+                    bottom: -1,
+                    width: 9,
+                    height: 9,
+                    borderRadius: '50%',
+                    background: '#10b981',
+                    border: '2px solid rgba(15, 23, 42, 0.85)',
+                  }}
+                />
               </div>
             </div>
+
             <ActionSheet
               visible={userMenuOpen}
               actions={[
-                { text: `${user?.fullName ?? ''} · ${roleLabel}`, key: 'info', disabled: true },
+                { text: `${displayName} · ${roleLabel}`, key: 'info', disabled: true },
+                {
+                  text: 'Đổi chủ đề / Hình nền',
+                  key: 'theme',
+                  onClick: () => {
+                    setUserMenuOpen(false)
+                    setThemeOpen(true)
+                  },
+                },
                 { text: 'Đăng xuất', key: 'logout', danger: true, onClick: handleLogout },
               ]}
               onClose={() => setUserMenuOpen(false)}
@@ -196,38 +247,11 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
         }
       />
 
-      <Popup
-        visible={notifOpen}
-        onMaskClick={() => setNotifOpen(false)}
-        position={isMobile ? 'bottom' : 'right'}
-        bodyStyle={
-          isMobile
-            ? { height: '75vh', borderTopLeftRadius: 16, borderTopRightRadius: 16, overflowY: 'auto' }
-            : { width: 420, maxWidth: '100vw', height: '100dvh', overflowY: 'auto' }
-        }
-      >
-        <div
-          style={{
-            padding: '14px 16px 10px',
-            borderBottom: '1px solid #f1f5f9',
-            fontWeight: 600,
-            fontSize: 15,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <span>Thông báo</span>
-          <button
-            type="button"
-            onClick={() => setNotifOpen(false)}
-            style={{ background: 'none', border: 'none', color: '#64748b', fontSize: 13, cursor: 'pointer' }}
-          >
-            Đóng
-          </button>
-        </div>
-        <NotificationList onItemClick={() => setNotifOpen(false)} />
-      </Popup>
+      {themeOpen && (
+        <Suspense fallback={null}>
+          <ThemeModal open={themeOpen} onClose={() => setThemeOpen(false)} />
+        </Suspense>
+      )}
     </MobileConfig>
   )
 }

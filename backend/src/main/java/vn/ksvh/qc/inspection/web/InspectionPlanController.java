@@ -12,6 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import vn.ksvh.qc.inspection.domain.PlanStatus;
+import vn.ksvh.qc.inspection.dto.MyScheduleItemResponse;
 import vn.ksvh.qc.inspection.dto.PlanAssignmentRequest;
 import vn.ksvh.qc.inspection.dto.PlanCreateRequest;
 import vn.ksvh.qc.inspection.dto.PlanRejectRequest;
@@ -19,6 +20,7 @@ import vn.ksvh.qc.inspection.dto.PlanResponse;
 import vn.ksvh.qc.inspection.dto.PlanUpdateRequest;
 import vn.ksvh.qc.inspection.dto.PriorFindingsWarning;
 import vn.ksvh.qc.inspection.service.InspectionPlanService;
+import vn.ksvh.qc.inspection.service.MyScheduleQueryService;
 import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.security.permission.PermissionCodes;
 import vn.ksvh.qc.shared.web.ApiPaths;
@@ -32,6 +34,17 @@ import java.util.List;
 public class InspectionPlanController {
 
     private final InspectionPlanService service;
+    private final MyScheduleQueryService myScheduleQueryService;
+
+    /** Lịch công tác cá nhân của Chuyên viên KSVH (hoặc lịch kiểm tra nhà hàng của CHT). */
+    @GetMapping("/my-schedule")
+    @PreAuthorize("isAuthenticated()")
+    public List<MyScheduleItemResponse> mySchedule(
+            @RequestParam(required = false) java.time.LocalDate from,
+            @RequestParam(required = false) java.time.LocalDate to,
+            @AuthenticationPrincipal Jwt jwt) {
+        return myScheduleQueryService.getMySchedule(from, to, CurrentUser.from(jwt));
+    }
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('" + PermissionCodes.PLAN_READ + "')")
