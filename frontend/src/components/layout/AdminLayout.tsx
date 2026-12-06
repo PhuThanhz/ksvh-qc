@@ -142,6 +142,8 @@ export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutPro
           size={280}
           closable={false}
           className="app-sidebar mobile-navigation"
+          // Drawer nằm ngoài khung app (portal ra body) → gắn lại lớp giao diện kính tối để menu giống sidebar PC.
+          rootClassName="app-shell--themed app-shell--tone-dark"
           styles={{ body: { padding: 0 } }}
         >
           <Flex vertical style={{ height: '100%' }}>

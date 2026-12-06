@@ -1,4 +1,4 @@
-import { ArrowRightOutlined, LockOutlined, UserOutlined } from '@ant-design/icons'
+import { LockOutlined, UserOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, Checkbox, Flex, Form } from 'antd'
 import { useForm } from 'react-hook-form'
@@ -48,24 +48,8 @@ export function LoginForm({ loading, onSubmit }: LoginFormProps) {
           Quên mật khẩu?
         </a>
       </Flex>
-      <Button
-        type="primary"
-        htmlType="submit"
-        size="large"
-        block
-        loading={loading}
-        style={{
-          height: 42,
-          borderRadius: 8,
-          fontWeight: 600,
-          fontSize: 14,
-          background: '#2563eb',
-        }}
-      >
-        <Flex align="center" justify="center" gap={8}>
-          <span>Đăng nhập</span>
-          <ArrowRightOutlined style={{ fontSize: 13 }} />
-        </Flex>
+      <Button type="primary" htmlType="submit" size="large" block loading={loading} className="btn-solid-ios">
+        Đăng nhập
       </Button>
     </Form>
   )

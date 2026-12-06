@@ -23,6 +23,8 @@ app:
       allowed-origins:
         - http://localhost:5273
         - https://localhost:5273
+        # Bản build chạy thử (vite preview, cấu hình frontend-preview) để thử cài app PWA.
+        - http://localhost:4273
   seed:
     # Nạp dữ liệu mẫu (công ty, nhà hàng, nhân viên, nhóm/tiêu chí ví dụ) khi DB còn trống. Test tắt mục này.
     sample-data: true
