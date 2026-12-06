@@ -125,24 +125,26 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18) !important;
 }
 
-/* Nút chính (Thêm mới...) trên nền ảnh bìa: kính trắng trong kiểu Apple, chữ trắng (đồng bộ nút Excel) */
+/* Nút chính (Thêm mới...) trên nền ảnh bìa: xanh đặc kiểu Apple, chữ trắng – nổi bật, không bị mờ theo hình nền */
 .app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) {
-  background: rgba(255, 255, 255, 0.24) !important;
-  border: 1px solid rgba(110, 231, 183, 0.75) !important;
+  background: #007aff !important;
+  border: none !important;
   color: #ffffff !important;
+  font-weight: 600 !important;
   letter-spacing: -0.01em !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
-  backdrop-filter: blur(24px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px -6px rgba(0, 0, 0, 0.35) !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 6px 16px -6px rgba(0, 122, 255, 0.55) !important;
 }
 .app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover {
-  background: rgba(255, 255, 255, 0.34) !important;
-  border-color: rgba(110, 231, 183, 1) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 3px rgba(52, 211, 153, 0.22), 0 6px 18px -6px rgba(0, 0, 0, 0.35) !important;
+  background: #0a84ff !important;
+  box-shadow: 0 8px 20px -6px rgba(0, 122, 255, 0.6) !important;
+  transform: none;
 }
 .app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):active {
-  background: rgba(255, 255, 255, 0.18) !important;
+  background: #0062cc !important;
+  transform: scale(0.98);
 }
 /* Chữ + icon trắng (đè màu chữ xanh lá của nút kính ngọc trong buttons-soft.css) */
 .app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) :is(.anticon, span),
