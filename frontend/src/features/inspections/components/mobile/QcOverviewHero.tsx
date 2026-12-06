@@ -1,4 +1,4 @@
-import { PlusOutlined, ThunderboltFilled } from '@ant-design/icons'
+import { PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -43,7 +43,6 @@ export function QcOverviewHero({ fullName, roleTitle, firstTask, canPerform, can
               className="qc-pill-btn qc-pill-btn--light"
               onClick={() => navigate(`/qc/execute/${firstTask.id}`)}
             >
-              <ThunderboltFilled style={{ color: '#f59e0b' }} />
               {firstTask.status === 'IN_PROGRESS' ? 'Chấm tiếp' : 'Bắt đầu chấm'}
             </button>
           )}

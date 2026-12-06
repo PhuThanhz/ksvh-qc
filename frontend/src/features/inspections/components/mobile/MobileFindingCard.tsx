@@ -1,4 +1,4 @@
-import { Button, Card, Tag } from 'antd-mobile'
+import { Button, Card } from 'antd-mobile'
 import dayjs from 'dayjs'
 import { FINDING_STATUS_META } from '../../constants/status'
 import type { FindingActionType } from '@/features/inspections/components/FindingActionModal'
@@ -13,37 +13,47 @@ interface Props {
   onAction: (finding: FindingResponse, action: FindingActionType) => void
 }
 
+const RISK_TONE: Record<string, string> = { M1: 'low', M2: 'medium', M3: 'high', M4: 'critical' }
+
+/** Nhãn trạng thái dịu màu theo nhóm: chờ phản hồi/khiếu nại (cam), đang xử lý (xanh), xong (xanh lá). */
+function statusTone(status: FindingResponse['status']): string {
+  if (status === 'CLOSED') return 'done'
+  if (status === 'DISMISSED') return 'muted'
+  if (status === 'CONFIRMED' || status === 'REMEDIATING') return 'active'
+  return 'waiting'
+}
+
 export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVerify = false, onAction }: Props) {
-  const isOverdue = f.deadlineDate && dayjs(f.deadlineDate).isBefore(dayjs(), 'day') && f.status !== 'CLOSED' && f.status !== 'DISMISSED'
-  const meta = FINDING_STATUS_META[f.status]
-  const tagColor = meta ? (meta.tone === 'processing' ? 'primary' : meta.tone) : 'default'
-  const tagLabel = meta ? meta.label : f.status
+  const isOpen = f.status !== 'CLOSED' && f.status !== 'DISMISSED'
+  const overdueDays = f.deadlineDate && isOpen ? dayjs().startOf('day').diff(dayjs(f.deadlineDate), 'day') : 0
+  const statusLabel = FINDING_STATUS_META[f.status]?.label ?? f.status
+  const note = f.description?.trim()
 
   return (
-    <Card className="qc-task-card">
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 6, flexWrap: 'wrap' }}>
-          <span style={{ fontWeight: 600, fontSize: 14 }}>
-            #{f.id} · <span style={{ color: 'var(--app-text-body)' }}>{f.criterionCode}</span>
-          </span>
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-            <Tag color={f.riskLevelCode === 'M4' ? 'danger' : f.riskLevelCode === 'M3' ? 'warning' : 'primary'}>
-              {f.riskLevelCode} - {f.riskLevelName}
-            </Tag>
-            <Tag color={tagColor}>{tagLabel}</Tag>
-          </div>
-        </div>
-
-        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-text)' }}>{f.restaurantName}</div>
-        <div style={{ fontSize: 13, color: 'var(--app-text-body)', marginTop: 2 }}>{f.criterionName}</div>
-        <div style={{ fontSize: 12, color: 'var(--app-danger)', marginTop: 4, background: 'var(--app-danger-bg)', padding: '6px 8px', borderRadius: 6 }}>
-          {f.description}
-        </div>
-
-        <div style={{ fontSize: 11, color: isOverdue ? 'var(--app-danger)' : 'var(--app-text-secondary)', marginTop: 6, fontWeight: isOverdue ? 600 : 400 }}>
-          Hạn khắc phục: {formatDate(f.deadlineDate)} {isOverdue && '(Đã quá hạn!)'}
-        </div>
+    <Card className="qc-task-card qc-finding-card">
+      <div className="qc-finding-card__top">
+        <div className="qc-finding-card__restaurant">{f.restaurantName}</div>
+        <span className={`qc-finding-card__status qc-finding-card__status--${statusTone(f.status)}`}>{statusLabel}</span>
       </div>
+
+      <div className="qc-finding-card__criterion">{f.criterionName}</div>
+
+      <div className="qc-finding-card__meta">
+        <span className={`qc-finding-card__risk qc-finding-card__risk--${RISK_TONE[f.riskLevelCode] ?? 'medium'}`}>
+          {f.riskLevelCode} · {f.riskLevelName}
+        </span>
+        <span>{f.criterionCode}</span>
+        {f.violationCount > 1 && <span>Lần {f.violationCount}</span>}
+      </div>
+
+      {note && <div className="qc-finding-card__note">{note}</div>}
+
+      {f.deadlineDate && isOpen && (
+        <div className={overdueDays > 0 ? 'qc-finding-card__due qc-finding-card__due--late' : 'qc-finding-card__due'}>
+          Hạn khắc phục {formatDate(f.deadlineDate)}
+          {overdueDays > 0 && <span> · quá hạn {overdueDays} ngày</span>}
+        </div>
+      )}
 
       <div>
         {f.status === 'OPEN' && canRespond && (

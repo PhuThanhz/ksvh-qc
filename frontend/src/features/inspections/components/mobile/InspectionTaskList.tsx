@@ -2,6 +2,7 @@ import { SearchOutlined } from '@ant-design/icons'
 import { ErrorBlock, Segmented } from 'antd-mobile'
 import { useMemo, useState } from 'react'
 import { QcInspectionCard } from './QcInspectionCard'
+import { SegLabel } from './SegLabel'
 import type { InspectionResponse } from '@/features/inspections/inspection.types'
 
 type TaskScope = 'active' | 'processing' | 'completed' | 'all'
@@ -58,10 +59,10 @@ export function InspectionTaskList({ tasks, allInspections, loading, canPerform 
             value={scope}
             onChange={(v) => setScope(v as TaskScope)}
             options={[
-              { label: `Cần chấm (${counts.active})`, value: 'active' },
-              { label: `Đang xử lý (${counts.processing})`, value: 'processing' },
-              { label: `Hoàn thành (${counts.completed})`, value: 'completed' },
-              { label: `Tất cả (${counts.all})`, value: 'all' },
+              { label: <SegLabel text="Cần chấm" count={counts.active} />, value: 'active' },
+              { label: <SegLabel text="Đang xử lý" count={counts.processing} />, value: 'processing' },
+              { label: <SegLabel text="Đã xong" count={counts.completed} />, value: 'completed' },
+              { label: <SegLabel text="Tất cả" count={counts.all} />, value: 'all' },
             ]}
           />
         </div>

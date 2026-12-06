@@ -19,6 +19,7 @@ import {
   useMyTasks,
   usePendingReviews,
 } from '@/features/inspections/hooks/useInspectionData'
+import { SegLabel } from '@/features/inspections/components/mobile/SegLabel'
 import type { FindingResponse } from '@/features/inspections/inspection.types'
 import { PERMISSIONS, usePermission } from '@/permissions'
 
@@ -194,9 +195,9 @@ export function InspectionHomePage() {
                   value={findingFilter}
                   onChange={(v) => setFindingFilter(v as 'urgent' | 'pending' | 'all')}
                   options={[
-                    { label: `Cần xử lý (${urgentItems.length})`, value: 'urgent' },
-                    { label: `Chờ kết quả (${pendingItems.length})`, value: 'pending' },
-                    { label: `Tất cả (${allFindings.length})`, value: 'all' },
+                    { label: <SegLabel text="Cần xử lý" count={urgentItems.length} />, value: 'urgent' },
+                    { label: <SegLabel text="Chờ kết quả" count={pendingItems.length} />, value: 'pending' },
+                    { label: <SegLabel text="Tất cả" count={allFindings.length} />, value: 'all' },
                   ]}
                 />
               </div>
