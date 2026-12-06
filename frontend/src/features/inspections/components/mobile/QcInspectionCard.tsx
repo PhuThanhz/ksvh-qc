@@ -19,7 +19,7 @@ const STATUS_META: Record<
   InspectionResponse['status'],
   { label: string; color: 'primary' | 'warning' | 'success' | 'danger' | 'default'; accent: string }
 > = {
-  ASSIGNED: { label: 'Được giao', color: 'primary', accent: '#0b4fd8' },
+  ASSIGNED: { label: 'Chưa chấm', color: 'primary', accent: '#0b4fd8' },
   IN_PROGRESS: { label: 'Đang chấm', color: 'warning', accent: '#f59e0b' },
   SUBMITTED: { label: 'Đang xử lý lỗi', color: 'primary', accent: '#6366f1' },
   AWAITING_ACK: { label: 'Chờ CHT xác nhận', color: 'warning', accent: '#0ea5e9' },

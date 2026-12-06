@@ -12,10 +12,18 @@ interface Props<K extends string> {
   activeKey: K
   onChange: (key: K) => void
   ariaLabel?: string
+  /** Mục nổi bật ở giữa: biểu tượng trong vòng tròn nhô lên (kiểu nút Home). */
+  featuredKey?: K
 }
 
-/** Thanh tab nổi kiểu iOS cho điện thoại: kính mờ, bo tròn, tab đang chọn có nền dạng viên thuốc. */
-export function FloatingTabBar<K extends string>({ items, activeKey, onChange, ariaLabel = 'Điều hướng' }: Props<K>) {
+/** Thanh tab nổi kiểu iOS cho điện thoại: nền trắng, bo tròn, tab đang chọn có nền dạng viên thuốc. */
+export function FloatingTabBar<K extends string>({
+  items,
+  activeKey,
+  onChange,
+  ariaLabel = 'Điều hướng',
+  featuredKey,
+}: Props<K>) {
   return (
     <nav className="floating-tabbar" aria-label={ariaLabel}>
       {items.map((item) => {
@@ -25,7 +33,13 @@ export function FloatingTabBar<K extends string>({ items, activeKey, onChange, a
           <button
             key={item.key}
             type="button"
-            className={active ? 'floating-tabbar__item floating-tabbar__item--active' : 'floating-tabbar__item'}
+            className={[
+              'floating-tabbar__item',
+              active ? 'floating-tabbar__item--active' : '',
+              item.key === featuredKey ? 'floating-tabbar__item--featured' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             aria-current={active ? 'page' : undefined}
             onClick={() => onChange(item.key)}
           >

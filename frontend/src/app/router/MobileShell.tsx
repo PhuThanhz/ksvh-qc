@@ -1,8 +1,9 @@
 import {
   AlertOutlined,
-  AppstoreOutlined,
+  HomeFilled,
   CalendarOutlined,
   CheckSquareOutlined,
+  UserOutlined,
 } from '@ant-design/icons'
 import { ActionSheet, ConfigProvider as MobileConfig, unstableSetRender } from 'antd-mobile'
 import mobileVi from 'antd-mobile/es/locales/vi-VN'
@@ -107,7 +108,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
       : 'overview'
 
   const navItems: { key: QcTabKey; label: string; shortLabel: string; icon: ReactNode; badge?: number }[] = [
-    { key: 'overview', label: 'Tổng quan', shortLabel: 'Tổng quan', icon: <AppstoreOutlined /> },
+    { key: 'overview', label: 'Tổng quan', shortLabel: 'Tổng quan', icon: <HomeFilled /> },
     { key: 'tasks', label: 'Việc chấm', shortLabel: 'Việc chấm', icon: <CheckSquareOutlined />, badge: activeTaskCount },
     { key: 'schedule', label: 'Lịch công việc', shortLabel: 'Lịch việc', icon: <CalendarOutlined /> },
     { key: 'findings', label: 'Lỗi & Nghiệm thu', shortLabel: 'Vi phạm', icon: <AlertOutlined />, badge: urgentFindingCount },
@@ -123,12 +124,19 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
     />
   )
 
+  // Điện thoại: Tổng quan ở giữa (nút nổi), thêm "Tài khoản" mở menu cá nhân để thanh đủ 5 ô cân đối.
+  const byKey = (k: QcTabKey) => navItems.find((i) => i.key === k)!
+  const tabBarItems = [
+    ...(['tasks', 'schedule', 'overview', 'findings'] as const).map((k) => ({ ...byKey(k), label: byKey(k).shortLabel })),
+    { key: 'account' as const, label: 'Tài khoản', icon: <UserOutlined /> },
+  ]
   const mobileFooter = isExecuteScreen ? null : (
     <FloatingTabBar
       ariaLabel="Điều hướng KSVH"
-      items={navItems.map((item) => ({ ...item, label: item.shortLabel }))}
-      activeKey={currentTab}
-      onChange={(key) => navigate(`/qc?tab=${key}`)}
+      items={tabBarItems}
+      activeKey={userMenuOpen ? 'account' : currentTab}
+      featuredKey="overview"
+      onChange={(key) => (key === 'account' ? setUserMenuOpen(true) : navigate(`/qc?tab=${key}`))}
     />
   )
 

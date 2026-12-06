@@ -301,10 +301,9 @@
   gap: 2px;
   padding: 6px;
   border-radius: 30px;
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  /* Nền trắng đặc: nội dung cuộn phía sau không được lộ qua */
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   box-shadow: 0 12px 34px -8px rgba(15, 23, 42, 0.38), 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
@@ -376,6 +375,32 @@
   text-align: center;
   border: 2px solid #ffffff;
   box-sizing: content-box;
+}
+
+/* Nút giữa nổi (Tổng quan): vòng tròn xanh nhô lên khỏi thanh */
+.floating-tabbar__item--featured,
+.floating-tabbar__item--featured.floating-tabbar__item--active {
+  background: transparent;
+}
+
+.floating-tabbar__item--featured .floating-tabbar__icon {
+  width: 52px;
+  height: 52px;
+  margin-top: -24px;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
+  color: #ffffff;
+  background: linear-gradient(160deg, #3b82f6 0%, #0b4fd8 100%);
+  border: 4px solid #ffffff;
+  box-shadow: 0 8px 18px -6px rgba(11, 79, 216, 0.6);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.floating-tabbar__item--featured:not(.floating-tabbar__item--active) .floating-tabbar__icon {
+  background: linear-gradient(160deg, #64748b 0%, #334155 100%);
+  box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.5);
 }
 
 /* ---------- Hero Banner & Section Title ---------- */
@@ -1151,5 +1176,120 @@
   }
   .qc-shell__date-chip {
     display: inline-block;
+  }
+}
+
+/* ---------- Bộ lọc tab Việc chấm: ô tìm + chip trạng thái ---------- */
+.qc-task-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 6px 20px -12px rgba(15, 23, 42, 0.35);
+}
+
+.qc-task-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  background: #f1f5f9;
+  border-radius: 11px;
+  cursor: text;
+}
+
+.qc-task-search__icon {
+  color: #64748b;
+  font-size: 15px;
+}
+
+.qc-task-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.qc-task-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -10px;
+  padding: 0 10px 2px;
+  scroll-padding: 0 10px;
+}
+
+.qc-task-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.qc-task-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.qc-task-chip__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.qc-task-chip__count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.qc-task-chip--alert .qc-task-chip__count {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.qc-task-chip--active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.qc-task-chip--active .qc-task-chip__count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+/* iPad/PC: đủ chỗ thì xuống dòng, không cần cuộn ngang. */
+@media (min-width: 768px) {
+  .qc-task-chips {
+    flex-wrap: wrap;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
   }
 }

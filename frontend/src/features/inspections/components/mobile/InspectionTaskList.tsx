@@ -1,11 +1,10 @@
 import { SearchOutlined } from '@ant-design/icons'
-import { ErrorBlock, Segmented } from 'antd-mobile'
+import { ErrorBlock } from 'antd-mobile'
 import { useMemo, useState } from 'react'
 import { QcInspectionCard } from './QcInspectionCard'
-import { SegLabel } from './SegLabel'
+import { TaskFilterChips } from './TaskFilterChips'
+import { TASK_FILTER_OPTIONS, matchesFilter, sortByPriority, type TaskFilter } from './taskFilters'
 import type { InspectionResponse } from '@/features/inspections/inspection.types'
-
-type TaskScope = 'active' | 'processing' | 'completed' | 'all'
 
 interface Props {
   tasks?: InspectionResponse[]
@@ -14,8 +13,18 @@ interface Props {
   canPerform?: boolean
 }
 
+const EMPTY_TEXT: Record<TaskFilter, string> = {
+  all: 'Chưa có phiếu kiểm tra nào.',
+  assigned: 'Không còn phiếu nào chưa chấm.',
+  in_progress: 'Không có phiếu nào đang chấm dở.',
+  awaiting: 'Chưa có phiếu nào đã nộp đang chờ xử lý.',
+  completed: 'Chưa có phiếu nào hoàn thành.',
+  has_findings: 'Không có phiếu nào phát hiện lỗi.',
+  overdue: 'Tốt! Không có phiếu nào quá hạn.',
+}
+
 export function InspectionTaskList({ tasks, allInspections, loading, canPerform = true }: Props) {
-  const [scope, setScope] = useState<TaskScope>(canPerform ? 'active' : 'all')
+  const [filter, setFilter] = useState<TaskFilter>('all')
   const [keyword, setKeyword] = useState('')
 
   const merged = useMemo(() => {
@@ -24,22 +33,19 @@ export function InspectionTaskList({ tasks, allInspections, loading, canPerform 
     for (const item of allInspections ?? []) {
       if (!map.has(item.id)) map.set(item.id, item)
     }
-    return Array.from(map.values())
+    return sortByPriority(Array.from(map.values()))
   }, [tasks, allInspections])
 
   const counts = useMemo(() => {
-    const active = merged.filter((i) => i.status === 'ASSIGNED' || i.status === 'IN_PROGRESS').length
-    const processing = merged.filter((i) => i.status === 'SUBMITTED' || i.status === 'AWAITING_ACK').length
-    const completed = merged.filter((i) => i.status === 'COMPLETED').length
-    return { active, processing, completed, all: merged.length }
+    const result = {} as Record<TaskFilter, number>
+    for (const opt of TASK_FILTER_OPTIONS) result[opt.key] = merged.filter((i) => matchesFilter(i, opt.key)).length
+    return result
   }, [merged])
 
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase()
     return merged.filter((i) => {
-      if (scope === 'active' && i.status !== 'ASSIGNED' && i.status !== 'IN_PROGRESS') return false
-      if (scope === 'processing' && i.status !== 'SUBMITTED' && i.status !== 'AWAITING_ACK') return false
-      if (scope === 'completed' && i.status !== 'COMPLETED') return false
+      if (!matchesFilter(i, filter)) return false
       if (!kw) return true
       return (
         i.code.toLowerCase().includes(kw) ||
@@ -48,55 +54,22 @@ export function InspectionTaskList({ tasks, allInspections, loading, canPerform 
         i.topicNames.some((t) => t.toLowerCase().includes(kw))
       )
     })
-  }, [merged, scope, keyword])
+  }, [merged, filter, keyword])
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div className="qc-filter-bar">
-        <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
-          <Segmented
-            className="qc-touch-seg"
-            value={scope}
-            onChange={(v) => setScope(v as TaskScope)}
-            options={[
-              { label: <SegLabel text="Cần chấm" count={counts.active} />, value: 'active' },
-              { label: <SegLabel text="Đang xử lý" count={counts.processing} />, value: 'processing' },
-              { label: <SegLabel text="Đã xong" count={counts.completed} />, value: 'completed' },
-              { label: <SegLabel text="Tất cả" count={counts.all} />, value: 'all' },
-            ]}
-          />
-        </div>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            background: '#f8fafc',
-            border: '1px solid #cbd5e1',
-            borderRadius: 9,
-            padding: '6px 11px',
-            minWidth: 220,
-            flex: '1 1 220px',
-            maxWidth: 340,
-          }}
-        >
-          <SearchOutlined style={{ color: '#64748b', fontSize: 14 }} />
+      <div className="qc-task-filter">
+        <label className="qc-task-search">
+          <SearchOutlined className="qc-task-search__icon" />
           <input
-            type="text"
+            type="search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Tìm mã phiếu, nhà hàng, mẫu..."
-            style={{
-              border: 'none',
-              outline: 'none',
-              background: 'transparent',
-              width: '100%',
-              fontSize: 13,
-              color: '#0f172a',
-            }}
+            aria-label="Tìm phiếu"
           />
-        </div>
+        </label>
+        <TaskFilterChips value={filter} counts={counts} onChange={setFilter} />
       </div>
 
       {filtered.length > 0 ? (
@@ -112,11 +85,7 @@ export function InspectionTaskList({ tasks, allInspections, loading, canPerform 
               status="empty"
               style={{ '--image-height': '72px' }}
               title="Không có biên bản phù hợp"
-              description={
-                scope === 'active'
-                  ? 'Bạn đã hoàn tất toàn bộ phiếu cần chấm hiện tại. Chuyển sang tab "Hoàn thành" hoặc "Lịch công việc" để tra cứu.'
-                  : 'Thử đổi bộ lọc trạng thái hoặc từ khoá tìm kiếm.'
-              }
+              description={keyword.trim() ? 'Thử đổi từ khoá tìm kiếm.' : EMPTY_TEXT[filter]}
             />
           </div>
         )
