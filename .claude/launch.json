@@ -34,6 +34,23 @@
         "dev:http"
       ],
       "port": 5273
+    },
+    {
+      "name": "frontend-preview",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "vite",
+        "preview",
+        "frontend",
+        "--mode",
+        "http",
+        "--port",
+        "4273",
+        "--strictPort"
+      ],
+      "port": 4273
     }
   ]
 }

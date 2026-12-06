@@ -13,8 +13,8 @@ export interface MobileLayoutProps {
   documentTitle?: string
   rootPath: string
   tabs: readonly MenuEntry[]
-  /** Thanh điều hướng kính mờ trên đỉnh dành cho iPad & PC (>= 768px). */
-  desktopNav?: ReactNode
+  /** Sidebar bên trái dành cho iPad & PC (>= 768px); điện thoại ẩn, dùng `footer`. */
+  sidebar?: ReactNode
   headerRight?: ReactNode
   /** Thanh tab dưới đáy dành cho điện thoại (< 768px). */
   footer?: ReactNode
@@ -26,7 +26,7 @@ export function MobileLayout({
   documentTitle,
   rootPath,
   tabs,
-  desktopNav,
+  sidebar,
   headerRight,
   footer,
 }: MobileLayoutProps) {
@@ -67,19 +67,20 @@ export function MobileLayout({
             </div>
           </div>
 
-          {desktopNav}
-
           <div style={{ flexShrink: 0 }}>{headerRight}</div>
         </div>
       </header>
 
-      <main className="qc-shell__main">
-        <ContentErrorBoundary>
-          <Suspense fallback={<LoadingState />}>
-            <Outlet />
-          </Suspense>
-        </ContentErrorBoundary>
-      </main>
+      <div className="qc-shell__body">
+        {sidebar && <aside className="qc-shell__sidebar">{sidebar}</aside>}
+        <main className="qc-shell__main">
+          <ContentErrorBoundary>
+            <Suspense fallback={<LoadingState />}>
+              <Outlet />
+            </Suspense>
+          </ContentErrorBoundary>
+        </main>
+      </div>
 
       {footer !== undefined ? (
         footer && <div className="qc-shell__footer">{footer}</div>

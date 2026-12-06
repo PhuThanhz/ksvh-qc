@@ -4,6 +4,7 @@ const STATIC_ASSETS = [
   '/favicon.svg',
   '/icon-192.png',
   '/icon-512.png',
+  '/apple-touch-icon.png',
 ]
 
 self.addEventListener('install', (event) => {
@@ -44,10 +45,12 @@ self.addEventListener('fetch', (event) => {
       fetch(event.request)
         .then((response) => {
           if (response.ok) {
-            const clone = response.clone()
+            // Mỗi lần ghi cache cần một bản sao riêng (body của Response chỉ đọc được một lần).
+            const forRequest = response.clone()
+            const forIndex = response.clone()
             caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, clone)
-              cache.put('/index.html', clone)
+              cache.put(event.request, forRequest)
+              cache.put('/index.html', forIndex)
             })
           }
           return response

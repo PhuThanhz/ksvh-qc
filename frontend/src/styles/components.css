@@ -174,3 +174,13 @@
   border-radius: 10px !important;
   padding-inline: 18px !important;
 }
+
+/* Thanh chọn trên /qc: đủ lớn cho ngón tay trên điện thoại / iPad (≥ 40px) */
+.qc-touch-seg .adm-segmented-item {
+  min-height: 40px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}

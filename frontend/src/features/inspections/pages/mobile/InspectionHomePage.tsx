@@ -190,6 +190,7 @@ export function InspectionHomePage() {
 
               <div className="qc-filter-bar">
                 <Segmented
+                  className="qc-touch-seg"
                   value={findingFilter}
                   onChange={(v) => setFindingFilter(v as 'urgent' | 'pending' | 'all')}
                   options={[

@@ -54,6 +54,7 @@ export function InspectionTaskList({ tasks, allInspections, loading, canPerform 
       <div className="qc-filter-bar">
         <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
           <Segmented
+            className="qc-touch-seg"
             value={scope}
             onChange={(v) => setScope(v as TaskScope)}
             options={[

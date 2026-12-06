@@ -1,15 +1,10 @@
-import {
-  PlusOutlined,
-  RightOutlined,
-  ThunderboltOutlined,
-} from '@ant-design/icons'
-import { Button } from 'antd-mobile'
+import { RightOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useMemo } from 'react'
 import { AckInspectionList } from './AckInspectionList'
 import { PendingReviewsCard } from './PendingReviewsCard'
 import { QcInspectionCard } from './QcInspectionCard'
+import { QcOverviewHero } from './QcOverviewHero'
 import { QcOverviewKpiGrid } from './QcOverviewKpiGrid'
 import { QcOverviewSidePanel } from './QcOverviewSidePanel'
 import type { QcTabKey } from '@/app/router/MobileShell'
@@ -51,7 +46,6 @@ export function QcOverviewTab({
   onOpenCreate,
   onOpenFindingAction,
 }: Props) {
-  const navigate = useNavigate()
   const cleanFullName = (fullName ?? 'Chuyên viên').replace(/\s*\([^)]*\)/g, '').trim()
 
   const kpis = useMemo(() => {
@@ -95,79 +89,17 @@ export function QcOverviewTab({
 
   const priorityInspections = tasks.length > 0 ? tasks.slice(0, 4) : allInspections.slice(0, 4)
   const firstTask = tasks[0]
-  const [greeting] = useState(() => {
-    const hour = new Date().getHours()
-    return hour < 12 ? 'Chào buổi sáng' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'
-  })
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="qc-hero">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 14 }}>
-          <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-              <span
-                style={{
-                  background: 'rgba(255, 255, 255, 0.18)',
-                  border: '1px solid rgba(255, 255, 255, 0.28)',
-                  padding: '2px 10px',
-                  borderRadius: 999,
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                }}
-              >
-                {roleTitle}
-              </span>
-              <span style={{ fontSize: 12.5, color: 'rgba(255, 255, 255, 0.8)' }}>
-                {dayjs().format('dddd, DD/MM/YYYY')}
-              </span>
-            </div>
-            <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.25 }}>
-              {greeting}, {cleanFullName}
-            </div>
-            <div style={{ fontSize: 13.5, color: 'rgba(255, 255, 255, 0.85)', marginTop: 4 }}>
-              Hiện có <b>{kpis.activeTotal}</b> phiếu cần kiểm tra · <b>{kpis.monthTotal}</b> lịch công tác tháng này ·{' '}
-              <b>{kpis.urgentCount}</b> mục vi phạm cần theo dõi.
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {firstTask && canPerform && (
-              <Button
-                color="primary"
-                size="middle"
-                style={{
-                  background: '#ffffff',
-                  color: '#0f172a',
-                  borderColor: '#ffffff',
-                  fontWeight: 700,
-                  borderRadius: 10,
-                }}
-                onClick={() => navigate(`/qc/execute/${firstTask.id}`)}
-              >
-                <ThunderboltOutlined style={{ marginRight: 5, color: '#0b4fd8' }} />
-                {firstTask.status === 'IN_PROGRESS' ? 'Chấm tiếp ngay' : 'Bắt đầu chấm ngay'}
-              </Button>
-            )}
-            {canCreateInspection && (
-              <Button
-                size="middle"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.14)',
-                  color: '#ffffff',
-                  border: '1px solid rgba(255, 255, 255, 0.45)',
-                  fontWeight: 600,
-                  borderRadius: 10,
-                }}
-                onClick={onOpenCreate}
-              >
-                <PlusOutlined style={{ marginRight: 5 }} />
-                Tạo phiếu kiểm tra
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
+      <QcOverviewHero
+        fullName={cleanFullName}
+        roleTitle={roleTitle}
+        firstTask={firstTask}
+        canPerform={canPerform}
+        canCreateInspection={canCreateInspection}
+        onOpenCreate={onOpenCreate}
+      />
 
       <QcOverviewKpiGrid kpis={kpis} onSwitchTab={onSwitchTab} />
 
@@ -180,22 +112,7 @@ export function QcOverviewTab({
             <span className="qc-section-header__title">
               {tasks.length > 0 ? `Việc chấm ưu tiên (${tasks.length})` : 'Biên bản kiểm tra gần đây'}
             </span>
-            <div className="qc-section-header__line" />
-            <button
-              type="button"
-              onClick={() => onSwitchTab('tasks')}
-              style={{
-                border: 'none',
-                background: 'rgba(255,255,255,0.18)',
-                color: '#ffffff',
-                padding: '4px 10px',
-                borderRadius: 999,
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
+            <button type="button" className="qc-see-all" onClick={() => onSwitchTab('tasks')}>
               Tất cả ({allInspections.length}) <RightOutlined style={{ fontSize: 10 }} />
             </button>
           </div>

@@ -1,4 +1,11 @@
 # Chỉ dùng cho máy dev. KHÔNG dùng các giá trị này ở môi trường thật.
+spring:
+  flyway:
+    # Dữ liệu mẫu lớn dạng migration chỉ nạp ở máy dev; prod/staging chỉ dùng db/migration.
+    # Trước migration mẫu đầu tiên, DevSeedUsersFlywayCallback tạo tài khoản app.seed.users (DB mới).
+    locations: classpath:db/migration,classpath:db/dev-seed-migration
+    # Migration mẫu đã ngừng dùng (db/dev-seed-retired) vẫn có trong lịch sử DB dev cũ → bỏ qua, không báo lỗi.
+    ignore-migration-patterns: "*:future,*:missing"
 app:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}

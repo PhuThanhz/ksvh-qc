@@ -26,7 +26,6 @@ interface KpiItem {
   sub: string
   tab: QcTabKey
   icon: ReactNode
-  iconBg: string
   iconColor: string
 }
 
@@ -40,37 +39,33 @@ export function QcOverviewKpiGrid({ kpis, onSwitchTab }: Props) {
     {
       label: 'Phiếu cần chấm',
       value: kpis.activeTotal,
-      sub: `${kpis.inProgress} đang chấm · ${kpis.assigned} chờ check-in`,
+      sub: `${kpis.inProgress} đang chấm · ${kpis.assigned} chờ`,
       tab: 'tasks',
       icon: <CheckSquareOutlined />,
-      iconBg: '#eff6ff',
       iconColor: '#0b4fd8',
     },
     {
-      label: 'Tỷ lệ tuân thủ TB',
+      label: 'Tuân thủ',
       value: kpis.avgScore != null ? `${kpis.avgScore.toFixed(1)}%` : '—',
-      sub: `Trên ${kpis.scoredCount} biên bản đã chấm điểm`,
+      sub: `Trung bình ${kpis.scoredCount} biên bản`,
       tab: 'tasks',
       icon: <CheckCircleOutlined />,
-      iconBg: '#ecfdf5',
       iconColor: '#059669',
     },
     {
-      label: 'Lịch công tác tháng',
+      label: 'Lịch tháng này',
       value: kpis.monthTotal,
-      sub: `Đã hoàn tất ${kpis.doneMonth}/${kpis.monthTotal} lượt`,
+      sub: `Đã xong ${kpis.doneMonth}/${kpis.monthTotal} lượt`,
       tab: 'schedule',
       icon: <CalendarOutlined />,
-      iconBg: '#eef2ff',
       iconColor: '#4f46e5',
     },
     {
-      label: 'Vi phạm & Nghiệm thu',
+      label: 'Vi phạm',
       value: kpis.urgentCount,
-      sub: `${kpis.pendingVerify} chờ nghiệm thu · ${kpis.pendingReviewCount} thẩm định`,
+      sub: `${kpis.pendingVerify} chờ nghiệm thu`,
       tab: 'findings',
       icon: <AlertOutlined />,
-      iconBg: '#fef2f2',
       iconColor: '#dc2626',
     },
   ]
@@ -78,27 +73,14 @@ export function QcOverviewKpiGrid({ kpis, onSwitchTab }: Props) {
   return (
     <div className="qc-kpi-grid">
       {items.map((item) => (
-        <div key={item.label} className="qc-kpi-card" onClick={() => onSwitchTab(item.tab)}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 12.5, fontWeight: 600, color: '#475569' }}>{item.label}</span>
-            <span
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 8,
-                background: item.iconBg,
-                color: item.iconColor,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {item.icon}
-            </span>
-          </div>
-          <div style={{ fontSize: 25, fontWeight: 800, color: '#0f172a', marginTop: 4 }}>{item.value}</div>
-          <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 2 }}>{item.sub}</div>
-        </div>
+        <button key={item.label} type="button" className="qc-kpi-card" onClick={() => onSwitchTab(item.tab)}>
+          <span className="qc-kpi-card__label" style={{ color: item.iconColor }}>
+            {item.icon}
+            {item.label}
+          </span>
+          <span className="qc-kpi-card__value">{item.value}</span>
+          <span className="qc-kpi-card__sub">{item.sub}</span>
+        </button>
       ))}
     </div>
   )

@@ -1,11 +1,10 @@
 import {
   AlertOutlined,
   AppstoreOutlined,
-  BgColorsOutlined,
   CalendarOutlined,
   CheckSquareOutlined,
 } from '@ant-design/icons'
-import { ActionSheet, Badge, ConfigProvider as MobileConfig, TabBar, unstableSetRender } from 'antd-mobile'
+import { ActionSheet, ConfigProvider as MobileConfig, unstableSetRender } from 'antd-mobile'
 import mobileVi from 'antd-mobile/es/locales/vi-VN'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -13,12 +12,17 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { AppLogo } from '@/components/layout/AppLogo'
 import type { MenuEntry } from '@/components/layout/menu.types'
 import { MobileLayout } from '@/components/layout/MobileLayout'
+import { PwaPrompts } from '@/components/feedback/PwaPrompts'
+import { FloatingTabBar } from '@/components/layout/FloatingTabBar'
+import { SideNav } from '@/components/layout/SideNav'
 import { ROUTES } from '@/constants/routes'
 import { useLogout, useSession } from '@/features/auth'
 import { useFindings, useMyTasks } from '@/features/inspections/hooks/useInspectionData'
 import { NotificationBell } from '@/features/notifications'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
+import { usePwa } from '@/hooks/usePwa'
+import { requestInstall } from '@/lib/pwa/pwa'
 
 /** Bản vi-VN của antd-mobile dịch sai tên thứ ("Một, Hai…" thay cho Thứ 2, Thứ 3…) → ghi đè thành T2…CN. */
 const mobileLocale = {
@@ -60,6 +64,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
 
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
+  const { isStandalone } = usePwa()
   const [todayLabel] = useState(() => DATE_FMT.format(new Date()))
 
   const { data: myTasks } = useMyTasks()
@@ -108,42 +113,23 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
     { key: 'findings', label: 'Lỗi & Nghiệm thu', shortLabel: 'Vi phạm', icon: <AlertOutlined />, badge: urgentFindingCount },
   ]
 
-  const desktopNav = (
-    <nav className="qc-shell__desktop-nav" aria-label="Điều hướng KSVH">
-      {navItems.map((item) => {
-        const isActive = !isExecuteScreen && currentTab === item.key
-        return (
-          <button
-            key={item.key}
-            type="button"
-            className={isActive ? 'qc-shell__nav-btn qc-shell__nav-btn--active' : 'qc-shell__nav-btn'}
-            onClick={() => navigate(`/qc?tab=${item.key}`)}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-            {item.badge !== undefined && item.badge > 0 && (
-              <span className="qc-shell__nav-badge">{item.badge > 99 ? '99+' : item.badge}</span>
-            )}
-          </button>
-        )
-      })}
-    </nav>
+  // iPad/PC: sidebar trái; màn hình chấm điểm ẩn để có tối đa chỗ làm việc.
+  const sidebar = isExecuteScreen ? null : (
+    <SideNav
+      ariaLabel="Điều hướng KSVH"
+      items={navItems}
+      activeKey={currentTab}
+      onChange={(key) => navigate(`/qc?tab=${key}`)}
+    />
   )
 
   const mobileFooter = isExecuteScreen ? null : (
-    <TabBar activeKey={currentTab} onChange={(key) => navigate(`/qc?tab=${key}`)}>
-      {navItems.map((item) => (
-        <TabBar.Item
-          key={item.key}
-          icon={
-            <Badge content={item.badge && item.badge > 0 ? (item.badge > 99 ? '99+' : item.badge) : null}>
-              <span style={{ fontSize: 18 }}>{item.icon}</span>
-            </Badge>
-          }
-          title={item.shortLabel}
-        />
-      ))}
-    </TabBar>
+    <FloatingTabBar
+      ariaLabel="Điều hướng KSVH"
+      items={navItems.map((item) => ({ ...item, label: item.shortLabel }))}
+      activeKey={currentTab}
+      onChange={(key) => navigate(`/qc?tab=${key}`)}
+    />
   )
 
   return (
@@ -152,7 +138,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
         title={
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
             <AppLogo size={36} tile />
-            <div style={{ lineHeight: 1.15 }}>
+            <div className="qc-shell__brand-text" style={{ lineHeight: 1.15 }}>
               <div style={{ fontWeight: 700, fontSize: 15.5, letterSpacing: '0.06em', color: '#ffffff' }}>KSVH QC</div>
               <div
                 style={{
@@ -171,20 +157,12 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
         documentTitle="KSVH QC"
         rootPath={ROUTES.qc.root}
         tabs={tabs}
-        desktopNav={desktopNav}
+        sidebar={sidebar}
         footer={mobileFooter}
         headerRight={
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="qc-shell__date-chip">{todayLabel}</span>
-            <button
-              type="button"
-              className="qc-shell__icon-btn"
-              title="Đổi chủ đề / hình nền"
-              aria-label="Đổi chủ đề hình nền"
-              onClick={() => setThemeOpen(true)}
-            >
-              <BgColorsOutlined style={{ fontSize: 16 }} />
-            </button>
+            {/* Đổi chủ đề / hình nền nằm trong menu tài khoản (bấm vào tên) để thanh đầu gọn hơn. */}
             <NotificationBell />
             <div
               role="button"
@@ -200,35 +178,8 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
                 <div style={{ fontSize: 12.5, fontWeight: 600, color: '#ffffff' }}>{displayName}</div>
                 <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.74)' }}>{roleLabel}</div>
               </div>
-              <div
-                style={{
-                  position: 'relative',
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  background: 'rgba(255, 255, 255, 0.22)',
-                  border: '1px solid rgba(255, 255, 255, 0.4)',
-                  color: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: 13,
-                }}
-              >
+              <div className="qc-shell__avatar" aria-hidden>
                 {userInitial}
-                <span
-                  style={{
-                    position: 'absolute',
-                    right: -1,
-                    bottom: -1,
-                    width: 9,
-                    height: 9,
-                    borderRadius: '50%',
-                    background: '#10b981',
-                    border: '2px solid rgba(15, 23, 42, 0.85)',
-                  }}
-                />
               </div>
             </div>
 
@@ -244,6 +195,18 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
                     setThemeOpen(true)
                   },
                 },
+                ...(isStandalone
+                  ? []
+                  : [
+                      {
+                        text: 'Cài ứng dụng lên máy',
+                        key: 'install',
+                        onClick: () => {
+                          setUserMenuOpen(false)
+                          void requestInstall()
+                        },
+                      },
+                    ]),
                 { text: 'Đăng xuất', key: 'logout', danger: true, onClick: handleLogout },
               ]}
               onClose={() => setUserMenuOpen(false)}
@@ -252,6 +215,8 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
           </div>
         }
       />
+
+      <PwaPrompts />
 
       {themeOpen && (
         <Suspense fallback={null}>

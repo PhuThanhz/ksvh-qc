@@ -116,6 +116,8 @@ export function QcInspectionCard({ inspection: t, canPerform = true }: Props) {
                 fontWeight: 600,
                 padding: '2px 7px',
                 borderRadius: 6,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
                 color: DUE_TONE_STYLE[due.tone].color,
                 background: DUE_TONE_STYLE[due.tone].background,
               }}

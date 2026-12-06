@@ -5,6 +5,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from '@/app/App'
 import { setupSession } from '@/features/auth'
+import { initPwa } from '@/lib/pwa/pwa'
 import { createQueryClient } from '@/lib/query-client'
 import '@/styles/global.css'
 import '@/styles/theme-ambient.css'
@@ -16,12 +17,8 @@ dayjs.locale('vi')
 const queryClient = createQueryClient()
 setupSession(queryClient)
 
-// Chỉ đăng ký Service Worker ở môi trường production (tránh can thiệp dev/HMR)
-if (import.meta.env.PROD && 'serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
-  })
-}
+// PWA: bắt sự kiện cài app; Service Worker chỉ đăng ký ở bản build (tránh can thiệp dev/HMR).
+initPwa()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
