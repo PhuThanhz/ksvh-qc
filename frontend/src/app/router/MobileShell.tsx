@@ -5,7 +5,7 @@ import {
   CheckSquareOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { ActionSheet, ConfigProvider as MobileConfig, unstableSetRender } from 'antd-mobile'
+import { ConfigProvider as MobileConfig, unstableSetRender } from 'antd-mobile'
 import mobileVi from 'antd-mobile/es/locales/vi-VN'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -24,6 +24,7 @@ import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
 import { usePwa } from '@/hooks/usePwa'
 import { requestInstall } from '@/lib/pwa/pwa'
+import { QcAccountSheet } from './QcAccountSheet'
 
 /** Bản vi-VN của antd-mobile dịch sai tên thứ ("Một, Hai…" thay cho Thứ 2, Thứ 3…) → ghi đè thành T2…CN. */
 const mobileLocale = {
@@ -191,34 +192,22 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
               </div>
             </div>
 
-            <ActionSheet
-              visible={userMenuOpen}
-              actions={[
-                { text: `${displayName} · ${roleLabel}`, key: 'info', disabled: true },
-                {
-                  text: 'Đổi chủ đề / Hình nền',
-                  key: 'theme',
-                  onClick: () => {
-                    setUserMenuOpen(false)
-                    setThemeOpen(true)
-                  },
-                },
-                ...(isStandalone
-                  ? []
-                  : [
-                      {
-                        text: 'Cài ứng dụng lên máy',
-                        key: 'install',
-                        onClick: () => {
-                          setUserMenuOpen(false)
-                          void requestInstall()
-                        },
-                      },
-                    ]),
-                { text: 'Đăng xuất', key: 'logout', danger: true, onClick: handleLogout },
-              ]}
+            <QcAccountSheet
+              open={userMenuOpen}
               onClose={() => setUserMenuOpen(false)}
-              cancelText="Đóng"
+              displayName={displayName}
+              roleLabel={roleLabel}
+              initial={userInitial}
+              showInstall={!isStandalone}
+              onTheme={() => {
+                setUserMenuOpen(false)
+                setThemeOpen(true)
+              }}
+              onInstall={() => {
+                setUserMenuOpen(false)
+                void requestInstall()
+              }}
+              onLogout={handleLogout}
             />
           </div>
         }

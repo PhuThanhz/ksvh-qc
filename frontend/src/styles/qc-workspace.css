@@ -1287,3 +1287,139 @@
     padding: 0;
   }
 }
+
+/* ---------- Bảng tài khoản /qc (kiểu iOS) ---------- */
+.adm-popup-body.qc-account {
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  background: #f2f2f7;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+.qc-account__handle {
+  width: 38px;
+  height: 5px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: #d1d5db;
+}
+
+.qc-account__profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0 18px;
+}
+
+.qc-account__avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(160deg, #60a5fa 0%, #4f46e5 100%);
+  box-shadow: 0 8px 20px -8px rgba(79, 70, 229, 0.6);
+}
+
+.qc-account__name {
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+}
+
+.qc-account__role {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.qc-account__group {
+  background: #ffffff;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.qc-account__row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  font-size: 15.5px;
+  color: #0f172a;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qc-account__row {
+  position: relative;
+}
+
+/* Đường kẻ mảnh bắt đầu sau biểu tượng, như danh sách cài đặt iOS */
+.qc-account__row + .qc-account__row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 56px;
+  right: 0;
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.qc-account__row:active {
+  background: #f1f5f9;
+}
+
+.qc-account__row-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: #ffffff;
+}
+.qc-account__row-icon--purple { background: #8b5cf6; }
+.qc-account__row-icon--blue { background: #007aff; }
+
+.qc-account__row-label {
+  flex: 1;
+}
+
+.qc-account__row-chevron {
+  font-size: 12px;
+  color: #c4c4c7;
+}
+
+.qc-account__logout {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #ff3b30;
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qc-account__logout:active {
+  background: #fef2f2;
+}
