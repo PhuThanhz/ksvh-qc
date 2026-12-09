@@ -52,13 +52,6 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
 
         {children}
       </div>
-
-      {/* Footer */}
-      <div style={{ marginTop: 24, textAlign: 'center' }}>
-        <Typography.Text style={{ fontSize: 12, color: '#94a3b8' }}>
-          KSVH QC © 2026 · Hệ thống Kiểm soát Vận hành & Tiêu chuẩn Chất lượng
-        </Typography.Text>
-      </div>
     </div>
   )
 }

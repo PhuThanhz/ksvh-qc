@@ -41,7 +41,7 @@ class UserAccountService implements UserAccountApi {
         }
         return userRepository.findWithRolesByIdIn(distinct).stream()
                 .collect(Collectors.toUnmodifiableMap(User::getId,
-                        u -> new UserSummary(u.getId(), u.getUsername(), u.getFullName(), u.isActive(), u.roleCodes())));
+                        u -> new UserSummary(u.getId(), u.getUsername(), u.getFullName(), u.isActive(), u.roleCodes(), u.getEmail())));
     }
 
     @Override
@@ -50,7 +50,7 @@ class UserAccountService implements UserAccountApi {
             return java.util.List.of();
         }
         return userRepository.findActiveWithRoleIn(roleCodes).stream()
-                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getFullName(), u.isActive(), u.roleCodes()))
+                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getFullName(), u.isActive(), u.roleCodes(), u.getEmail()))
                 .toList();
     }
 
@@ -62,8 +62,37 @@ class UserAccountService implements UserAccountApi {
         }
     }
 
+    @Override
+    @Transactional
+    public void changeOwnPassword(Long userId, String newPasswordHash) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new vn.ksvh.qc.shared.error.NotFoundException("Không tìm thấy người dùng"));
+        user.setPasswordHash(newPasswordHash);
+        user.setUpdatedBy(userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean emailTaken(String email, Long exceptUserId) {
+        return userRepository.existsByEmailIgnoreCaseAndIdNot(email.trim(), exceptUserId);
+    }
+
+    @Override
+    @Transactional
+    public void changeOwnEmail(Long userId, String email) {
+        String normalized = email.trim().toLowerCase(java.util.Locale.ROOT);
+        if (userRepository.existsByEmailIgnoreCaseAndIdNot(normalized, userId)) {
+            throw new vn.ksvh.qc.shared.error.BusinessException(vn.ksvh.qc.shared.error.ErrorCode.USER_EMAIL_TAKEN,
+                    "Email '%s' đã được dùng cho tài khoản khác".formatted(normalized));
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new vn.ksvh.qc.shared.error.NotFoundException("Không tìm thấy người dùng"));
+        user.setEmail(normalized);
+        user.setUpdatedBy(userId);
+    }
+
     private static UserAccount toAccount(User u) {
-        return new UserAccount(u.getId(), u.getUsername(), u.getFullName(), u.getPasswordHash(), u.isActive(),
+        return new UserAccount(u.getId(), u.getUsername(), u.getFullName(), u.getEmail(), u.getPasswordHash(), u.isActive(),
                 u.roleCodes(), u.permissionCodes());
     }
 }

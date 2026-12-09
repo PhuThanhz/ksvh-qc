@@ -10,6 +10,7 @@ import { dashboardRoutes } from '@/features/dashboard'
 import { employeesAdminRoutes } from '@/features/employees'
 import { inspectionsAdminRoutes, inspectionsMobileRoutes } from '@/features/inspections'
 import { organizationsAdminRoutes } from '@/features/organizations'
+import { profileAdminRoutes, profileMobileRoutes } from '@/features/profile'
 import { reportsAdminRoutes } from '@/features/reports'
 import { permissionsAdminRoutes, rolesAdminRoutes } from '@/features/roles'
 import { usersAdminRoutes } from '@/features/users'
@@ -33,8 +34,10 @@ const adminRoutes = [
   ...usersAdminRoutes,
   ...employeesAdminRoutes,
   ...auditAdminRoutes,
+  // Không có trên menu: mở từ menu tài khoản
+  ...profileAdminRoutes,
 ]
-const qcRoutes = [...inspectionsMobileRoutes]
+const qcRoutes = [...inspectionsMobileRoutes, ...profileMobileRoutes]
 const adminMenu = buildMenu(adminRoutes)
 const qcTabs = buildMenu(qcRoutes)
 

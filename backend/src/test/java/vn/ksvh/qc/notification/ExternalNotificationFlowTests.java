@@ -1,5 +1,6 @@
 package vn.ksvh.qc.notification;
 
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -22,6 +23,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ExternalNotificationFlowTests extends ApiTestSupport {
 
     @Autowired
+    private EntityManager em;
+
+    @Autowired
     private NotificationService notificationService;
 
     @Autowired
@@ -36,19 +40,21 @@ class ExternalNotificationFlowTests extends ApiTestSupport {
     void testGetAndUpdateNotificationPreferences() throws Exception {
         long userId = insertUser("notif_pref_user", RoleCodes.KSVH_INSPECTOR);
 
-        // 1. Mặc định cả email và zalo đều bật
+        // 1. Mặc định email và thông báo đẩy đều bật; không còn Zalo
         mvc.perform(get("/api/v1/notifications/preferences").with(as(userId, NO_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.emailEnabled").value(true))
-                .andExpect(jsonPath("$.zaloEnabled").value(true));
+                .andExpect(jsonPath("$.pushEnabled").value(true))
+                .andExpect(jsonPath("$.pushAvailable").value(true))
+                .andExpect(jsonPath("$.pushDevices").value(0))
+                .andExpect(jsonPath("$.zaloEnabled").doesNotExist());
 
-        // 2. Cập nhật tắt Zalo, đặt email tuỳ chọn
+        // 2. Tắt thông báo đẩy, đặt email tuỳ chọn
         String reqBody = """
                 {
                     "emailEnabled": true,
-                    "zaloEnabled": false,
-                    "customEmail": "inspector_lead@company.vn",
-                    "customPhone": "0912345678"
+                    "pushEnabled": false,
+                    "customEmail": "inspector_lead@company.vn"
                 }
                 """;
 
@@ -58,15 +64,42 @@ class ExternalNotificationFlowTests extends ApiTestSupport {
                         .with(as(userId, NO_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.emailEnabled").value(true))
-                .andExpect(jsonPath("$.zaloEnabled").value(false))
+                .andExpect(jsonPath("$.pushEnabled").value(false))
                 .andExpect(jsonPath("$.customEmail").value("inspector_lead@company.vn"))
-                .andExpect(jsonPath("$.customPhone").value("0912345678"))
                 .andExpect(jsonPath("$.resolvedEmail").value("inspector_lead@company.vn"));
+    }
+
+    /** Thứ tự email: tự nhập → email tài khoản → email nhân viên → tên đăng nhập nếu là email; không bịa @ksvh.vn. */
+    @Test
+    void resolvedEmailFollowsPriorityAndNeverInventsAddress() throws Exception {
+        long userId = insertUser("notif_email_user", RoleCodes.KSVH_INSPECTOR);
+        resolvedEmail(userId, null);
+
+        jdbc.update("""
+                INSERT INTO employees (employee_code, full_name, email, user_id, active, created_at, updated_at)
+                VALUES (?, 'NV Thử', 'nhanvien@company.vn', ?, true, now(), now())
+                """, "NV_" + suffix, userId);
+        resolvedEmail(userId, "nhanvien@company.vn");
+
+        jdbc.update("UPDATE users SET email = 'taikhoan@company.vn' WHERE id = ?", userId);
+        em.clear(); // bỏ entity User đã cache trong giao dịch test
+        resolvedEmail(userId, "taikhoan@company.vn");
+    }
+
+    private void resolvedEmail(long userId, String expected) throws Exception {
+        var result = mvc.perform(get("/api/v1/notifications/preferences").with(as(userId, NO_PERMS)))
+                .andExpect(status().isOk());
+        if (expected == null) {
+            result.andExpect(jsonPath("$.resolvedEmail").doesNotExist());
+        } else {
+            result.andExpect(jsonPath("$.resolvedEmail").value(expected));
+        }
     }
 
     @Test
     void testDispatchCreatedWhenNotificationCreated() {
         long userId = insertUser("dispatch_user", RoleCodes.STORE_MANAGER);
+        jdbc.update("UPDATE users SET email = 'dispatch_user@company.vn' WHERE id = ?", userId);
 
         // Tạo thông báo
         var n = notificationService.create(
@@ -105,6 +138,7 @@ class ExternalNotificationFlowTests extends ApiTestSupport {
         long[] ids = new long[2];
         tx.executeWithoutResult(status -> {
             long uid = insertUser("commit_notif_user_" + System.currentTimeMillis(), RoleCodes.STORE_MANAGER);
+            jdbc.update("UPDATE users SET email = 'commit_user@company.vn' WHERE id = ?", uid);
             var n = notificationService.create(
                     uid,
                     NotificationType.FINDING_M4_ALERT,

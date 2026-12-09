@@ -198,6 +198,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updatePhone"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -339,6 +355,41 @@ export interface paths {
         /** Đánh dấu tất cả thông báo của tôi là đã đọc */
         post: operations["markAllAsRead"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/push/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi thông báo thử tới các thiết bị của tôi */
+        post: operations["test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/push/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đăng ký thiết bị hiện tại nhận thông báo đẩy */
+        post: operations["subscribe"];
+        /** Huỷ nhận thông báo đẩy trên thiết bị hiện tại */
+        delete: operations["unsubscribe"];
         options?: never;
         head?: never;
         patch?: never;
@@ -856,6 +907,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sessions/revoke-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeOthers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetPassword_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -898,6 +981,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/email/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmEmailChange"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1352,6 +1499,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/push/public-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khoá công khai VAPID để trình duyệt đăng ký nhận thông báo đẩy */
+        get: operations["publicKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inspections/{id}": {
         parameters: {
             query?: never;
@@ -1704,6 +1868,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me": {
         parameters: {
             query?: never;
@@ -1788,6 +1968,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/risk-levels/versions/{effectiveFrom}": {
         parameters: {
             query?: never;
@@ -1836,12 +2032,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         UserUpdateRequest: {
             fullName: string;
+            /** Format: email */
+            email?: string;
             roles: string[];
             active?: boolean;
         };
@@ -1850,6 +2064,7 @@ export interface components {
             id: number;
             username: string;
             fullName: string;
+            email: string;
             active: boolean;
             roles: string[];
             /** Format: date-time */
@@ -1982,20 +2197,20 @@ export interface components {
         };
         NotificationPreferenceRequest: {
             emailEnabled: boolean;
-            zaloEnabled: boolean;
+            pushEnabled: boolean;
             /** Format: email */
             customEmail: string;
-            customPhone: string;
         };
         NotificationPreferenceResponse: {
             /** Format: int64 */
             userId: number;
             emailEnabled: boolean;
-            zaloEnabled: boolean;
+            pushEnabled: boolean;
             customEmail: string;
-            customPhone: string;
             resolvedEmail: string;
-            resolvedPhone: string;
+            pushAvailable: boolean;
+            /** Format: int32 */
+            pushDevices: number;
         };
         TemplateRequest: {
             code: string;
@@ -2219,9 +2434,32 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        PhoneUpdateRequest: {
+            phone: string | null;
+        };
+        EmployeeInfo: {
+            employeeCode: string;
+            fullName: string;
+            jobTitle: string | null;
+            orgUnitName: string | null;
+            phone: string | null;
+            email: string | null;
+        };
+        ProfileResponse: {
+            /** Format: int64 */
+            userId: number;
+            username: string;
+            fullName: string;
+            email: string | null;
+            resetEmail: string | null;
+            roles: string[];
+            employee: components["schemas"]["EmployeeInfo"];
+        };
         UserCreateRequest: {
             username: string;
             fullName: string;
+            /** Format: email */
+            email?: string;
             password: string;
             roles: string[];
             active?: boolean;
@@ -2259,6 +2497,20 @@ export interface components {
             read: boolean;
             /** Format: date-time */
             createdAt: string;
+        };
+        PushTestResponse: {
+            /** Format: int32 */
+            sent: number;
+            /** Format: int32 */
+            devices: number;
+        };
+        Keys: {
+            p256dh: string;
+            auth: string;
+        };
+        PushSubscriptionRequest: {
+            endpoint: string;
+            keys: components["schemas"]["Keys"];
         };
         PresignUploadRequest: {
             contentType: string;
@@ -2637,6 +2889,15 @@ export interface components {
             createdAt: string;
             createdByName: string | null;
         };
+        RevokeSessionsResponse: {
+            /** Format: int32 */
+            revoked: number;
+        };
+        ResetPasswordRequest: {
+            username: string;
+            code: string;
+            newPassword: string;
+        };
         /** @enum {string} */
         Permission: "user:read" | "user:manage" | "role:manage" | "system:config" | "system:log:read" | "employee:read" | "employee:manage" | "organization:read" | "organization:manage" | "criteria:read" | "criteria:manage" | "plan:read" | "plan:create" | "plan:approve" | "inspection:read:own" | "inspection:read:all" | "inspection:perform" | "inspection:cancel" | "finding:respond" | "finding:review-appeal" | "finding:conclude-appeal" | "finding:remediate" | "finding:verify" | "report:read" | "report:export" | "media:upload";
         SessionResponse: {
@@ -2656,6 +2917,34 @@ export interface components {
         LoginRequest: {
             username: string;
             password: string;
+        };
+        ForgotPasswordRequest: {
+            username: string;
+        };
+        ForgotPasswordResponse: {
+            /** Format: int32 */
+            resendAfterSeconds: number;
+            /** Format: int32 */
+            codeTtlMinutes: number;
+        };
+        ChangePasswordRequest: {
+            currentPassword: string;
+            newPassword: string;
+        };
+        EmailChangeRequest: {
+            /** Format: email */
+            newEmail: string;
+            currentPassword: string;
+        };
+        EmailChangeResponse: {
+            email: string;
+            /** Format: int32 */
+            resendAfterSeconds: number;
+            /** Format: int32 */
+            codeTtlMinutes: number;
+        };
+        EmailChangeConfirmRequest: {
+            code: string;
         };
         PageResponseUserResponse: {
             items: components["schemas"]["UserResponse"][];
@@ -3047,6 +3336,10 @@ export interface components {
             /** Format: int64 */
             unreadCount: number;
         };
+        PushConfigResponse: {
+            enabled: boolean;
+            publicKey: string;
+        };
         PageResponseInspectionResponse: {
             items: components["schemas"]["InspectionResponse"][];
             /** Format: int32 */
@@ -3253,6 +3546,16 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        SessionInfo: {
+            id: string;
+            userAgent: string | null;
+            ipAddress: string | null;
+            /** Format: date-time */
+            signedInAt: string;
+            /** Format: date-time */
+            lastActiveAt: string;
+            current: boolean;
+        };
         AuditLogResponse: {
             /** Format: int64 */
             id: number;
@@ -3303,6 +3606,9 @@ export interface components {
             sorted: boolean;
             unsorted: boolean;
         };
+        PushUnsubscribeRequest: {
+            endpoint: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3340,11 +3646,17 @@ export type CriterionGroupResponse = components['schemas']['CriterionGroupRespon
 export type CriterionRequest = components['schemas']['CriterionRequest'];
 export type CompanyRequest = components['schemas']['CompanyRequest'];
 export type CompanyResponse = components['schemas']['CompanyResponse'];
+export type PhoneUpdateRequest = components['schemas']['PhoneUpdateRequest'];
+export type EmployeeInfo = components['schemas']['EmployeeInfo'];
+export type ProfileResponse = components['schemas']['ProfileResponse'];
 export type UserCreateRequest = components['schemas']['UserCreateRequest'];
 export type PasswordResetRequest = components['schemas']['PasswordResetRequest'];
 export type ImportResult = components['schemas']['ImportResult'];
 export type ImportRowError = components['schemas']['ImportRowError'];
 export type NotificationResponse = components['schemas']['NotificationResponse'];
+export type PushTestResponse = components['schemas']['PushTestResponse'];
+export type Keys = components['schemas']['Keys'];
+export type PushSubscriptionRequest = components['schemas']['PushSubscriptionRequest'];
 export type PresignUploadRequest = components['schemas']['PresignUploadRequest'];
 export type PresignUploadResponse = components['schemas']['PresignUploadResponse'];
 export type InspectionCreateRequest = components['schemas']['InspectionCreateRequest'];
@@ -3375,10 +3687,18 @@ export type BatchRemediationPlanRequest = components['schemas']['BatchRemediatio
 export type BatchFindingConfirmRequest = components['schemas']['BatchFindingConfirmRequest'];
 export type EscalationRuleRequest = components['schemas']['EscalationRuleRequest'];
 export type EscalationRuleResponse = components['schemas']['EscalationRuleResponse'];
+export type RevokeSessionsResponse = components['schemas']['RevokeSessionsResponse'];
+export type ResetPasswordRequest = components['schemas']['ResetPasswordRequest'];
 export type Permission = components['schemas']['Permission'];
 export type SessionResponse = components['schemas']['SessionResponse'];
 export type SessionUser = components['schemas']['SessionUser'];
 export type LoginRequest = components['schemas']['LoginRequest'];
+export type ForgotPasswordRequest = components['schemas']['ForgotPasswordRequest'];
+export type ForgotPasswordResponse = components['schemas']['ForgotPasswordResponse'];
+export type ChangePasswordRequest = components['schemas']['ChangePasswordRequest'];
+export type EmailChangeRequest = components['schemas']['EmailChangeRequest'];
+export type EmailChangeResponse = components['schemas']['EmailChangeResponse'];
+export type EmailChangeConfirmRequest = components['schemas']['EmailChangeConfirmRequest'];
 export type PageResponseUserResponse = components['schemas']['PageResponseUserResponse'];
 export type RiskPreviewResponse = components['schemas']['RiskPreviewResponse'];
 export type EscalatedCriterionSummary = components['schemas']['EscalatedCriterionSummary'];
@@ -3410,6 +3730,7 @@ export type PageResponseOrgUnitResponse = components['schemas']['PageResponseOrg
 export type Pageable = components['schemas']['Pageable'];
 export type PageResponseNotificationResponse = components['schemas']['PageResponseNotificationResponse'];
 export type UnreadCountResponse = components['schemas']['UnreadCountResponse'];
+export type PushConfigResponse = components['schemas']['PushConfigResponse'];
 export type PageResponseInspectionResponse = components['schemas']['PageResponseInspectionResponse'];
 export type SurpriseInspectionSuggestion = components['schemas']['SurpriseInspectionSuggestion'];
 export type PageResponseTemplateResponse = components['schemas']['PageResponseTemplateResponse'];
@@ -3424,10 +3745,12 @@ export type CandidateFindingResponse = components['schemas']['CandidateFindingRe
 export type PageResponseEmployeeResponse = components['schemas']['PageResponseEmployeeResponse'];
 export type PageResponseCriterionResponse = components['schemas']['PageResponseCriterionResponse'];
 export type PageResponseCompanyResponse = components['schemas']['PageResponseCompanyResponse'];
+export type SessionInfo = components['schemas']['SessionInfo'];
 export type AuditLogResponse = components['schemas']['AuditLogResponse'];
 export type PageAuditLogResponse = components['schemas']['PageAuditLogResponse'];
 export type PageableObject = components['schemas']['PageableObject'];
 export type SortObject = components['schemas']['SortObject'];
+export type PushUnsubscribeRequest = components['schemas']['PushUnsubscribeRequest'];
 export type $defs = Record<string, never>;
 export interface operations {
     get: {
@@ -4156,6 +4479,30 @@ export interface operations {
             };
         };
     };
+    updatePhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfileResponse"];
+                };
+            };
+        };
+    };
     search: {
         parameters: {
             query?: {
@@ -4450,6 +4797,70 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PushTestResponse"];
+                };
+            };
+        };
+    };
+    subscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unsubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushUnsubscribeRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -5499,6 +5910,48 @@ export interface operations {
             };
         };
     };
+    revokeOthers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevokeSessionsResponse"];
+                };
+            };
+        };
+    };
+    resetPassword_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -5557,6 +6010,102 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SessionResponse"];
+                };
+            };
+        };
+    };
+    forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForgotPasswordResponse"];
+                };
+            };
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionResponse"];
+                };
+            };
+        };
+    };
+    requestEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailChangeResponse"];
+                };
+            };
+        };
+    };
+    confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfileResponse"];
                 };
             };
         };
@@ -6140,6 +6689,26 @@ export interface operations {
             };
         };
     };
+    publicKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PushConfigResponse"];
+                };
+            };
+        };
+    };
     get_9: {
         parameters: {
             query?: never;
@@ -6613,6 +7182,26 @@ export interface operations {
             };
         };
     };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionInfo"][];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -6723,6 +7312,26 @@ export interface operations {
             };
         };
     };
+    profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfileResponse"];
+                };
+            };
+        };
+    };
     deleteRiskLevelVersion: {
         parameters: {
             query?: never;
@@ -6776,6 +7385,26 @@ export interface operations {
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

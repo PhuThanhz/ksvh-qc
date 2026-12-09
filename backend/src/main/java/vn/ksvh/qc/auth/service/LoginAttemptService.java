@@ -112,6 +112,12 @@ public class LoginAttemptService {
         attempts.remove(key);
     }
 
+    /** Gỡ khoá tạm của một tài khoản ở mọi IP (vd. sau khi tự đặt lại mật khẩu thành công). */
+    public void clearUser(String username) {
+        String prefix = buildKey(username, "x").replaceFirst("@x$", "@");
+        attempts.keySet().removeIf(k -> k.startsWith(prefix));
+    }
+
     /**
      * Dùng cho test hoặc reset chủ động.
      */

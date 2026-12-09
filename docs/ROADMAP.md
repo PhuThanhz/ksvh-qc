@@ -143,6 +143,7 @@ không lỗi · bộ tính rủi ro (RiskCalculator) · dashboard cơ bản · i
 - Test: integration test `AuditLogApiTests` và `ModularityTest` pass 100%. Toàn bộ 97 test backend pass 100%, frontend lint/typecheck/build pass (tất cả các file source <= 250 dòng).
 
 ## Plan 8 – Kênh thông báo ngoài (email / Zalo) · Ưu tiên THẤP – ĐÃ HOÀN THÀNH (17/11/2026)
+> **Cập nhật 06/12/2026:** Zalo đã bị xoá (tốn phí), thay bằng Web Push miễn phí – xem Plan 11.
 - Database: Migration `V20261117_1800__notification_channels.sql` tạo 2 bảng:
   - `user_notification_preferences`: Cấu hình bật/tắt email/zalo và thông tin liên hệ tuỳ chọn theo từng người dùng.
   - `notification_dispatches`: Hàng đợi & nhật ký gửi thông báo (Outbox pattern) hỗ trợ lưu trạng thái `PENDING`, `SENT`, `FAILED`, số lần thử lại, nguyên nhân lỗi.
@@ -186,6 +187,16 @@ không lỗi · bộ tính rủi ro (RiskCalculator) · dashboard cơ bản · i
   - Danh mục 9 câu hỏi nghiệp vụ gửi Phòng KSVH xem tại [docs/QUESTIONS_FOR_KSVH.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/QUESTIONS_FOR_KSVH.md) (bao gồm Q2, Q3, Q5, Q6, Q7, Q9, Q10, Q11, Q12 cùng các giả định an toàn phần mềm đang áp dụng).
   - Kịch bản & checklist nghiệm thu UAT chi tiết theo từng vai trò đã soạn thảo tại [docs/UAT_CHECKLIST.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/UAT_CHECKLIST.md) (21 kịch bản kiểm thử cho 6 nhóm vai trò).
   - Bàn giao Báo cáo Nghiệm thu tổng thể [docs/ACCEPTANCE_REPORT.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/ACCEPTANCE_REPORT.md), Sổ tay Người dùng [docs/USER_MANUAL.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/USER_MANUAL.md), Hướng dẫn Triển khai [docs/DEPLOYMENT_GUIDE.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/DEPLOYMENT_GUIDE.md).
+
+## Plan 11 – Tài khoản tự phục vụ & Thông báo đẩy · ĐÃ HOÀN THÀNH (06/12/2026)
+- **Đổi mật khẩu** (`POST /auth/change-password`): kiểm mật khẩu cũ, thu hồi mọi phiên cũ, cấp phiên mới; có ở menu tài khoản /admin và /qc.
+- **Quên mật khẩu bằng mã email** (`/auth/forgot-password`, `/auth/reset-password`): mã 6 số, hạn 10 phút, chờ 60 giây giữa hai lần gửi, tối đa 5 mã/giờ và 5 lần nhập sai, phản hồi giống nhau cho mọi tài khoản (không dò được tài khoản). Email nhận mã: `users.email` → email nhân viên → tên đăng nhập nếu là email.
+- Thêm cột `users.email` (Quản trị nhập trong *Tài khoản người dùng*, có trong file Excel).
+- **Bỏ mật khẩu chung (cửa sau)** trong đăng nhập.
+- **Web Push (VAPID, tự viết bằng JDK)**: hiện thông báo cả khi đóng app; bật/tắt theo từng thiết bị, nút "Gửi thử", lời mời bật ở /qc, gỡ thiết bị khi đăng xuất, chặn SSRF bằng danh sách host dịch vụ push. Xoá kênh Zalo. Email thông báo không còn gửi tới địa chỉ bịa `@ksvh.vn`.
+- **Hồ sơ cá nhân** (`/admin/profile`, `/qc/profile`, mở từ menu tài khoản): xem tài khoản & hồ sơ nhân viên; tự đổi email (mật khẩu + mã 6 số gửi tới email mới, báo cho email cũ; bảng `email_change_codes`); tự sửa số điện thoại (ghi nhật ký); danh sách thiết bị đang đăng nhập, đăng xuất từng máy hoặc mọi máy khác (`/api/v1/auth/sessions`).
+- Sửa `docker-compose.yml`: tên biến email đúng chuẩn Spring (trước đây email không gửi được khi chạy Docker), thêm biến khoá push.
+- Test: 162/162 backend (gồm bộ dữ liệu mẫu RFC 8291), frontend typecheck/lint/build pass.
 
 ---
 

@@ -18,6 +18,12 @@ app:
     public-endpoint: ${S3_PUBLIC_ENDPOINT:https://localhost:5273}
     access-key: ${S3_ACCESS_KEY:minioadmin}
     secret-key: ${S3_SECRET_KEY:minioadmin}
+  push:
+    vapid:
+      # Khoá CHỈ DÙNG CHO DEV (sinh bằng scripts/generate-vapid-keys.jsh). Môi trường thật đặt biến môi trường riêng.
+      public-key: ${APP_PUSH_VAPID_PUBLIC_KEY:BNnk1Res4Y7wUG6dbTYnT-zYNxQnC4hwEZLERbSnuhCXGNxbc_hGYyQgS5bZbmAEB6SOFkIi3rl48JfkAK8lmmM}
+      private-key: ${APP_PUSH_VAPID_PRIVATE_KEY:AQyee1C2gHniQToO_sBn35FJQz58ZKvfPXSaJLD4-Xk}
+      subject: ${APP_PUSH_VAPID_SUBJECT:mailto:dev@ksvh.local}
   web:
     cors:
       allowed-origins:

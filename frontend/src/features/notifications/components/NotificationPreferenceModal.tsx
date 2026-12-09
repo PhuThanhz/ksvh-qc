@@ -1,13 +1,18 @@
-import { MailOutlined, MessageOutlined } from '@ant-design/icons'
+import { MailOutlined } from '@ant-design/icons'
 import { App, Card, Form, Input, Modal, Switch, Typography } from 'antd'
 import { useEffect } from 'react'
+import { PushDeviceCard } from '@/features/notifications/components/PushDeviceCard'
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
 } from '@/features/notifications/hooks/useNotifications'
-import type { NotificationPreferenceRequest } from '@/features/notifications/notification.types'
 
 const { Text } = Typography
+
+interface EmailFormValues {
+  emailEnabled: boolean
+  customEmail: string
+}
 
 export interface NotificationPreferenceModalProps {
   open: boolean
@@ -18,26 +23,21 @@ export function NotificationPreferenceModal({ open, onClose }: NotificationPrefe
   const { message } = App.useApp()
   const { data: pref, isLoading } = useNotificationPreferences()
   const updateMutation = useUpdateNotificationPreferences()
-  const [form] = Form.useForm<NotificationPreferenceRequest>()
+  const [form] = Form.useForm<EmailFormValues>()
 
   useEffect(() => {
     if (open && pref) {
-      form.setFieldsValue({
-        emailEnabled: pref.emailEnabled,
-        zaloEnabled: pref.zaloEnabled,
-        customEmail: pref.customEmail ?? '',
-        customPhone: pref.customPhone ?? '',
-      })
+      form.setFieldsValue({ emailEnabled: pref.emailEnabled, customEmail: pref.customEmail ?? '' })
     }
   }, [open, pref, form])
 
-  const handleFinish = async (values: NotificationPreferenceRequest) => {
+  const handleFinish = async (values: EmailFormValues) => {
     try {
       await updateMutation.mutateAsync({
         emailEnabled: values.emailEnabled,
-        zaloEnabled: values.zaloEnabled,
-        customEmail: values.customEmail?.trim() || null,
-        customPhone: values.customPhone?.trim() || null,
+        pushEnabled: pref?.pushEnabled ?? true,
+        // Backend nhận null = dùng email mặc định (kiểu sinh từ OpenAPI chưa ghi nullable).
+        customEmail: (values.customEmail?.trim() || null) as string,
       })
       message.success('Đã lưu cấu hình thông báo')
       onClose()
@@ -58,21 +58,19 @@ export function NotificationPreferenceModal({ open, onClose }: NotificationPrefe
       destroyOnHidden
       width={460}
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={isLoading}>
-        <Card size="small" style={{ marginBottom: 16, background: '#fafafa' }}>
-          <Form.Item
-            name="emailEnabled"
-            valuePropName="checked"
-            style={{ marginBottom: 8 }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>
-                <MailOutlined style={{ marginRight: 8, color: '#1677ff' }} />
-                <Text strong>Thông báo qua Email</Text>
-              </span>
-              <Switch checkedChildren="Bật" unCheckedChildren="Tắt" />
-            </div>
-          </Form.Item>
+      <PushDeviceCard />
+
+      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={isLoading} style={{ marginTop: 16 }}>
+        <Card size="small" style={{ background: '#fafafa' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <span>
+              <MailOutlined style={{ marginRight: 8, color: '#1677ff' }} />
+              <Text strong>Thông báo qua Email</Text>
+            </span>
+            <Form.Item name="emailEnabled" valuePropName="checked" noStyle>
+              <Switch checkedChildren="Bật" unCheckedChildren="Tắt" aria-label="Bật thông báo qua email" />
+            </Form.Item>
+          </div>
           <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 12 }}>
             Nhận thông báo sự cố M4, kế hoạch kiểm tra, kết quả thẩm định &amp; nghiệm thu.
           </Text>
@@ -82,33 +80,7 @@ export function NotificationPreferenceModal({ open, onClose }: NotificationPrefe
             rules={[{ type: 'email', message: 'Email không đúng định dạng' }]}
             style={{ marginBottom: 0 }}
           >
-            <Input placeholder={pref?.resolvedEmail ? `Mặc định: ${pref.resolvedEmail}` : 'Nhập địa chỉ email'} />
-          </Form.Item>
-        </Card>
-
-        <Card size="small" style={{ background: '#fafafa' }}>
-          <Form.Item
-            name="zaloEnabled"
-            valuePropName="checked"
-            style={{ marginBottom: 8 }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>
-                <MessageOutlined style={{ marginRight: 8, color: '#52c41a' }} />
-                <Text strong>Thông báo qua Zalo (ZNS)</Text>
-              </span>
-              <Switch checkedChildren="Bật" unCheckedChildren="Tắt" />
-            </div>
-          </Form.Item>
-          <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 12 }}>
-            Nhận tin nhắn Zalo thông báo nhắc việc và cảnh báo vi phạm.
-          </Text>
-          <Form.Item
-            name="customPhone"
-            label="Số điện thoại Zalo (để trống nếu dùng mặc định)"
-            style={{ marginBottom: 0 }}
-          >
-            <Input placeholder={pref?.resolvedPhone ? `Mặc định: ${pref.resolvedPhone}` : 'Nhập số điện thoại'} />
+            <Input placeholder={pref?.resolvedEmail ? `Mặc định: ${pref.resolvedEmail}` : 'Chưa có email – nhập địa chỉ'} />
           </Form.Item>
         </Card>
       </Form>

@@ -19,4 +19,13 @@ public interface UserAccountApi {
 
     /** Cập nhật thời điểm đăng nhập / hoạt động mới nhất của người dùng. */
     void recordLogin(Long userId, java.time.Instant loginAt);
+
+    /** Người dùng tự đổi mật khẩu (hash đã mã hoá). Module auth chịu trách nhiệm kiểm tra mật khẩu cũ và thu hồi phiên. */
+    void changeOwnPassword(Long userId, String newPasswordHash);
+
+    /** Email (không phân biệt hoa thường) đã thuộc tài khoản khác ngoài {@code exceptUserId} chưa. */
+    boolean emailTaken(String email, Long exceptUserId);
+
+    /** Người dùng tự đổi email sau khi module auth đã xác minh mã gửi tới email mới. Trùng tài khoản khác → USER_EMAIL_TAKEN. */
+    void changeOwnEmail(Long userId, String email);
 }

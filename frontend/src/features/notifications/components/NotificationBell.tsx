@@ -1,15 +1,19 @@
 import { BellOutlined } from '@ant-design/icons'
 import { Badge, Button, Drawer, Popover } from 'antd'
 import { useState } from 'react'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { useUnreadCount } from '@/features/notifications/hooks/useNotifications'
 import { NotificationList } from '@/features/notifications/components/NotificationList'
 
 export interface NotificationBellProps {
+  /** Kiểu nút chuông cho thanh đầu nền sáng (biểu tượng tối, không viền). */
   isMobile?: boolean
 }
 
 export function NotificationBell({ isMobile }: NotificationBellProps) {
   const [open, setOpen] = useState(false)
+  // Điện thoại: luôn mở dạng bảng trượt từ dưới lên (popover bị tràn khỏi màn hình hẹp).
+  const isPhone = useIsMobile()
   const { data } = useUnreadCount()
   const unreadCount = data?.unreadCount ?? 0
 
@@ -41,19 +45,21 @@ export function NotificationBell({ isMobile }: NotificationBellProps) {
     </Badge>
   )
 
-  if (isMobile) {
+  if (isPhone) {
     return (
       <>
         {bellButton}
         <Drawer
-          title="Thông báo"
           placement="bottom"
           open={open}
           onClose={() => setOpen(false)}
+          closable={false}
           destroyOnHidden
-          styles={{ wrapper: { height: 'calc(75vh / var(--app-zoom))' }, body: { padding: 0 } }}
+          rootClassName="notif-sheet"
+          styles={{ wrapper: { height: 'auto', maxHeight: 'calc(80vh / var(--app-zoom, 1))' }, body: { padding: 0 } }}
         >
-          {open ? <NotificationList onItemClick={() => setOpen(false)} /> : null}
+          <div className="notif-sheet__handle" aria-hidden />
+          {open ? <NotificationList fullWidth onItemClick={() => setOpen(false)} /> : null}
         </Drawer>
       </>
     )

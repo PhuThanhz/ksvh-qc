@@ -34,16 +34,21 @@ public class NotificationService {
         if (userId == null) {
             return null;
         }
+        // Gộp vào thông báo chưa đọc trong 1 giờ qua chỉ khi CÙNG loại và CÙNG tiêu đề (để chuông gọn),
+        // khác tiêu đề (vd "đạt chuẩn" rồi "ghi nhận 2 lỗi") thì tạo thông báo riêng để không che mất nội dung quan trọng.
         Instant oneHourAgo = Instant.now().minus(java.time.Duration.ofHours(1));
         var existing = repository.findFirstByUserIdAndTypeAndReadAtIsNullAndCreatedAtAfterOrderByCreatedAtDesc(
-                userId, type, oneHourAgo);
+                userId, type, oneHourAgo).filter(n -> java.util.Objects.equals(n.getTitle(), title));
         if (existing.isPresent()) {
             Notification n = existing.get();
             n.setBody(n.getBody() + "\n• " + body);
             if (link != null) {
                 n.setLink(link);
             }
-            return repository.save(n);
+            n = repository.save(n);
+            // Mỗi sự kiện mới vẫn gửi push/email riêng, kể cả khi trong app đã gộp.
+            dispatchAfterCommit(userId, n.getId(), title, body, link);
+            return n;
         }
         Notification n = new Notification(userId, type, title, body, link);
         n = repository.save(n);

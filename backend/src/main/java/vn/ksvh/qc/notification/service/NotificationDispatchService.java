@@ -16,7 +16,12 @@ import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.user.api.UserAccountApi;
 import vn.ksvh.qc.user.api.UserSummary;
 
+import tools.jackson.databind.json.JsonMapper;
+import vn.ksvh.qc.notification.push.WebPushService;
+
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +36,8 @@ public class NotificationDispatchService {
     private final EmailTemplateService emailTemplateService;
     private final UserAccountApi userAccountApi;
     private final EmployeeLookupApi employeeLookupApi;
+    private final WebPushService webPushService;
+    private final JsonMapper jsonMapper;
 
     @Async
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -43,14 +50,14 @@ public class NotificationDispatchService {
         if (userId == null) return;
 
         UserSummary user = userAccountApi.findSummaries(List.of(userId)).get(userId);
+        if (user == null || !user.active()) return;
         Optional<EmployeeContactInfo> empContact = employeeLookupApi.findContactByUserId(userId);
         UserNotificationPreference pref = preferenceRepository.findById(userId).orElse(null);
 
         boolean emailEnabled = pref == null || pref.isEmailEnabled();
-        boolean zaloEnabled = pref == null || pref.isZaloEnabled();
+        boolean pushEnabled = pref == null || pref.isPushEnabled();
 
         String resolvedEmail = resolveEmail(pref, empContact, user);
-        String resolvedPhone = resolvePhone(pref, empContact);
 
         if (emailEnabled && resolvedEmail != null && !resolvedEmail.isBlank()) {
             String recipientName = empContact.map(EmployeeContactInfo::fullName)
@@ -59,10 +66,27 @@ public class NotificationDispatchService {
             createAndSend(notificationId, userId, "EMAIL", resolvedEmail, title, htmlContent);
         }
 
-        if (zaloEnabled && resolvedPhone != null && !resolvedPhone.isBlank()) {
-            String zaloContent = title + "\n" + body + (link != null ? "\nChi tiết: " + link : "");
-            createAndSend(notificationId, userId, "ZALO", resolvedPhone, title, zaloContent);
+        if (pushEnabled) {
+            // Mỗi thiết bị một dòng: thử lại thiết bị lỗi không gửi trùng sang thiết bị đã nhận.
+            String payload = pushPayload(notificationId, title, body, link);
+            for (Long deviceId : webPushService.deviceIds(userId)) {
+                createAndSend(notificationId, userId, WebPushNotificationSender.CHANNEL,
+                        WebPushNotificationSender.recipientOf(deviceId), title, payload);
+            }
         }
+    }
+
+    /** Nội dung tin đẩy (JSON, được mã hoá trước khi gửi). Thân tin rút gọn cho vừa màn hình khoá. */
+    private String pushPayload(Long notificationId, String title, String body, String link) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("title", title);
+        data.put("body", body == null ? "" : body.length() > 300 ? body.substring(0, 297) + "…" : body);
+        data.put("link", link != null && link.startsWith("/") ? link : "/");
+        if (notificationId != null) {
+            data.put("notificationId", notificationId);
+            data.put("tag", "ksvh-" + notificationId);
+        }
+        return jsonMapper.writeValueAsString(data);
     }
 
     private void createAndSend(Long notifId, Long userId, String channel, String recipient, String title, String content) {
@@ -108,9 +132,8 @@ public class NotificationDispatchService {
         UserSummary user = userAccountApi.findSummaries(List.of(uid)).get(uid);
 
         String resolvedEmail = resolveEmail(pref, empContact, user);
-        String resolvedPhone = resolvePhone(pref, empContact);
 
-        return NotificationPreferenceResponse.of(pref, uid, resolvedEmail, resolvedPhone);
+        return NotificationPreferenceResponse.of(pref, uid, resolvedEmail, webPushService.enabled(), webPushService.deviceIds(uid).size());
     }
 
     @Transactional
@@ -120,38 +143,38 @@ public class NotificationDispatchService {
                 .orElseGet(() -> new UserNotificationPreference(uid));
 
         pref.setEmailEnabled(req.emailEnabled());
-        pref.setZaloEnabled(req.zaloEnabled());
+        pref.setPushEnabled(req.pushEnabled());
         pref.setCustomEmail(req.customEmail() != null && !req.customEmail().isBlank() ? req.customEmail().trim() : null);
-        pref.setCustomPhone(req.customPhone() != null && !req.customPhone().isBlank() ? req.customPhone().trim() : null);
         pref = preferenceRepository.save(pref);
 
         Optional<EmployeeContactInfo> empContact = employeeLookupApi.findContactByUserId(uid);
         UserSummary user = userAccountApi.findSummaries(List.of(uid)).get(uid);
         String resolvedEmail = resolveEmail(pref, empContact, user);
-        String resolvedPhone = resolvePhone(pref, empContact);
 
-        return NotificationPreferenceResponse.of(pref, uid, resolvedEmail, resolvedPhone);
+        return NotificationPreferenceResponse.of(pref, uid, resolvedEmail, webPushService.enabled(), webPushService.deviceIds(uid).size());
     }
 
+    /**
+     * Email nhận thông báo: email tự nhập trong tuỳ chọn → email tài khoản → email nhân viên → tên đăng nhập nếu là email.
+     * Không tự bịa địa chỉ (trước đây gửi tới &lt;username&gt;@ksvh.vn).
+     */
     private String resolveEmail(UserNotificationPreference pref, Optional<EmployeeContactInfo> empContact, UserSummary user) {
-        if (pref != null && pref.getCustomEmail() != null && !pref.getCustomEmail().isBlank()) {
+        if (pref != null && hasText(pref.getCustomEmail())) {
             return pref.getCustomEmail().trim();
         }
-        if (empContact.isPresent() && empContact.get().email() != null && !empContact.get().email().isBlank()) {
+        if (user != null && hasText(user.email())) {
+            return user.email().trim();
+        }
+        if (empContact.isPresent() && hasText(empContact.get().email())) {
             return empContact.get().email().trim();
         }
-        if (user != null && user.username() != null) {
-            String u = user.username().trim();
-            if (u.contains("@")) return u;
-            return u + "@ksvh.vn";
+        if (user != null && user.username() != null && user.username().contains("@")) {
+            return user.username().trim();
         }
         return null;
     }
 
-    private String resolvePhone(UserNotificationPreference pref, Optional<EmployeeContactInfo> empContact) {
-        if (pref != null && pref.getCustomPhone() != null && !pref.getCustomPhone().isBlank()) {
-            return pref.getCustomPhone().trim();
-        }
-        return empContact.map(EmployeeContactInfo::phone).orElse(null);
+    private static boolean hasText(String s) {
+        return s != null && !s.isBlank();
     }
 }

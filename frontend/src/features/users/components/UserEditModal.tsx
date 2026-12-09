@@ -24,14 +24,14 @@ export function UserEditModal({ user, onClose }: UserEditModalProps) {
   const update = useUpdateUser()
   const { control, handleSubmit, reset, setError } = useForm<UserUpdateValues>({
     resolver: zodResolver(userUpdateSchema),
-    defaultValues: { fullName: '', roles: [], active: true },
+    defaultValues: { fullName: '', email: '', roles: [], active: true },
   })
 
   const roles = useWatch({ control, name: 'roles' })
   const assignment = useUserRestaurantAssignment(user?.id, Boolean(user))
 
   useEffect(() => {
-    if (user) reset({ fullName: user.fullName, roles: user.roles, active: user.active })
+    if (user) reset({ fullName: user.fullName, email: user.email ?? '', roles: user.roles, active: user.active })
   }, [user, reset])
 
   const onSubmit = handleSubmit((values) => {
@@ -77,6 +77,16 @@ export function UserEditModal({ user, onClose }: UserEditModalProps) {
           title="Khoá tài khoản sẽ đăng xuất người đó; đổi vai trò có hiệu lực khi họ làm mới phiên (tối đa 30 phút)."
         />
         <FormInput control={control} name="fullName" label="Họ tên" required maxLength={150} />
+        <FormInput
+          control={control}
+          name="email"
+          label="Email"
+          type="email"
+          maxLength={254}
+          autoComplete="off"
+          placeholder="VD: nguyen.van.a@congty.vn"
+          extra="Không bắt buộc. Dùng để người dùng tự lấy lại mật khẩu khi quên; để trống sẽ xoá email."
+        />
         <FormField
           control={control}
           name="roles"

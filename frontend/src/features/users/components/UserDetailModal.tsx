@@ -25,6 +25,7 @@ export function UserDetailModal({ open, user, roleName, onClose, onEdit, onReset
   const fields: DetailField[] = [
     { label: 'Tên đăng nhập', value: user.username },
     { label: 'Họ và tên', value: user.fullName },
+    { label: 'Email', value: user.email || 'Chưa khai báo' },
     {
       label: 'Vai trò',
       span: 2,

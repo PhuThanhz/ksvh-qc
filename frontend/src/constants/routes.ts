@@ -23,9 +23,11 @@ export const ROUTES = {
     riskProfiles: '/admin/risk-profiles',
     reports: '/admin/reports',
     auditLogs: '/admin/audit-logs',
+    profile: '/admin/profile',
   },
   qc: {
     root: '/qc',
     execute: '/qc/execute/:id',
+    profile: '/qc/profile',
   },
 } as const

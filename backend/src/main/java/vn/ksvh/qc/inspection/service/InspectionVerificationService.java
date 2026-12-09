@@ -102,7 +102,7 @@ public class InspectionVerificationService {
 
         InspectionResponse res = queryService.toResponse(inspectionRepository.saveAndFlush(inspection));
         eventPublisher.publishEvent(new InspectionSubmittedEvent(
-                res.id(), res.code(), res.restaurantId(), res.restaurantName(), res.inspectorId(), failedCount
+                res.id(), res.code(), res.restaurantId(), res.restaurantName(), res.inspectorId(), failedCount, true
         ));
         return res;
     }

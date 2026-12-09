@@ -6,14 +6,11 @@ import {
   FileTextOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
-import { Flex, Typography } from 'antd'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type {
   NotificationResponse,
   NotificationType,
 } from '@/features/notifications/notification.types'
-
-const { Text } = Typography
 
 function formatRelativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
@@ -61,85 +58,51 @@ export interface NotificationItemProps {
   onClick: (n: NotificationResponse) => void
 }
 
+/** Thông báo gộp (cùng loại trong 1 giờ) nối bằng xuống dòng "• " → tách thành từng dòng. */
+function splitBody(body: string | null | undefined): string[] {
+  return (body ?? '')
+    .split('\n')
+    .map((line) => line.replace(/^•\s*/, '').trim())
+    .filter(Boolean)
+}
+
+const MAX_LINES = 3
+
 export function NotificationItem({ notification, onClick }: NotificationItemProps) {
   const { icon, color } = getIconAndColor(notification.type)
   const isUnread = !notification.read
-
-  const itemStyle: CSSProperties = {
-    padding: '10px 14px',
-    cursor: 'pointer',
-    borderRadius: 8,
-    transition: 'background 0.2s',
-    background: isUnread ? 'var(--app-hover-tint, rgba(22, 119, 255, 0.05))' : 'transparent',
-    borderBottom: '1px solid var(--app-border, rgba(0, 0, 0, 0.06))',
-  }
+  const lines = splitBody(notification.body)
+  const shown = lines.slice(0, MAX_LINES)
+  const hidden = lines.length - shown.length
 
   return (
     <div
       role="button"
       tabIndex={0}
-      style={itemStyle}
+      className={isUnread ? 'notif-item notif-item--unread' : 'notif-item'}
       onClick={() => onClick(notification)}
       onKeyDown={(e) => e.key === 'Enter' && onClick(notification)}
     >
-      <Flex gap={12} align="flex-start">
-        <div
-          style={{
-            color,
-            fontSize: 18,
-            marginTop: 2,
-            flexShrink: 0,
-          }}
-        >
-          {icon}
+      <span className="notif-item__icon" style={{ color, background: `color-mix(in srgb, ${color} 12%, transparent)` }}>
+        {icon}
+      </span>
+      <div className="notif-item__main">
+        <div className="notif-item__head">
+          <span className="notif-item__title">{notification.title}</span>
+          <span className="notif-item__time">{formatRelativeTime(notification.createdAt)}</span>
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Flex justify="space-between" align="baseline" gap={8}>
-            <Text
-              strong={isUnread}
-              ellipsis
-              style={{
-                fontSize: 13,
-                color: isUnread ? 'var(--app-text, #1f1f1f)' : 'var(--app-text-secondary, #666)',
-              }}
-            >
-              {notification.title}
-            </Text>
-            {isUnread && (
-              <span
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: '50%',
-                  background: '#1677ff',
-                  display: 'inline-block',
-                  flexShrink: 0,
-                }}
-              />
-            )}
-          </Flex>
-          <div
-            style={{
-              fontSize: 12,
-              color: 'var(--app-text-secondary, #666)',
-              marginTop: 2,
-              lineHeight: 1.4,
-              wordBreak: 'break-word',
-            }}
-          >
-            {notification.body}
-          </div>
-          <div
-            style={{
-              fontSize: 11,
-              color: 'var(--app-text-tertiary, #999)',
-              marginTop: 4,
-            }}
-          >
-            {formatRelativeTime(notification.createdAt)}
-          </div>
-        </div>
-      </Flex>
+        {shown.length === 1 ? (
+          <div className="notif-item__body">{shown[0]}</div>
+        ) : (
+          <ul className="notif-item__lines">
+            {shown.map((line, idx) => (
+              <li key={idx}>{line}</li>
+            ))}
+          </ul>
+        )}
+        {hidden > 0 && <div className="notif-item__more">+{hidden} thông báo khác</div>}
+      </div>
+      {isUnread && <span className="notif-item__dot" aria-label="Chưa đọc" />}
     </div>
   )
 }

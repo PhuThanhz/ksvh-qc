@@ -1,4 +1,4 @@
-import { BgColorsOutlined, DownloadOutlined, LogoutOutlined, RightOutlined } from '@ant-design/icons'
+import { BgColorsOutlined, DownloadOutlined, IdcardOutlined, KeyOutlined, LogoutOutlined, RightOutlined } from '@ant-design/icons'
 import { Popup } from 'antd-mobile'
 import type { ReactNode } from 'react'
 
@@ -10,7 +10,9 @@ interface Props {
   initial: string
   /** Ẩn mục cài app khi đã chạy ở chế độ app (standalone). */
   showInstall: boolean
+  onProfile: () => void
   onTheme: () => void
+  onChangePassword: () => void
   onInstall: () => void
   onLogout: () => void
 }
@@ -33,7 +35,9 @@ export function QcAccountSheet({
   roleLabel,
   initial,
   showInstall,
+  onProfile,
   onTheme,
+  onChangePassword,
   onInstall,
   onLogout,
 }: Props) {
@@ -48,16 +52,18 @@ export function QcAccountSheet({
     >
       <div className="qc-account__handle" aria-hidden />
 
-      <div className="qc-account__profile">
+      <button type="button" className="qc-account__profile" onClick={onProfile} aria-label="Xem hồ sơ cá nhân">
         <div className="qc-account__avatar" aria-hidden>
           {initial}
         </div>
         <div className="qc-account__name">{displayName}</div>
         <div className="qc-account__role">{roleLabel}</div>
-      </div>
+      </button>
 
       <div className="qc-account__group">
+        <Row icon={<IdcardOutlined />} tone="green" label="Hồ sơ cá nhân" onClick={onProfile} />
         <Row icon={<BgColorsOutlined />} tone="purple" label="Đổi chủ đề / Hình nền" onClick={onTheme} />
+        <Row icon={<KeyOutlined />} tone="gray" label="Đổi mật khẩu" onClick={onChangePassword} />
         {showInstall && <Row icon={<DownloadOutlined />} tone="blue" label="Cài ứng dụng lên máy" onClick={onInstall} />}
       </div>
 

@@ -1,10 +1,14 @@
-import { BgColorsOutlined, DownOutlined, LogoutOutlined } from '@ant-design/icons'
+import { BgColorsOutlined, DownOutlined, IdcardOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons'
 import { Avatar, Dropdown, Flex, Tooltip } from 'antd'
 import React, { lazy, Suspense, useState } from 'react'
+import { useNavigate } from 'react-router'
 import type { LayoutUser } from '@/components/layout/menu.types'
+import { SidebarProfileItem as FlyoutItem } from '@/components/layout/SidebarProfileItem'
+import { ROUTES } from '@/constants/routes'
 import { roleLabel } from '@/permissions'
 
 const ThemeModal = lazy(() => import('@/features/theme').then((m) => ({ default: m.ThemeModal })))
+const ChangePasswordModal = lazy(() => import('@/features/auth').then((m) => ({ default: m.ChangePasswordModal })))
 
 export interface SidebarProfileProps {
   user: LayoutUser | null
@@ -45,6 +49,13 @@ export const SidebarProfile = React.memo(function SidebarProfile({
 }: SidebarProfileProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
+  const [passwordOpen, setPasswordOpen] = useState(false)
+  const navigate = useNavigate()
+  /** Đóng menu rồi thực hiện hành động. */
+  const pick = (action: () => void) => {
+    setDropdownOpen(false)
+    action()
+  }
 
   const avatar = (
     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -110,42 +121,36 @@ export const SidebarProfile = React.memo(function SidebarProfile({
             </div>
 
             <div className="sidebar-profile-flyout__menu">
-              <button
-                type="button"
-                className="sidebar-profile-flyout__item"
-                onClick={() => {
-                  setDropdownOpen(false)
-                  setThemeOpen(true)
-                }}
-              >
-                <span className="sidebar-profile-flyout__icon sidebar-profile-flyout__icon--theme">
-                  <BgColorsOutlined />
-                </span>
-                <div className="sidebar-profile-flyout__text">
-                  <span className="sidebar-profile-flyout__title">Đổi chủ đề / Hình nền</span>
-                  <span className="sidebar-profile-flyout__desc">Tùy biến không gian làm việc</span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                className="sidebar-profile-flyout__item sidebar-profile-flyout__item--danger"
+              <FlyoutItem
+                tone="profile"
+                icon={<IdcardOutlined />}
+                title="Hồ sơ cá nhân"
+                desc="Email, số điện thoại, thiết bị đăng nhập"
+                onClick={() => pick(() => void navigate(ROUTES.admin.profile))}
+              />
+              <FlyoutItem
+                tone="theme"
+                icon={<BgColorsOutlined />}
+                title="Đổi chủ đề / Hình nền"
+                desc="Tùy biến không gian làm việc"
+                onClick={() => pick(() => setThemeOpen(true))}
+              />
+              <FlyoutItem
+                tone="password"
+                icon={<KeyOutlined />}
+                title="Đổi mật khẩu"
+                desc="Bảo vệ tài khoản của bạn"
+                onClick={() => pick(() => setPasswordOpen(true))}
+              />
+              <FlyoutItem
+                tone="logout"
+                danger
                 disabled={loggingOut}
-                onClick={() => {
-                  setDropdownOpen(false)
-                  onLogout()
-                }}
-              >
-                <span className="sidebar-profile-flyout__icon sidebar-profile-flyout__icon--logout">
-                  <LogoutOutlined />
-                </span>
-                <div className="sidebar-profile-flyout__text">
-                  <span className="sidebar-profile-flyout__title">
-                    {loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất tài khoản'}
-                  </span>
-                  <span className="sidebar-profile-flyout__desc">Kết thúc phiên làm việc</span>
-                </div>
-              </button>
+                icon={<LogoutOutlined />}
+                title={loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất tài khoản'}
+                desc="Kết thúc phiên làm việc"
+                onClick={() => pick(onLogout)}
+              />
             </div>
           </div>
         )}
@@ -230,6 +235,11 @@ export const SidebarProfile = React.memo(function SidebarProfile({
       {themeOpen && (
         <Suspense fallback={null}>
           <ThemeModal open={themeOpen} onClose={() => setThemeOpen(false)} />
+        </Suspense>
+      )}
+      {passwordOpen && (
+        <Suspense fallback={null}>
+          <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
         </Suspense>
       )}
     </div>

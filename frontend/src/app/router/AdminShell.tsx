@@ -4,6 +4,7 @@ import { prefetchRouteChunks } from '@/app/router/prefetch'
 import { AdminLayout } from '@/components/layout/AdminLayout'
 import type { MenuEntry } from '@/components/layout/menu.types'
 import { useLogout, useSession } from '@/features/auth'
+import { unregisterPushDevice, usePushSync } from '@/features/notifications'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
 
@@ -14,6 +15,7 @@ export function AdminShell({ menu, routes }: { menu: readonly MenuEntry[]; route
   const logout = useLogout()
   const confirm = useConfirm()
   const notify = useNotify()
+  usePushSync()
 
   const handleLogout = async () => {
     const ok = await confirm({
@@ -23,6 +25,7 @@ export function AdminShell({ menu, routes }: { menu: readonly MenuEntry[]; route
       danger: true,
     })
     if (!ok) return
+    await unregisterPushDevice()
     logout.mutate(undefined, {
       onSuccess: () => notify.info('Đã đăng xuất thành công'),
     })

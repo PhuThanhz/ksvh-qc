@@ -1308,7 +1308,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 100%;
   padding: 6px 0 18px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 .qc-account__avatar {
@@ -1392,6 +1398,8 @@
 }
 .qc-account__row-icon--purple { background: #8b5cf6; }
 .qc-account__row-icon--blue { background: #007aff; }
+.qc-account__row-icon--gray { background: #8e8e93; }
+.qc-account__row-icon--green { background: #34c759; }
 
 .qc-account__row-label {
   flex: 1;
@@ -1422,4 +1430,52 @@
 
 .qc-account__logout:active {
   background: #fef2f2;
+}
+
+/* ---------- Hồ sơ cá nhân (/qc/profile) ---------- */
+.qc-profile {
+  min-height: 100%;
+  padding-bottom: 96px;
+  background: var(--app-surface-sunken);
+}
+
+.qc-profile__nav {
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.qc-profile__nav .adm-nav-bar,
+.qc-profile__body {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.qc-profile__body {
+  padding: 4px 0 16px;
+}
+
+.qc-profile__body .adm-list-item-content-extra {
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qc-profile__value {
+  margin: 2px 0;
+  font-size: 15px;
+  color: var(--adm-color-text);
+  word-break: break-all;
+}
+
+.qc-profile__error {
+  margin: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff1f0;
+  color: #cf1322;
+}
+
+.qc-profile__sessions {
+  padding: 12px;
 }

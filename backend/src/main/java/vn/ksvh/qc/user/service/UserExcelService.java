@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class UserExcelService {
 
-    static final String USERNAME = "Tên đăng nhập", NAME = "Họ tên", ROLES = "Vai trò",
+    static final String USERNAME = "Tên đăng nhập", NAME = "Họ tên", EMAIL = "Email", ROLES = "Vai trò",
             PASSWORD = "Mật khẩu ban đầu", ACTIVE = "Hoạt động";
 
     private final UserRepository userRepository;
@@ -33,7 +33,7 @@ public class UserExcelService {
     private final UserService userService;
     private final ExcelImporter importer;
 
-    private record Row(String username, String name, String roles, String password, Boolean active) {}
+    private record Row(String username, String name, String email, String roles, String password, Boolean active) {}
 
     private ExcelSheet<Row> sheet(List<Row> rows) {
         String roleList = roleRepository.findAll(Sort.by("code")).stream()
@@ -45,12 +45,14 @@ public class UserExcelService {
                 .column(ROLES, 34, Row::roles).required().note("Mã vai trò, nhiều vai trò cách nhau dấu phẩy. Có: " + roleList)
                 .column(PASSWORD, 20, Row::password)
                 .note("Chỉ dùng khi TẠO MỚI: 8–128 ký tự, có cả chữ và số. Tài khoản đã có: để trống. Xoá file sau khi nhập xong.")
-                .column(ACTIVE, 12, Row::active).options("Có", "Không");
+                .column(ACTIVE, 12, Row::active).options("Có", "Không")
+                // Cột cuối để file mẫu cũ (chưa có Email) vẫn nhập được.
+                .column(EMAIL, 30, Row::email).note("Tuỳ chọn, dùng để tự lấy lại mật khẩu khi quên. Để trống khi sửa = giữ email cũ.");
     }
 
     public byte[] export() {
         List<User> users = userRepository.findAll(Sort.by("username"));
-        return ExcelWriter.export(List.of(sheet(users.stream().map(u -> new Row(u.getUsername(), u.getFullName(),
+        return ExcelWriter.export(List.of(sheet(users.stream().map(u -> new Row(u.getUsername(), u.getFullName(), u.getEmail(),
                 String.join(", ", u.roleCodes().stream().sorted().toList()), null, u.isActive())).toList())));
     }
 
@@ -76,14 +78,16 @@ public class UserExcelService {
                     throw new ExcelCellException(ROLES, "Không có vai trò: " + String.join(", ", unknown));
                 }
                 if (existing.isPresent()) {
-                    UserUpdateRequest req = session.validate(new UserUpdateRequest(row.text(NAME), roles, row.bool(ACTIVE, true)),
-                            row, Map.of("fullName", NAME, "roles", ROLES));
+                    // File cũ không có cột Email hoặc ô trống: giữ email hiện có, không xoá.
+                    String email = row.text(EMAIL) != null ? row.text(EMAIL) : existing.get().getEmail();
+                    UserUpdateRequest req = session.validate(new UserUpdateRequest(row.text(NAME), email, roles, row.bool(ACTIVE, true)),
+                            row, Map.of("fullName", NAME, "email", EMAIL, "roles", ROLES));
                     userService.update(existing.get().getId(), req, actorId);
                     return Outcome.UPDATED;
                 }
-                UserCreateRequest req = session.validate(new UserCreateRequest(username, row.text(NAME), row.text(PASSWORD),
-                        roles, row.bool(ACTIVE, true)), row, Map.of("username", USERNAME, "fullName", NAME,
-                        "password", PASSWORD, "roles", ROLES));
+                UserCreateRequest req = session.validate(new UserCreateRequest(username, row.text(NAME), row.text(EMAIL),
+                        row.text(PASSWORD), roles, row.bool(ACTIVE, true)), row, Map.of("username", USERNAME, "fullName", NAME,
+                        "email", EMAIL, "password", PASSWORD, "roles", ROLES));
                 userService.create(req, actorId);
                 return Outcome.CREATED;
             });

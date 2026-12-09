@@ -19,7 +19,7 @@ import { SideNav } from '@/components/layout/SideNav'
 import { ROUTES } from '@/constants/routes'
 import { useLogout, useSession } from '@/features/auth'
 import { useFindings, useMyTasks } from '@/features/inspections/hooks/useInspectionData'
-import { NotificationBell } from '@/features/notifications'
+import { NotificationBell, PushInvite, unregisterPushDevice, usePushSync } from '@/features/notifications'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
 import { usePwa } from '@/hooks/usePwa'
@@ -33,6 +33,7 @@ const mobileLocale = {
 }
 
 const ThemeModal = lazy(() => import('@/features/theme').then((m) => ({ default: m.ThemeModal })))
+const ChangePasswordModal = lazy(() => import('@/features/auth').then((m) => ({ default: m.ChangePasswordModal })))
 
 // antd-mobile dùng hàm render cũ cho Toast/Dialog; khai báo một lần khi nạp khu vực /qc với React 19.
 unstableSetRender((node, container) => {
@@ -60,12 +61,14 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const logout = useLogout()
   const confirm = useConfirm()
   const notify = useNotify()
+  usePushSync()
   const location = useLocation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
+  const [passwordOpen, setPasswordOpen] = useState(false)
   const { isStandalone } = usePwa()
   const [todayLabel] = useState(() => DATE_FMT.format(new Date()))
 
@@ -86,6 +89,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
       danger: true,
     })
     if (!ok) return
+    await unregisterPushDevice()
     logout.mutate(undefined, {
       onSuccess: () => notify.info('Đã đăng xuất thành công'),
     })
@@ -199,9 +203,17 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
               roleLabel={roleLabel}
               initial={userInitial}
               showInstall={!isStandalone}
+              onProfile={() => {
+                setUserMenuOpen(false)
+                void navigate(ROUTES.qc.profile)
+              }}
               onTheme={() => {
                 setUserMenuOpen(false)
                 setThemeOpen(true)
+              }}
+              onChangePassword={() => {
+                setUserMenuOpen(false)
+                setPasswordOpen(true)
               }}
               onInstall={() => {
                 setUserMenuOpen(false)
@@ -214,10 +226,16 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
       />
 
       <PwaPrompts />
+      <PushInvite />
 
       {themeOpen && (
         <Suspense fallback={null}>
           <ThemeModal open={themeOpen} onClose={() => setThemeOpen(false)} />
+        </Suspense>
+      )}
+      {passwordOpen && (
+        <Suspense fallback={null}>
+          <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
         </Suspense>
       )}
     </MobileConfig>

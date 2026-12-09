@@ -184,7 +184,7 @@ public class InspectionExecutionService {
 
         InspectionResponse res = queryService.toResponse(inspectionRepository.saveAndFlush(inspection));
         eventPublisher.publishEvent(new InspectionSubmittedEvent(
-                res.id(), res.code(), res.restaurantId(), res.restaurantName(), res.inspectorId(), failedSubs.size()
+                res.id(), res.code(), res.restaurantId(), res.restaurantName(), res.inspectorId(), failedSubs.size(), false
         ));
         for (Finding f : createdFindings) {
             if ("M4".equalsIgnoreCase(f.getRiskLevelCode())) {

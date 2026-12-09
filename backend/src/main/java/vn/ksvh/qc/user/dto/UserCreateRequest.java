@@ -1,5 +1,6 @@
 package vn.ksvh.qc.user.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
@@ -15,6 +16,10 @@ public record UserCreateRequest(
         @NotBlank(message = "Vui lòng nhập họ tên")
         @Size(max = 150, message = "Họ tên tối đa 150 ký tự")
         String fullName,
+
+        @Email(message = "Email không hợp lệ")
+        @Size(max = 254, message = "Email tối đa 254 ký tự")
+        String email,
 
         @NotBlank(message = "Vui lòng nhập mật khẩu")
         @Size(min = 8, max = 128, message = "Mật khẩu 8–128 ký tự")

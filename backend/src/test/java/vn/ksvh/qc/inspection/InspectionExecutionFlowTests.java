@@ -399,6 +399,50 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 .andExpect(status().isConflict());
     }
 
+    /**
+     * Chuyên viên nộp biên bản → CHT (và OBM) của đúng nhà hàng đó nhận thông báo, bấm vào mở được trên /qc,
+     * và mỗi lần nộp đều đẩy push/email riêng (kể cả 2 biên bản liên tiếp trong 1 giờ).
+     */
+    @Test
+    void storeManagerOfThatRestaurantIsNotifiedOnEverySubmission() throws Exception {
+        long qcUser = insertUser("qcn", RoleCodes.KSVH_INSPECTOR);
+        long chtUser = insertUser("chtn", RoleCodes.STORE_MANAGER);
+        long otherCht = insertUser("chtn2", RoleCodes.STORE_MANAGER);
+        long obmUser = insertUser("obmn", RoleCodes.OBM);
+        long store1 = createStore(createCompany("CN-" + suffix), "SN1-" + suffix, 10.762622, 106.660172, 150, chtUser);
+        long store2 = createStore(createCompany("CN2-" + suffix), "SN2-" + suffix, 10.762622, 106.660172, 150, chtUser);
+        createStore(createCompany("CN3-" + suffix), "SN3-" + suffix, 10.762622, 106.660172, 150, otherCht);
+        jdbc.update("UPDATE org_units SET obm_user_id = ? WHERE id IN (?, ?)", obmUser, store1, store2);
+        long crit = createCriterion(createCriterionGroup("GN-" + suffix), "CN1-" + suffix, 2);
+        long templateId = createTemplate("TPN-" + suffix, List.of(crit));
+
+        long ins1 = createApprovedPlanWithAssignment(store1, qcUser, templateId, TODAY);
+        long ins2 = createApprovedPlanWithAssignment(store2, qcUser, templateId, TODAY);
+        for (long id : List.of(ins1, ins2)) {
+            mvc.perform(withJson(post("/api/v1/inspections/" + id + "/checkin"), new InspectionCheckinRequest(10.762620, 106.660170))
+                    .with(as(qcUser, QC_PERMS))).andExpect(status().isOk());
+        }
+        // Biên bản 1: đạt; biên bản 2: 1 lỗi
+        mvc.perform(withJson(post("/api/v1/inspections/" + ins1 + "/submit"), new InspectionSubmitRequest(List.of(
+                new InspectionSubmitItemRequest(crit, ItemResult.PASS, null, null)), null)).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk());
+        mvc.perform(withJson(post("/api/v1/inspections/" + ins2 + "/submit"), new InspectionSubmitRequest(List.of(
+                new InspectionSubmitItemRequest(crit, ItemResult.FAIL, "Bẩn", evidenceKey(qcUser))), null)).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk());
+
+        var cht = jdbc.queryForList("SELECT title, link FROM notifications WHERE user_id = ? AND type = 'INSPECTION_SUBMITTED' ORDER BY id", chtUser);
+        var obm = jdbc.queryForList("SELECT title, link FROM notifications WHERE user_id = ? AND type = 'INSPECTION_SUBMITTED' ORDER BY id", obmUser);
+
+        // CHT nhà hàng khác không nhận gì
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ?", Integer.class, otherCht)).isZero();
+        // Mỗi biên bản một thông báo riêng, tiêu đề đúng kết quả; CHT/OBM không vào được /admin → link /qc
+        for (var list : List.of(cht, obm)) {
+            assertThat(list).extracting(n -> n.get("title").toString())
+                    .containsExactly("Phiếu kiểm tra đạt chuẩn (không có lỗi)", "Biên bản kiểm tra ghi nhận 1 lỗi vi phạm");
+            assertThat(list).extracting(n -> n.get("link").toString()).containsExactly("/qc", "/qc?tab=findings");
+        }
+    }
+
     @Test
     void overdueRemediationAddsOneOccurrencePerRoundAndOpensNewRound() throws Exception {
         long qcUser = insertUser("qco", RoleCodes.KSVH_INSPECTOR);

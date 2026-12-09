@@ -13,7 +13,7 @@ import { useUserRestaurantAssignment } from '@/features/users/hooks/useUserResta
 import { userCreateSchema, type UserCreateValues } from '@/features/users/schemas/user.schema'
 import { applyFieldErrors, getErrorMessage } from '@/lib/http'
 
-const EMPTY: UserCreateValues = { username: '', fullName: '', password: '', roles: [], active: true }
+const EMPTY: UserCreateValues = { username: '', fullName: '', email: '', password: '', roles: [], active: true }
 
 export function UserCreateModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const notify = useNotify()
@@ -64,6 +64,16 @@ export function UserCreateModal({ open, onClose }: { open: boolean; onClose: () 
         <button type="submit" hidden />
         <FormInput control={control} name="username" label="Tên đăng nhập" required autoComplete="off" maxLength={50} placeholder="VD: nguyen.van.a" />
         <FormInput control={control} name="fullName" label="Họ tên" required maxLength={150} placeholder="VD: Nguyễn Văn A" />
+        <FormInput
+          control={control}
+          name="email"
+          label="Email"
+          type="email"
+          maxLength={254}
+          autoComplete="off"
+          placeholder="VD: nguyen.van.a@congty.vn"
+          extra="Không bắt buộc. Dùng để người dùng tự lấy lại mật khẩu khi quên."
+        />
         <FormInput
           control={control}
           name="password"

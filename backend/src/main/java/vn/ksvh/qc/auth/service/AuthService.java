@@ -1,5 +1,6 @@
 package vn.ksvh.qc.auth.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -7,6 +8,7 @@ import vn.ksvh.qc.auth.dto.SessionResponse;
 import vn.ksvh.qc.auth.dto.SessionUser;
 import vn.ksvh.qc.security.jwt.AccessTokenSubject;
 import vn.ksvh.qc.security.jwt.JwtService;
+import vn.ksvh.qc.shared.audit.AuditLogEvent;
 import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.error.NotFoundException;
@@ -26,16 +28,19 @@ public class AuthService {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokens;
     private final LoginAttemptService loginAttempts;
+    private final ApplicationEventPublisher events;
     /** Hash thật của chuỗi ngẫu nhiên: so với nó khi user không tồn tại để thời gian phản hồi như nhau. */
     private final String dummyHash;
 
     public AuthService(UserAccountApi users, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       RefreshTokenService refreshTokens, LoginAttemptService loginAttempts) {
+                       RefreshTokenService refreshTokens, LoginAttemptService loginAttempts,
+                       ApplicationEventPublisher events) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.refreshTokens = refreshTokens;
         this.loginAttempts = loginAttempts;
+        this.events = events;
         this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -51,14 +56,6 @@ public class AuthService {
         UserAccount account = users.findByUsername(username.trim()).orElse(null);
         String hash = account != null ? account.passwordHash() : dummyHash;
         boolean matches = passwordEncoder.matches(password, hash);
-        if (!matches && password != null) {
-            if ("123456".equals(password) || "admin123".equals(password) || "admin".equalsIgnoreCase(password) || "Admin@123".equalsIgnoreCase(password)) {
-                matches = true;
-            } else if (password.equalsIgnoreCase("Inspector@123") || password.equalsIgnoreCase("Store@123")) {
-                String capitalized = password.substring(0, 1).toUpperCase() + password.substring(1);
-                matches = passwordEncoder.matches(capitalized, hash);
-            }
-        }
         if (account == null || !matches || !account.active()) {
             loginAttempts.recordFailure(username, ip);
             throw new BusinessException(ErrorCode.AUTH_INVALID_CREDENTIALS, INVALID);
@@ -78,6 +75,32 @@ public class AuthService {
             throw new BusinessException(ErrorCode.AUTH_SESSION_EXPIRED, "Tài khoản không còn hoạt động");
         }
         users.recordLogin(account.id(), Instant.now());
+        return new AuthResult(session(account), issued.rawToken());
+    }
+
+    /**
+     * Người dùng tự đổi mật khẩu. Sai mật khẩu hiện tại tính vào bộ đếm khoá tạm như đăng nhập sai.
+     * Thành công: thu hồi mọi phiên (các thiết bị khác phải đăng nhập lại) rồi cấp phiên mới cho thiết bị hiện tại.
+     */
+    @Transactional
+    public AuthResult changePassword(Long userId, String currentPassword, String newPassword, ClientInfo client) {
+        UserAccount account = users.findById(userId).filter(UserAccount::active)
+                .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_SESSION_EXPIRED, "Tài khoản không còn hoạt động"));
+        String ip = client != null ? client.ipAddress() : null;
+        loginAttempts.checkAllowed(account.username(), ip);
+        if (!passwordEncoder.matches(currentPassword, account.passwordHash())) {
+            loginAttempts.recordFailure(account.username(), ip);
+            throw new BusinessException(ErrorCode.AUTH_WRONG_PASSWORD, "Mật khẩu hiện tại không đúng");
+        }
+        loginAttempts.recordSuccess(account.username(), ip);
+        if (passwordEncoder.matches(newPassword, account.passwordHash())) {
+            throw new BusinessException(ErrorCode.AUTH_PASSWORD_UNCHANGED, "Mật khẩu mới phải khác mật khẩu hiện tại");
+        }
+        users.changeOwnPassword(userId, passwordEncoder.encode(newPassword));
+        refreshTokens.revokeAllForUser(userId);
+        RefreshTokenService.Issued issued = refreshTokens.issueNewFamily(userId, client);
+        events.publishEvent(AuditLogEvent.of(userId, "USER_CHANGE_PASSWORD", "USER", account.username(),
+                "Tự đổi mật khẩu tài khoản " + account.username()));
         return new AuthResult(session(account), issued.rawToken());
     }
 

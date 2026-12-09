@@ -1,7 +1,7 @@
 /**
  * Hạ tầng PWA (cài lên màn hình chính như app): không phụ thuộc React hay features.
  * - Bắt sự kiện `beforeinstallprompt` (Chrome/Edge/Android) để tự mở hộp thoại cài.
- * - Đăng ký Service Worker (chỉ bản build) và báo khi có phiên bản mới.
+ * - Đăng ký Service Worker và báo khi có phiên bản mới (dev cũng đăng ký để thử thông báo đẩy).
  * - Trạng thái mở bảng hướng dẫn cài (iPhone/iPad phải cài thủ công qua Safari).
  * Gọi `initPwa()` một lần trong main.tsx, trước khi render.
  */
@@ -104,7 +104,8 @@ export function reloadForUpdate(): void {
 }
 
 function registerServiceWorker() {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  // Dev cũng đăng ký: thông báo đẩy cần service worker (SW không cache mã nguồn dev, chỉ /assets và icon).
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) return
   // Trang đã có SW điều khiển từ trước → lần đổi controller sau là bản mới (không tính lần cài đầu tiên).
   const hadController = Boolean(navigator.serviceWorker.controller)
   navigator.serviceWorker.addEventListener('controllerchange', () => {

@@ -38,12 +38,13 @@ public class SecurityConfig {
 
     /** Endpoint xác thực bằng cookie/mật khẩu: không đọc Bearer token (token cũ hết hạn không được làm hỏng refresh). */
     private static final String[] AUTH_ENDPOINTS = {
-            ApiPaths.V1 + "/auth/login", ApiPaths.V1 + "/auth/refresh", ApiPaths.V1 + "/auth/logout"
+            ApiPaths.V1 + "/auth/login", ApiPaths.V1 + "/auth/refresh", ApiPaths.V1 + "/auth/logout",
+            ApiPaths.V1 + "/auth/forgot-password", ApiPaths.V1 + "/auth/reset-password"
     };
 
     /** Endpoint không cần access token. refresh/logout tự xác thực bằng cookie + kiểm tra CSRF riêng. */
     private static final String[] PUBLIC = {
-            AUTH_ENDPOINTS[0], AUTH_ENDPOINTS[1], AUTH_ENDPOINTS[2],
+            AUTH_ENDPOINTS[0], AUTH_ENDPOINTS[1], AUTH_ENDPOINTS[2], AUTH_ENDPOINTS[3], AUTH_ENDPOINTS[4],
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health/**"
     };
 

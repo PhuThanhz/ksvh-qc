@@ -23,18 +23,15 @@ public class UserNotificationPreference extends BaseEntity {
     @Column(name = "email_enabled", nullable = false)
     private boolean emailEnabled = true;
 
-    @Column(name = "zalo_enabled", nullable = false)
-    private boolean zaloEnabled = true;
+    @Column(name = "push_enabled", nullable = false)
+    private boolean pushEnabled = true;
 
     @Column(name = "custom_email", length = 150)
     private String customEmail;
 
-    @Column(name = "custom_phone", length = 20)
-    private String customPhone;
-
     public UserNotificationPreference(Long userId) {
         this.userId = userId;
         this.emailEnabled = true;
-        this.zaloEnabled = true;
+        this.pushEnabled = true;
     }
 }

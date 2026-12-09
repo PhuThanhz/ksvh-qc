@@ -14,9 +14,11 @@ const { Text } = Typography
 
 export interface NotificationListProps {
   onItemClick?: () => void
+  /** Bảng trên điện thoại: chiếm hết chiều ngang, danh sách cao hơn. */
+  fullWidth?: boolean
 }
 
-export function NotificationList({ onItemClick }: NotificationListProps) {
+export function NotificationList({ onItemClick, fullWidth = false }: NotificationListProps) {
   const navigate = useNavigate()
   const [prefOpen, setPrefOpen] = useState(false)
   const { data, isLoading } = useNotifications(0, 30)
@@ -36,7 +38,7 @@ export function NotificationList({ onItemClick }: NotificationListProps) {
   }
 
   return (
-    <div style={{ width: 340, maxWidth: '100%' }}>
+    <div style={{ width: fullWidth ? '100%' : 360, maxWidth: '100%' }}>
       <Flex
         justify="space-between"
         align="center"
@@ -46,10 +48,10 @@ export function NotificationList({ onItemClick }: NotificationListProps) {
         }}
       >
         <Flex align="center" gap={6}>
-          <Text strong style={{ fontSize: 14 }}>
+          <Text strong style={{ fontSize: fullWidth ? 17 : 14 }}>
             Thông báo
           </Text>
-          <Tooltip title="Cài đặt kênh nhận thông báo (Email / Zalo)">
+          <Tooltip title="Cài đặt kênh nhận thông báo (thiết bị / Email)">
             <Button
               type="text"
               size="small"
@@ -74,7 +76,7 @@ export function NotificationList({ onItemClick }: NotificationListProps) {
 
       <div
         style={{
-          maxHeight: 380,
+          maxHeight: fullWidth ? 'calc(80vh - 90px)' : 420,
           overflowY: 'auto',
           padding: '6px 4px',
         }}

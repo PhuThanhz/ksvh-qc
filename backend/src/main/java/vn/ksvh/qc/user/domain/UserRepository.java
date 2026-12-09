@@ -27,6 +27,10 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     boolean existsByUsernameIgnoreCase(String username);
 
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+
+    boolean existsByEmailIgnoreCase(String email);
+
     /** Số tài khoản đang hoạt động có vai trò roleCode. */
     @Query("select count(distinct u) from User u join u.roles r where u.active = true and r.code = :roleCode")
     long countActiveWithRole(String roleCode);

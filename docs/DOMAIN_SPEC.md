@@ -315,7 +315,7 @@ Việc kéo theo: sửa danh sách module trong CLAUDE.md gốc; sửa "tự tí
 | Q6 | CHT chọn người thẩm định từ danh sách nào? N tối thiểu/tối đa? Ai nhập kết luận cuộc họp? Có hạn xử lý khiếu nại không? (chi tiết + thiết kế: [PLAN_APPEAL_REVIEW_AND_NOTIFICATION.md](PLAN_APPEAL_REVIEW_AND_NOTIFICATION.md)) | Khiếu nại |
 | Q7 | "% tuân thủ" và "6/9 tiêu chí" trên dashboard [s.1] tính thế nào? N/A có bị loại khỏi mẫu số không? | Báo cáo |
 | Q8 | ~~Một kế hoạch gồm nhiều phiếu (nhiều nhà hàng)? Chu kỳ lập kế hoạch (tháng)? Mã phiếu `PER-2610-NH002-01` có phải `PER-<yyMM>-<mã NH>-<stt>`?~~ – **Đã làm 17/11/2026**: 1 kế hoạch chứa nhiều dòng phân công (mỗi nhà hàng 1 dòng/kế hoạch), duyệt tự sinh phiếu theo mã `PER-<yyMM>-<mã NH>-<stt>`. Phiếu định kỳ bắt buộc thuộc kế hoạch đã duyệt. (Chờ KSVH xác nhận thực tế). | `plan`, `inspection_plan_assignments`, mã phiếu |
-| Q9 | Kênh thông báo: trong app, email, Zalo, SMS? (thiết kế: [PLAN_APPEAL_REVIEW_AND_NOTIFICATION.md](PLAN_APPEAL_REVIEW_AND_NOTIFICATION.md)) | `notification` |
+| Q9 | ~~Kênh thông báo: trong app, email, Zalo, SMS?~~ – **đã chốt 06/12/2026**: trong app + email + thông báo đẩy trình duyệt (Web Push, miễn phí); bỏ Zalo vì tốn phí. | `notification` |
 | Q10 | Video bằng chứng: giới hạn dung lượng/thời lượng? CHT, OBM dùng giao diện điện thoại hay dashboard? | `media`, frontend |
 | Q11 | Chuyên viên có được chấm lại/sửa sau khi gửi không (ví dụ mất mạng giữa chừng)? Có cần chữ ký CHT tại chỗ không? | `inspection` |
 | Q12 | Lỗi M4 "lập biên bản, báo cáo lãnh đạo": phần mềm cần sinh biên bản PDF và tự gửi Ban Giám đốc không? | `report`, `notification` |

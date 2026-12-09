@@ -76,6 +76,7 @@ public class UserService {
         User user = new User();
         user.setUsername(username);
         user.setFullName(req.fullName().trim());
+        user.setEmail(normalizeEmail(req.email(), null));
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setActive(req.active());
         user.getRoles().addAll(resolveRoles(req.roles()));
@@ -108,6 +109,7 @@ public class UserService {
 
         boolean deactivated = user.isActive() && !req.active();
         user.setFullName(req.fullName().trim());
+        user.setEmail(normalizeEmail(req.email(), id));
         user.setActive(req.active());
         user.getRoles().clear();
         user.getRoles().addAll(roles);
@@ -123,6 +125,21 @@ public class UserService {
             ));
         }
         return UserResponse.from(saved);
+    }
+
+    /** Email chữ thường, rỗng → null; báo lỗi nếu đã thuộc tài khoản khác. */
+    private String normalizeEmail(String email, Long selfId) {
+        if (!StringUtils.hasText(email)) {
+            return null;
+        }
+        String normalized = email.trim().toLowerCase(Locale.ROOT);
+        boolean taken = selfId == null
+                ? userRepository.existsByEmailIgnoreCase(normalized)
+                : userRepository.existsByEmailIgnoreCaseAndIdNot(normalized, selfId);
+        if (taken) {
+            throw new BusinessException(ErrorCode.USER_EMAIL_TAKEN, "Email '%s' đã được dùng cho tài khoản khác".formatted(normalized));
+        }
+        return normalized;
     }
 
     /** Đặt lại mật khẩu và đăng xuất mọi phiên của người dùng đó. */

@@ -86,13 +86,20 @@ services:
       S3_BUCKET: ${S3_BUCKET:-ksvh-qc}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin_secret_change_me}
-      NOTIFICATION_MAIL_ENABLED: ${NOTIFICATION_MAIL_ENABLED:-false}
-      NOTIFICATION_MAIL_FROM: ${NOTIFICATION_MAIL_FROM:-noreply@ksvh.vn}
-      MAIL_HOST: ${MAIL_HOST:-}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      NOTIFICATION_ZALO_ENABLED: ${NOTIFICATION_ZALO_ENABLED:-false}
+      # Email (mã quên mật khẩu + thông báo): tên biến bên trái là tên Spring đọc được.
+      APP_NOTIFICATION_MAIL_ENABLED: ${NOTIFICATION_MAIL_ENABLED:-false}
+      APP_NOTIFICATION_MAIL_FROM_ADDRESS: ${NOTIFICATION_MAIL_FROM:-noreply@ksvh.vn}
+      APP_NOTIFICATION_MAIL_FROM_NAME: ${NOTIFICATION_MAIL_FROM_NAME:-KSVH QC}
+      SPRING_MAIL_HOST: ${MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      # Thông báo đẩy (Web Push): sinh khoá bằng `jshell scripts/generate-vapid-keys.jsh`; để trống = tắt push.
+      APP_PUSH_VAPID_PUBLIC_KEY: ${PUSH_VAPID_PUBLIC_KEY:-}
+      APP_PUSH_VAPID_PRIVATE_KEY: ${PUSH_VAPID_PRIVATE_KEY:-}
+      APP_PUSH_VAPID_SUBJECT: ${PUSH_VAPID_SUBJECT:-}
     ports:
       - "${BACKEND_PORT:-8088}:8088"
     networks:

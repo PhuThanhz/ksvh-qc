@@ -4,8 +4,17 @@ import type {
   NotificationPreferenceRequest,
   NotificationPreferenceResponse,
   NotificationResponse,
+  PushConfigResponse,
+  PushSubscriptionRequest,
+  PushTestResponse,
   UnreadCountResponse,
 } from '@/features/notifications/notification.types'
+
+const PATH = {
+  pushKey: '/notifications/push/public-key',
+  pushSubscriptions: '/notifications/push/subscriptions',
+  pushTest: '/notifications/push/test',
+} as const
 
 const data = <T>(r: { data: T }) => r.data
 
@@ -27,4 +36,15 @@ export const notificationsApi = {
 
   updatePreferences: (body: NotificationPreferenceRequest) =>
     api.put<NotificationPreferenceResponse>('/notifications/preferences', body).then(data),
+
+  pushConfig: () => api.get<PushConfigResponse>(PATH.pushKey).then(data),
+
+  /** Đăng ký thiết bị này cho người đang đăng nhập (máy dùng chung → chuyển sang người mới). */
+  pushSubscribe: (body: PushSubscriptionRequest) =>
+    api.post<void>(PATH.pushSubscriptions, body).then(() => undefined),
+
+  pushUnsubscribe: (endpoint: string) =>
+    api.delete<void>(PATH.pushSubscriptions, { data: { endpoint } }).then(() => undefined),
+
+  pushTest: () => api.post<PushTestResponse>(PATH.pushTest).then(data),
 }

@@ -29,20 +29,10 @@ export interface UnreadCountResponse {
   unreadCount: number
 }
 
-export interface NotificationPreferenceRequest {
-  emailEnabled: boolean
-  zaloEnabled: boolean
-  customEmail?: string | null
-  customPhone?: string | null
-}
-
-export interface NotificationPreferenceResponse {
-  userId: number
-  emailEnabled: boolean
-  zaloEnabled: boolean
-  customEmail?: string | null
-  customPhone?: string | null
-  resolvedEmail?: string | null
-  resolvedPhone?: string | null
-}
-
+export type {
+  NotificationPreferenceRequest,
+  NotificationPreferenceResponse,
+  PushConfigResponse,
+  PushSubscriptionRequest,
+  PushTestResponse,
+} from '@/types/api.generated'

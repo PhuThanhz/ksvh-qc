@@ -34,6 +34,10 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** Email nhận mã đặt lại mật khẩu; lưu chữ thường, null = chưa khai báo. */
+    @Column(length = 254)
+    private String email;
+
     @Column(name = "last_login_at")
     private java.time.Instant lastLoginAt;
 

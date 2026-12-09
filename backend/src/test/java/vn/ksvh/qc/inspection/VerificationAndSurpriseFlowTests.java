@@ -169,6 +169,15 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
         assertThat(updatedF2.getStatus()).isEqualTo(FindingStatus.CONFIRMED);
         assertThat(updatedF2.getViolationCount()).isGreaterThan(1);
         assertThat(updatedF2.getDeadlineDate()).isAfterOrEqualTo(TODAY);
+
+        // 9. CHT nhận tóm tắt nghiệm thu đúng câu chữ (không phải "xác nhận hoặc khiếu nại 24h"), link mở được trên /qc
+        var summary = jdbc.queryForMap("""
+                SELECT title, body, link FROM notifications
+                WHERE user_id = ? AND type = 'INSPECTION_SUBMITTED' ORDER BY id DESC LIMIT 1
+                """, chtUser);
+        assertThat(summary.get("title")).isEqualTo("Kết quả nghiệm thu: 1 lỗi chưa đạt");
+        assertThat(summary.get("body").toString()).doesNotContain("khiếu nại");
+        assertThat(summary.get("link")).isEqualTo("/qc?tab=findings");
     }
 
     @Test

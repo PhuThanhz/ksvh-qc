@@ -104,18 +104,20 @@ class NotificationFlowTests extends ApiTestSupport {
         assertThat(managerNotifs.get(0).getLink()).isEqualTo("/admin/inspections/plans");
 
         // Test event InspectionAssignedEvent
-        context.publishEvent(new InspectionAssignedEvent(200L, "PER-2611-TEST-01", 1L, "Nhà hàng Test", inspectorId, "Định kỳ"));
+        context.publishEvent(new InspectionAssignedEvent(200L, "PER-2611-TEST-01", 1L, "Nhà hàng Test", inspectorId, "PERIODIC"));
 
         List<Notification> inspectorNotifs = notificationRepository.findByUserIdOrderByCreatedAtDesc(inspectorId, org.springframework.data.domain.Pageable.unpaged()).getContent();
         assertThat(inspectorNotifs).isNotEmpty();
         assertThat(inspectorNotifs.get(0).getType()).isEqualTo(NotificationType.INSPECTION_ASSIGNED);
         assertThat(inspectorNotifs.get(0).getTitle()).contains("phân công");
-        assertThat(inspectorNotifs.get(0).getLink()).isEqualTo("/admin/inspections");
+        assertThat(inspectorNotifs.get(0).getLink()).isEqualTo("/qc?tab=tasks");
+        assertThat(inspectorNotifs.get(0).getBody()).contains("(định kỳ)").doesNotContain("PERIODIC");
     }
 
     @Test
     void testNotificationAggregationWithinOneHour() {
         long user = insertUser("notif_agg", RoleCodes.STORE_MANAGER);
+        int before = pendingDispatches();
         notificationService.create(user, NotificationType.INSPECTION_SUBMITTED,
                 "Lỗi vi phạm mới", "Lỗi vi phạm #101 tại Nhà hàng A", "/qc/findings/101");
         notificationService.create(user, NotificationType.INSPECTION_SUBMITTED,
@@ -124,6 +126,29 @@ class NotificationFlowTests extends ApiTestSupport {
         List<Notification> list = notificationRepository.findByUserIdOrderByCreatedAtDesc(user, org.springframework.data.domain.Pageable.unpaged()).getContent();
         assertThat(list).hasSize(1);
         assertThat(list.get(0).getBody()).contains("101").contains("102");
+        // Trong app gộp 1 dòng, nhưng mỗi sự kiện vẫn gửi push/email riêng (sau commit)
+        assertThat(pendingDispatches() - before).isEqualTo(2);
+    }
+
+    /** Khác tiêu đề (đạt chuẩn rồi có lỗi) thì không gộp, để không che mất thông báo có lỗi. */
+    @Test
+    void differentTitlesAreNotMerged() {
+        long user = insertUser("notif_nomerge", RoleCodes.STORE_MANAGER);
+        notificationService.create(user, NotificationType.INSPECTION_SUBMITTED,
+                "Phiếu kiểm tra đạt chuẩn (không có lỗi)", "Phiếu A đạt", "/qc");
+        notificationService.create(user, NotificationType.INSPECTION_SUBMITTED,
+                "Biên bản kiểm tra ghi nhận 2 lỗi vi phạm", "Phiếu B có 2 lỗi", "/qc?tab=findings");
+
+        List<Notification> list = notificationRepository.findByUserIdOrderByCreatedAtDesc(user, org.springframework.data.domain.Pageable.unpaged()).getContent();
+        assertThat(list).extracting(Notification::getTitle)
+                .containsExactlyInAnyOrder("Phiếu kiểm tra đạt chuẩn (không có lỗi)", "Biên bản kiểm tra ghi nhận 2 lỗi vi phạm");
+    }
+
+    /** Số lần gửi push/email đã hẹn chạy sau commit (test chạy trong transaction nên chưa commit). */
+    private static int pendingDispatches() {
+        return (int) org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations().stream()
+                .filter(s -> s.getClass().getName().startsWith(NotificationService.class.getName() + "$"))
+                .count();
     }
 
     private long insertUser(String prefix, String roleCode) {

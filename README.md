@@ -49,6 +49,22 @@ Thiết lập trong file `.env` hoặc secret manager của máy chủ:
 - `S3_ACCESS_KEY` & `S3_SECRET_KEY`: Khóa truy cập kho lưu trữ ảnh/video S3/MinIO.
 - `CORS_ALLOWED_ORIGINS`: Danh sách domain thật được phép gọi API (ví dụ: `https://qc.example.com,https://m.qc.example.com`).
 
+### Gửi email (mã "Quên mật khẩu" và thông báo email)
+Nhân viên tự lấy lại mật khẩu ở trang đăng nhập bằng mã 6 số gửi tới **email khai báo trong tài khoản** (Quản trị nhập ở *Tài khoản người dùng*). Cấu hình SMTP bằng biến môi trường, không ghi vào file trong repo:
+- `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT` (thường `587`), `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`
+- `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`
+- `APP_NOTIFICATION_MAIL_ENABLED=true`, `APP_NOTIFICATION_MAIL_FROM_ADDRESS` (địa chỉ gửi), `APP_NOTIFICATION_MAIL_FROM_NAME`
+
+Ví dụ Gmail: host `smtp.gmail.com`, port `587`, username là địa chỉ Gmail, password là **App Password** (không phải mật khẩu đăng nhập Gmail).
+Chưa cấu hình (mặc định ở dev): không gửi mail; riêng profile `dev` ghi mã ra log backend (dòng `[DEV - MAIL TẮT]`) để thử.
+
+### Thông báo đẩy trên điện thoại/máy tính (Web Push – miễn phí)
+Hiện thông báo trên màn hình khoá cả khi đã đóng app (Chrome/Edge/Firefox; iPhone/iPad iOS 16.4+ sau khi "Thêm vào Màn hình chính"). Mỗi người tự bật trong **Chuông → Cài đặt kênh nhận thông báo → Thông báo trên thiết bị này**.
+- Sinh cặp khoá một lần: `jshell scripts/generate-vapid-keys.jsh`
+- Đặt biến môi trường: `APP_PUSH_VAPID_PUBLIC_KEY`, `APP_PUSH_VAPID_PRIVATE_KEY`, `APP_PUSH_VAPID_SUBJECT` (vd. `mailto:it@congty.vn`). Thiếu khoá → tắt push, email và chuông trong app vẫn chạy.
+- Giữ nguyên khoá giữa các lần triển khai; đổi khoá thì mọi thiết bị phải bật lại.
+- Cần HTTPS với **chứng chỉ hợp lệ** (service worker không chạy với chứng chỉ tự ký của `npm run dev`). Thử trên máy dev: `npm run dev:http` rồi mở `http://localhost:5273` bằng Chrome.
+
 ### 2. Thiết lập sau lần triển khai đầu tiên
 - **Đổi mật khẩu tài khoản Quản trị (`admin`) ngay lập tức**: Đăng nhập tài khoản `admin` và đổi mật khẩu từ `Admin@123` sang mật khẩu mạnh mới.
 - **Bật sao lưu tự động (Cron job)**: Thiết lập cron chạy `./scripts/backup.sh` hàng ngày vào 02:00 sáng.
