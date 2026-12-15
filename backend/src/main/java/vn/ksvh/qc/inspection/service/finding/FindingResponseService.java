@@ -117,9 +117,7 @@ public class FindingResponseService {
                 throw new BusinessException(ErrorCode.VALIDATION_FAILED,
                         "Người dùng #" + revId + " không tồn tại hoặc đã bị vô hiệu hoá");
             }
-            boolean isKsvh = summary.hasRole(RoleCodes.KSVH_LEAD)
-                    || summary.hasRole(RoleCodes.KSVH_MANAGER)
-                    || summary.hasRole(RoleCodes.KSVH_INSPECTOR);
+            boolean isKsvh = AppealReviewerPolicy.isKsvhReviewer(summary);
             boolean isObm = summary.hasRole(RoleCodes.OBM)
                     && orgUnitLookupApi.findRestaurantIdsManagedBy(revId).contains(f.getRestaurantId());
 

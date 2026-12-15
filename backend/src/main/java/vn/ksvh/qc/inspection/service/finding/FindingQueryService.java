@@ -126,18 +126,11 @@ public class FindingQueryService {
         access.requireRead(ins, user);
         Long excludedInspectorId = ins.getInspectorId();
 
-        List<String> targetRoles = List.of(
-                RoleCodes.KSVH_LEAD,
-                RoleCodes.KSVH_MANAGER,
-                RoleCodes.KSVH_INSPECTOR,
-                RoleCodes.OBM
-        );
+        List<String> targetRoles = new ArrayList<>(AppealReviewerPolicy.KSVH_REVIEWER_ROLES);
+        targetRoles.add(RoleCodes.OBM);
         List<UserSummary> candidates = userAccountApi.findActiveUsersByRoleIn(targetRoles);
         Set<Long> obmUserIds = candidates.stream()
-                .filter(u -> u.hasRole(RoleCodes.OBM)
-                        && !u.hasRole(RoleCodes.KSVH_LEAD)
-                        && !u.hasRole(RoleCodes.KSVH_MANAGER)
-                        && !u.hasRole(RoleCodes.KSVH_INSPECTOR))
+                .filter(u -> u.hasRole(RoleCodes.OBM) && !AppealReviewerPolicy.isKsvhReviewer(u))
                 .map(UserSummary::id)
                 .collect(Collectors.toSet());
         Set<Long> obmIdsForRestaurant = new HashSet<>();
@@ -154,10 +147,7 @@ public class FindingQueryService {
         return candidates.stream()
                 .filter(u -> !Objects.equals(u.id(), excludedInspectorId))
                 .filter(u -> {
-                    boolean isKsvh = u.hasRole(RoleCodes.KSVH_LEAD)
-                            || u.hasRole(RoleCodes.KSVH_MANAGER)
-                            || u.hasRole(RoleCodes.KSVH_INSPECTOR);
-                    if (isKsvh) {
+                    if (AppealReviewerPolicy.isKsvhReviewer(u)) {
                         return true;
                     }
                     if (u.hasRole(RoleCodes.OBM)) {
@@ -165,12 +155,8 @@ public class FindingQueryService {
                     }
                     return false;
                 })
-                .map(u -> {
-                    boolean isKsvh = u.hasRole(RoleCodes.KSVH_LEAD)
-                            || u.hasRole(RoleCodes.KSVH_MANAGER)
-                            || u.hasRole(RoleCodes.KSVH_INSPECTOR);
-                    return new CandidateReviewerResponse(u.id(), u.username(), u.fullName(), isKsvh, u.roles());
-                })
+                .map(u -> new CandidateReviewerResponse(
+                        u.id(), u.username(), u.fullName(), AppealReviewerPolicy.isKsvhReviewer(u), u.roles()))
                 .sorted(Comparator.comparing(CandidateReviewerResponse::ksvhRep).reversed()
                         .thenComparing(CandidateReviewerResponse::fullName))
                 .toList();

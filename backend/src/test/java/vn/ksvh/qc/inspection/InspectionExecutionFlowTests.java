@@ -81,7 +81,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         // 1. Setup Master Data
         long qcUser = insertUser("qc", RoleCodes.KSVH_INSPECTOR);
         long chtUser = insertUser("cht", RoleCodes.STORE_MANAGER);
-        long qaUser = insertUser("qa", RoleCodes.KSVH_LEAD);
+        long qaUser = insertUser("qa", RoleCodes.KSVH_MANAGER);
 
         long companyId = createCompany("C-" + suffix);
         long storeId = createStore(companyId, "STORE-" + suffix, 10.762622, 106.660172, 150, chtUser);
@@ -538,6 +538,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long inspector = insertUser("qc_app", RoleCodes.KSVH_INSPECTOR);
         long chtUser = insertUser("cht_app", RoleCodes.STORE_MANAGER);
         long revLead = insertUser("lead_app", RoleCodes.KSVH_LEAD);
+        long revQc = insertUser("qc2_app", RoleCodes.KSVH_INSPECTOR);
         long revManager = insertUser("mgr_app", RoleCodes.KSVH_MANAGER);
         long revObm = insertUser("obm_app", RoleCodes.OBM);
         long otherUser = insertUser("oth_app", RoleCodes.STORE_MANAGER);
@@ -581,32 +582,37 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 .with(as(chtUser, STORE_PERMS))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         List<Long> candIds = new ArrayList<>();
         jsonMapper.readTree(candidatesJson).forEach(n -> candIds.add(n.get("id").asLong()));
-        assertThat(candIds).contains(revLead, revManager, revObm);
-        assertThat(candIds).doesNotContain(inspector, otherUser);
+        assertThat(candIds).contains(revQc, revManager, revObm);
+        // Trưởng nhóm không có quyền finding:review-appeal → không được làm người thẩm định (Q6, chốt 15/12/2026)
+        assertThat(candIds).doesNotContain(inspector, otherUser, revLead);
 
         // 2. Các ca lỗi khi gửi khiếu nại
         // 2.1 Ít hơn 2 người
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"),
-                new FindingAppealRequest("Lý do", null, List.of(revLead))).with(as(chtUser, STORE_PERMS)))
+                new FindingAppealRequest("Lý do", null, List.of(revQc))).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isBadRequest());
         // 2.2 Trùng người
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"),
-                new FindingAppealRequest("Lý do", null, List.of(revLead, revLead))).with(as(chtUser, STORE_PERMS)))
+                new FindingAppealRequest("Lý do", null, List.of(revQc, revQc))).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isBadRequest());
         // 2.3 Chọn người đã chấm lỗi
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"),
-                new FindingAppealRequest("Lý do", null, List.of(revLead, inspector))).with(as(chtUser, STORE_PERMS)))
+                new FindingAppealRequest("Lý do", null, List.of(revQc, inspector))).with(as(chtUser, STORE_PERMS)))
+                .andExpect(status().isBadRequest());
+        // 2.4 Chọn Trưởng nhóm (không có quyền thẩm định) → bị từ chối
+        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"),
+                new FindingAppealRequest("Lý do", null, List.of(revLead, revManager))).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isBadRequest());
 
         // 3. Ca đồng thuận UPHELD (giữ lỗi -> CONFIRMED, +1 tần suất) trên f1
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"),
-                new FindingAppealRequest("Khiếu nại f1", null, List.of(revLead, revManager))).with(as(chtUser, STORE_PERMS)))
+                new FindingAppealRequest("Khiếu nại f1", null, List.of(revQc, revManager))).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(FindingStatus.APPEALED.name()));
 
-        // Kiểm tra danh sách pending-reviews của revLead có f1
+        // Kiểm tra danh sách pending-reviews của revQc có f1
         String pendingJson = mvc.perform(get("/api/v1/findings/pending-reviews")
-                .with(as(revLead, QA_PERMS))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                .with(as(revQc, QA_PERMS))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         List<Long> pendingIds = new ArrayList<>();
         jsonMapper.readTree(pendingJson).forEach(n -> pendingIds.add(n.get("id").asLong()));
         assertThat(pendingIds).contains(f1);
@@ -616,10 +622,10 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 new AppealReviewRequest(AppealVerdict.FINDING_VALID, "Ý kiến người ngoài"))
                 .with(as(revObm, QA_PERMS))).andExpect(status().isForbidden());
 
-        // revLead vote VALID
+        // revQc vote VALID
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal-reviews"),
                 new AppealReviewRequest(AppealVerdict.FINDING_VALID, "Lỗi đúng 100%"))
-                .with(as(revLead, QA_PERMS))).andExpect(status().isOk())
+                .with(as(revQc, QA_PERMS))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(FindingStatus.APPEALED.name()));
 
         // revManager vote VALID -> Đồng thuận giữ lỗi
@@ -636,13 +642,13 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
         // 4. Ca đồng thuận DISMISSED (bỏ lỗi -> DISMISSED, không +1) trên f2
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal"),
-                new FindingAppealRequest("Khiếu nại f2", null, List.of(revLead, revObm))).with(as(chtUser, STORE_PERMS)))
+                new FindingAppealRequest("Khiếu nại f2", null, List.of(revQc, revObm))).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(FindingStatus.APPEALED.name()));
 
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal-reviews"),
                 new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Lỗi ngoại cảnh, bỏ lỗi"))
-                .with(as(revLead, QA_PERMS))).andExpect(status().isOk());
+                .with(as(revQc, QA_PERMS))).andExpect(status().isOk());
 
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal-reviews"),
                 new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Đồng ý bỏ lỗi"))
@@ -665,7 +671,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
     void testStrictImmutabilityOfInspectionItemsAcrossEntirePostSubmitLifecycle() throws Exception {
         long inspector = insertUser("imm_insp", RoleCodes.KSVH_INSPECTOR);
         long chtUser = insertUser("imm_cht", RoleCodes.STORE_MANAGER);
-        long revLead = insertUser("imm_lead", RoleCodes.KSVH_LEAD);
+        long revQc = insertUser("imm_qc2", RoleCodes.KSVH_INSPECTOR);
         long revManager = insertUser("imm_mgr", RoleCodes.KSVH_MANAGER);
 
         long compId = createCompany("IC-" + suffix);
@@ -719,9 +725,9 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
         // 2. Thao tác trên f2: CHT khiếu nại -> Hội đồng đồng thuận BỎ LỖI (DISMISSED)
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal"),
-                new FindingAppealRequest("Khiếu nại nhãn thịt", null, List.of(revLead, revManager))).with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
+                new FindingAppealRequest("Khiếu nại nhãn thịt", null, List.of(revQc, revManager))).with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal-reviews"),
-                new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Bỏ lỗi")).with(as(revLead, QA_PERMS))).andExpect(status().isOk());
+                new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Bỏ lỗi")).with(as(revQc, QA_PERMS))).andExpect(status().isOk());
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal-reviews"),
                 new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Đồng ý")).with(as(revManager, QA_PERMS))).andExpect(status().isOk());
 

@@ -70,7 +70,8 @@ Dạng `module:action[:scope]`, khai báo trong `PermissionCodes` + `enum Permis
 Ghi chú:
 - Quản trị trên giao diện (`/admin`, nhóm "Quản trị hệ thống"): xem danh mục permission (chỉ xem – permission định nghĩa trong code), tạo vai trò mới và sửa quyền của vai trò (8 vai trò gốc không xoá / đổi mã; SYSTEM_ADMIN luôn giữ `user:manage`, `role:manage`), quản lý tài khoản, hồ sơ nhân viên. Bảng trên là cấu hình ban đầu.
 - Ban Giải pháp nhập dữ liệu tiêu chí ban đầu: gán **thêm** role BUSINESS_ADMIN tạm thời (một user nhiều role), không mở `criteria:manage` cho SYSTEM_ADMIN.
-- Chưa chắc chắn, cần xác nhận khi trả lời Q6: Trưởng nhóm có tham gia thẩm định không; ai được huỷ phiếu (hiện chỉ Quản lý); CHT chọn người thẩm định cần quyền xem danh sách nào.
+- **Đã chốt 15/12/2026:** Trưởng nhóm **không** tham gia thẩm định khiếu nại (không có trong danh sách ứng viên, server từ chối nếu được chọn).
+- Chưa chắc chắn, cần xác nhận khi trả lời Q6: ai được huỷ phiếu (hiện chỉ Quản lý); CHT chọn người thẩm định cần quyền xem danh sách nào.
 - Giao diện: có quyền dashboard (`user:read`, `organization:manage`, `criteria:manage`, `plan:read`, `inspection:read:all`, `report:read`) → `/admin`; còn lại → `/qc` (`frontend/src/permissions/areas.ts`).
 
 Phạm vi dữ liệu ("mỗi người chỉ thấy phần việc của mình" [PDF s.4]) kiểm tra trong service: Chuyên viên → phiếu được giao; CHT/OBM → nhà hàng mình phụ trách; người thẩm định → khiếu nại được chọn.
@@ -217,7 +218,7 @@ REMEDIATING/PENDING_VERIFICATION ──(quá hạn, job)→ CONFIRMED (+1, vòng
 Mỗi "+1" ghi một dòng `finding_occurrence` (nhà hàng, tiêu chí, thời điểm, nguồn: CONFIRMED / APPEAL_UPHELD / VERIFY_FAILED / OVERDUE). Tần suất **đếm từ bảng này**, không lưu dạng số cộng dồn.
 
 **Đã làm Plan 1 (17/11/2026):**
-- Hội đồng thẩm định khiếu nại $N \in [2, 5]$ người do CHT chọn từ danh sách ứng viên (`GET /candidate-reviewers`: user active có vai trò KSVH_INSPECTOR, KSVH_LEAD, KSVH_MANAGER hoặc OBM quản lý nhà hàng; loại trừ chuyên viên đã chấm lỗi). Bắt buộc có $\ge 1$ đại diện KSVH.
+- Hội đồng thẩm định khiếu nại $N \in [2, 5]$ người do CHT chọn từ danh sách ứng viên (`GET /candidate-reviewers`: user active có vai trò KSVH_INSPECTOR, KSVH_MANAGER hoặc OBM quản lý nhà hàng – **không gồm KSVH_LEAD** vì Trưởng nhóm không có `finding:review-appeal` (chốt 15/12/2026); loại trừ chuyên viên đã chấm lỗi). Bắt buộc có $\ge 1$ đại diện KSVH.
 - Mỗi người gửi ý kiến độc lập (`POST /findings/{id}/appeal-reviews` với `FINDING_VALID` / `FINDING_INVALID` kèm nhận xét).
 - Hệ thống tự động chốt khi tất cả đã thẩm định: 100% đồng thuận `FINDING_INVALID` → `DISMISSED` (huỷ lỗi, không +1, cập nhật kết quả tiêu chí trên phiếu thành `PASS`); 100% đồng thuận `FINDING_VALID` → `CONFIRMED` (+1); bất đồng ý kiến → `APPEAL_MEETING`.
 - Ở trạng thái `APPEAL_MEETING`, Quản lý KSVH chủ trì họp thống nhất và kết luận (`POST /findings/{id}/conclude-appeal` kèm `meetingNotes`).
