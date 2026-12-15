@@ -1,10 +1,4 @@
-import {
-  CalendarOutlined,
-  FireOutlined,
-  RightOutlined,
-  ShopOutlined,
-} from '@ant-design/icons'
-import { Tag } from 'antd-mobile'
+import { RightOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router'
 import type { QcTabKey } from '@/app/router/MobileShell'
@@ -29,33 +23,16 @@ export function QcOverviewSidePanel({ schedule, canPerform, onSwitchTab }: Props
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div className="qc-surface-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <span style={{ fontWeight: 700, fontSize: 14.5, color: '#0f172a' }}>
-            <CalendarOutlined style={{ color: '#0b4fd8', marginRight: 6 }} />
-            Lịch công tác gần nhất
-          </span>
-          <button
-            type="button"
-            onClick={() => onSwitchTab('schedule')}
-            style={{
-              border: 'none',
-              background: 'none',
-              color: '#0b4fd8',
-              fontSize: 12.5,
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 3,
-            }}
-          >
-            Xem lịch tháng <RightOutlined style={{ fontSize: 10 }} />
+      <div className="qc-widget">
+        <div className="qc-card__top" style={{ alignItems: 'center' }}>
+          <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: -0.2 }}>Lịch sắp tới</span>
+          <button type="button" className="qc-text-btn" onClick={() => onSwitchTab('schedule')}>
+            Xem lịch tháng
           </button>
         </div>
 
         {displaySchedule.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="qc-list">
             {displaySchedule.map((it, idx) => {
               const d = dayjs(it.date)
               const isDone =
@@ -63,108 +40,54 @@ export function QcOverviewSidePanel({ schedule, canPerform, onSwitchTab }: Props
                 it.inspectionStatus === 'SUBMITTED' ||
                 it.inspectionStatus === 'AWAITING_ACK'
               return (
-                <div
+                <button
+                  type="button"
                   key={`${it.assignmentId ?? 's'}-${it.inspectionId ?? idx}`}
+                  className="qc-list__row qc-list__row--button"
                   onClick={() => {
                     if (it.inspectionId) navigate(`/qc/execute/${it.inspectionId}`)
                     else onSwitchTab('schedule')
                   }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    cursor: 'pointer',
-                  }}
                 >
-                  <div
-                    style={{
-                      width: 42,
-                      padding: '4px 2px',
-                      borderRadius: 8,
-                      background: '#ffffff',
-                      border: '1px solid #e2e8f0',
-                      textAlign: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>{d.format('DD')}</div>
-                    <div style={{ fontSize: 10, color: '#64748b' }}>T{d.format('MM')}</div>
+                  <div className="qc-list__date">
+                    <div className="qc-list__dow">Th {d.format('M')}</div>
+                    <div className="qc-list__day">{d.format('D')}</div>
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontWeight: 600,
-                        fontSize: 13,
-                        color: '#0f172a',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {it.restaurantName ?? `Cơ sở #${it.restaurantId}`}
-                    </div>
-                    <div style={{ fontSize: 11.5, color: '#64748b' }}>
-                      {it.planCode || 'Phiếu kiểm tra'} · {isDone ? 'Đã chấm' : 'Sắp tới'}
+                  <div className="qc-list__body">
+                    <div className="qc-list__title">{it.restaurantName ?? `Cơ sở #${it.restaurantId}`}</div>
+                    <div className="qc-card__meta" style={{ marginTop: 1 }}>
+                      {it.planCode || 'Phiếu kiểm tra'}
                     </div>
                   </div>
-                  <Tag color={isDone ? 'success' : 'primary'}>{isDone ? 'Xong' : 'Lịch'}</Tag>
-                </div>
+                  <span className={`qc-status qc-tone--${isDone ? 'green' : 'blue'}`}>{isDone ? 'Đã chấm' : 'Sắp tới'}</span>
+                  <RightOutlined className="qc-list__chevron" />
+                </button>
               )
             })}
           </div>
         ) : (
-          <div style={{ fontSize: 12.5, color: '#64748b', textAlign: 'center', padding: '14px 0' }}>
+          <div className="qc-card__meta" style={{ textAlign: 'center', padding: '14px 0' }}>
             Chưa ghi nhận lịch công tác trong kỳ này.
           </div>
         )}
       </div>
 
       {canPerform && suggestions.length > 0 && (
-        <div className="qc-surface-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-            <span style={{ fontWeight: 700, fontSize: 14.5, color: '#0f172a' }}>
-              <FireOutlined style={{ color: '#dc2626', marginRight: 6 }} />
-              Cơ sở rủi ro cao (Gợi ý đột xuất)
-            </span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="qc-widget">
+          <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: -0.2 }}>Cơ sở rủi ro cao</div>
+          <div className="qc-list">
             {suggestions.slice(0, 4).map((s) => (
-              <div
-                key={s.restaurantId}
-                style={{
-                  padding: '8px 10px',
-                  borderRadius: 10,
-                  background: '#fff7ed',
-                  border: '1px solid #fed7aa',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontWeight: 600,
-                      fontSize: 13,
-                      color: '#0f172a',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    <ShopOutlined style={{ marginRight: 5, color: '#ea580c' }} />
-                    {s.restaurantName}
-                  </div>
-                  <div style={{ fontSize: 11.5, color: '#9a3412', marginTop: 2 }}>
+              <div key={s.restaurantId} className="qc-list__row">
+                <div className="qc-list__body">
+                  <div className="qc-list__title">{s.restaurantName}</div>
+                  <div className="qc-card__meta" style={{ marginTop: 1 }}>
                     {s.openFindingCount} lỗi mở · {s.m4Count} M4 · {s.m3Count} M3
                   </div>
                 </div>
-                <Tag color="danger">Rủi ro {s.totalRiskScore}</Tag>
+                <div style={{ textAlign: 'right' }}>
+                  <div className="qc-card__score qc-tone--red">{s.totalRiskScore}</div>
+                  <div className="qc-stats__label">điểm rủi ro</div>
+                </div>
               </div>
             ))}
           </div>

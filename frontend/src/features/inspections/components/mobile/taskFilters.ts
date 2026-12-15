@@ -7,18 +7,16 @@ export type TaskFilter = 'all' | 'assigned' | 'in_progress' | 'awaiting' | 'comp
 export interface TaskFilterOption {
   key: TaskFilter
   label: string
-  /** Màu chấm nhỏ trước nhãn (null = không có chấm). */
-  dot: string | null
 }
 
 export const TASK_FILTER_OPTIONS: readonly TaskFilterOption[] = [
-  { key: 'all', label: 'Tất cả', dot: null },
-  { key: 'assigned', label: 'Chưa chấm', dot: '#0b4fd8' },
-  { key: 'in_progress', label: 'Đang chấm', dot: '#f59e0b' },
-  { key: 'awaiting', label: 'Đã nộp', dot: '#6366f1' },
-  { key: 'completed', label: 'Hoàn thành', dot: '#10b981' },
-  { key: 'has_findings', label: 'Có lỗi', dot: '#dc2626' },
-  { key: 'overdue', label: 'Quá hạn', dot: '#dc2626' },
+  { key: 'all', label: 'Tất cả' },
+  { key: 'assigned', label: 'Chưa chấm' },
+  { key: 'in_progress', label: 'Đang chấm' },
+  { key: 'awaiting', label: 'Đã nộp' },
+  { key: 'completed', label: 'Hoàn thành' },
+  { key: 'has_findings', label: 'Có lỗi' },
+  { key: 'overdue', label: 'Quá hạn' },
 ]
 
 const isActive = (i: InspectionResponse) => i.status === 'ASSIGNED' || i.status === 'IN_PROGRESS'

@@ -2,7 +2,7 @@ import imageCompression from 'browser-image-compression'
 import { useCallback, useState } from 'react'
 import { IMAGE_MAX_DIMENSION_PX, IMAGE_MAX_SIZE_MB } from '@/constants/app.constants'
 import { mediaApi } from '@/features/media/api/media.api'
-import { enqueueOfflineMedia } from '@/features/media/utils/offline-media-queue'
+import { enqueueOfflineMedia, toOfflineKey } from '@/features/media/utils/offline-media-queue'
 import { addWatermark } from '@/features/media/utils/watermark'
 import { getErrorMessage } from '@/lib/http'
 
@@ -48,9 +48,10 @@ export function usePhotoCapture() {
         return null
       }
 
+      // Ảnh đã nén + đóng dấu; nếu tải lỗi thì đưa chính ảnh này vào hàng đợi (không phải file gốc).
+      let readyBlob: Blob = file
       try {
         setStep('processing')
-        let readyBlob: Blob = file
         if (!isVideo) {
           const compressed = await imageCompression(file, {
             maxWidthOrHeight: IMAGE_MAX_DIMENSION_PX,
@@ -76,7 +77,7 @@ export function usePhotoCapture() {
           })
           setStep('done')
           return {
-            objectKey: `offline:${offlineId}`,
+            objectKey: toOfflineKey(offlineId),
             previewUrl: URL.createObjectURL(readyBlob),
             sizeBytes: readyBlob.size,
             takenAt: new Date().toISOString(),
@@ -107,16 +108,16 @@ export function usePhotoCapture() {
               id: offlineId,
               inspectionId: ctx.inspectionId,
               criterionId: ctx.criterionId,
-              blob: file,
+              blob: readyBlob,
               fileName: file.name,
-              contentType: file.type,
+              contentType: readyBlob.type || file.type,
               createdAt: Date.now(),
             })
             setStep('done')
             return {
-              objectKey: `offline:${offlineId}`,
-              previewUrl: URL.createObjectURL(file),
-              sizeBytes: file.size,
+              objectKey: toOfflineKey(offlineId),
+              previewUrl: URL.createObjectURL(readyBlob),
+              sizeBytes: readyBlob.size,
               takenAt: new Date().toISOString(),
               isOffline: true,
             }

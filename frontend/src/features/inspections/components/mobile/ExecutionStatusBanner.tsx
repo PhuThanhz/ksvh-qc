@@ -1,12 +1,19 @@
-import type { CSSProperties } from 'react'
+import type { ReactNode } from 'react'
 
 interface Props {
   isOnline: boolean
   pendingCount: number
   isSyncing: boolean
+  syncError?: string | null
+  onRetry?: () => void
   status?: string
   cancelReason?: string
 }
+
+type Tone = 'warning' | 'danger' | 'success'
+
+const TONE_COLOR: Record<Tone, string> = { warning: '#ff9500', danger: '#ff3b30', success: '#34c759' }
+const TONE_ICON: Record<Tone, string> = { warning: '!', danger: '!', success: '✓' }
 
 const STATUS_MESSAGE: Record<string, string> = {
   SUBMITTED: 'Phiếu chấm đã được nộp. Đang xử lý lỗi.',
@@ -14,33 +21,58 @@ const STATUS_MESSAGE: Record<string, string> = {
   COMPLETED: 'Phiếu chấm đã hoàn thành.',
 }
 
-const bannerStyle = (tone: 'warning' | 'success' | 'danger'): CSSProperties => ({
-  padding: '8px 12px',
-  marginBottom: 10,
-  borderRadius: 'var(--radius-md)',
-  fontSize: 13,
-  fontWeight: 600,
-  color: `var(--app-${tone})`,
-  background: `var(--app-${tone}-bg)`,
-  border: `1px solid var(--app-${tone}-border)`,
-})
+function Notice({ tone, title, detail, action }: { tone: Tone; title: string; detail?: string; action?: ReactNode }) {
+  return (
+    <div role="status" className="ios-card ios-notice">
+      <span className="ios-notice__icon" style={{ background: TONE_COLOR[tone] }} aria-hidden>
+        {TONE_ICON[tone]}
+      </span>
+      <span className="ios-notice__text">
+        {title}
+        {detail && <span className="ios-notice__detail">{detail}</span>}
+      </span>
+      {action}
+    </div>
+  )
+}
 
-/** Băng offline / ảnh chờ tải và băng trạng thái phiếu đã đóng (chỉ đọc). */
-export function ExecutionStatusBanner({ isOnline, pendingCount, isSyncing, status, cancelReason }: Props) {
+/** Thông báo ngoại tuyến / ảnh chờ tải (kèm lỗi + Thử lại) và trạng thái phiếu đã đóng, dạng một dòng gọn kiểu iOS. */
+export function ExecutionStatusBanner({ isOnline, pendingCount, isSyncing, syncError, onRetry, status, cancelReason }: Props) {
   const closedMessage =
     status === 'CANCELLED' ? `Phiếu đã bị huỷ${cancelReason ? `: ${cancelReason}` : ''}.` : status ? STATUS_MESSAGE[status] : undefined
+  const failed = isOnline && pendingCount > 0 && !!syncError && !isSyncing
+  const showSync = !isOnline || pendingCount > 0
+
+  const title = !isOnline
+    ? 'Đang ngoại tuyến'
+    : failed
+      ? `Chưa tải lên được ${pendingCount} tệp`
+      : `Đang tải lên ${pendingCount} tệp…`
+  const detail = !isOnline
+    ? pendingCount > 0
+      ? `${pendingCount} tệp sẽ tự tải lên khi có mạng.`
+      : 'Kết quả vẫn được lưu nháp trên máy.'
+    : failed
+      ? (syncError ?? undefined)
+      : undefined
 
   return (
     <>
-      {(!isOnline || pendingCount > 0) && (
-        <div role="status" style={bannerStyle('warning')}>
-          {!isOnline ? '⚠ Đang offline. ' : ''}
-          {pendingCount > 0
-            ? `Còn ${pendingCount} tệp chờ tải lên.${isSyncing ? ' Đang đồng bộ...' : ''}`
-            : 'Dữ liệu được lưu nháp an toàn.'}
-        </div>
+      {showSync && (
+        <Notice
+          tone={failed ? 'danger' : 'warning'}
+          title={title}
+          detail={detail}
+          action={
+            isOnline && pendingCount > 0 && onRetry ? (
+              <button type="button" className="ios-notice__action" disabled={isSyncing} onClick={onRetry}>
+                {isSyncing ? 'Đang thử…' : 'Thử lại'}
+              </button>
+            ) : undefined
+          }
+        />
       )}
-      {closedMessage && <div style={bannerStyle(status === 'CANCELLED' ? 'danger' : 'success')}>{closedMessage}</div>}
+      {closedMessage && <Notice tone={status === 'CANCELLED' ? 'danger' : 'success'} title={closedMessage} />}
     </>
   )
 }

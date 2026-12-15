@@ -1,4 +1,4 @@
-import { Button, Card, Space } from 'antd-mobile'
+import { Button, Card } from 'antd-mobile'
 import { confirmMobile, mobileToast } from '@/components/feedback/mobileFeedback'
 import { useInspectionMutations, useInspections } from '@/features/inspections/hooks/useInspectionData'
 import type { InspectionResponse } from '@/features/inspections/inspection.types'
@@ -31,37 +31,34 @@ export function AckInspectionList() {
   }
 
   return (
-    <Space direction="vertical" block>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div className="qc-section-header">
-        <span className="qc-section-header__title">Phiếu chờ bạn xác nhận đã xem ({items.length})</span>
-        <div className="qc-section-header__line" />
+        <span className="qc-section-header__title">Chờ bạn xác nhận đã xem ({items.length})</span>
       </div>
       <div className="qc-card-grid">
         {items.map((ins) => (
           <Card key={ins.id} className="qc-task-card">
             <div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--app-text)' }}>{ins.restaurantName}</div>
-              <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>
-                {ins.code} · Chuyên viên {ins.inspectorName ?? '—'}
+              <div className="qc-card__top">
+                <div className="qc-card__title">{ins.restaurantName}</div>
+                <span className="qc-status qc-tone--green">Không có lỗi</span>
+              </div>
+              <div className="qc-card__meta">
+                {ins.code} · {ins.passedCriteria}/{ins.totalCriteria} tiêu chí đạt
+              </div>
+              <div className="qc-card__sub">
+                Chuyên viên {ins.inspectorName ?? '—'}
                 {ins.submittedAt ? ` · Gửi ${formatDateTime(ins.submittedAt)}` : ''}
               </div>
-              <div style={{ fontSize: 13, color: 'var(--app-success)', marginTop: 6 }}>
-                Không có lỗi vi phạm · {ins.passedCriteria}/{ins.totalCriteria} tiêu chí đạt
-              </div>
             </div>
-            <Button
-              block
-              size="small"
-              color="primary"
-              style={{ marginTop: 10 }}
-              loading={acknowledge.isPending}
-              onClick={() => void onAck(ins)}
-            >
-              Xác nhận đã xem
-            </Button>
+            <div className="qc-card__actions">
+              <Button className="qc-btn qc-btn--tinted" loading={acknowledge.isPending} onClick={() => void onAck(ins)}>
+                Xác nhận đã xem
+              </Button>
+            </div>
           </Card>
         ))}
       </div>
-    </Space>
+    </div>
   )
 }

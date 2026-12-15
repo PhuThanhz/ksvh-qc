@@ -1,5 +1,5 @@
 import { TextArea, Toast } from 'antd-mobile'
-import { memo, type ChangeEvent, type CSSProperties } from 'react'
+import { memo, type ChangeEvent } from 'react'
 import { CriterionEvidenceSection } from '@/features/inspections/components/CriterionEvidenceSection'
 import { FindingRemediationInfo } from '@/features/inspections/components/FindingRemediationInfo'
 import { usePhotoCapture } from '@/features/media'
@@ -33,17 +33,6 @@ interface Props {
   /** Tô viền đỏ khi bấm Gửi mà tiêu chí này còn thiếu. */
   highlighted?: boolean
 }
-
-const INDEX_BADGE_STYLE: CSSProperties = {
-  flex: 'none', minWidth: 26, height: 26, padding: '0 6px', borderRadius: 'var(--radius-full)',
-  background: 'var(--app-info-bg)', color: 'var(--app-info)', fontSize: 12, fontWeight: 700,
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-}
-
-const TEXTAREA_STYLE = {
-  '--font-size': '14px', background: 'var(--app-surface)', padding: '8px 10px',
-  borderRadius: 'var(--radius-sm)', border: '1px solid var(--app-border)',
-} as CSSProperties
 
 const splitUrls = (urls?: string) => (urls ? urls.split(',').map((u) => u.trim()).filter(Boolean) : [])
 
@@ -113,21 +102,13 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
   return (
     <div
       id={criterionAnchorId(item.criterionId)}
-      style={{
-        scrollMarginTop: 84,
-        background: 'var(--app-surface)',
-        borderRadius: 'var(--radius-lg)',
-        padding: 14,
-        border: showError ? '2px solid var(--app-danger)' : '1px solid var(--app-border)',
-        boxShadow: showError ? '0 0 0 4px var(--app-danger-bg)' : '0 1px 3px rgba(15, 23, 42, 0.06)',
-        transition: 'border-color 0.2s, box-shadow 0.2s',
-      }}
+      className={`ios-criterion${showError ? ' ios-criterion--error' : ''}`}
     >
-      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-        <span style={INDEX_BADGE_STYLE}>{index}</span>
+      <div className="ios-criterion__head">
+        <span className="ios-criterion__index">{index}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.4, color: 'var(--app-text)' }}>{item.criterionName}</div>
-          <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>
+          <div className="ios-criterion__title">{item.criterionName}</div>
+          <div className="ios-criterion__meta">
             {item.criterionCode} · Ảnh hưởng {item.baseImpact}/5
           </div>
         </div>
@@ -144,29 +125,21 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
       <ExecutionResultSegmented value={rating.result} disabled={readOnly} onChange={handleSetResult} />
 
       {showHint && missing && (
-        <div role="alert" style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: showError ? 'var(--app-danger)' : 'var(--app-warning)' }}>
-          ⚠ {MISSING_MESSAGE[missing]}
+        <div role="alert" className={`ios-criterion__hint${showError ? ' ios-criterion__hint--error' : ''}`}>
+          {MISSING_MESSAGE[missing]}
         </div>
       )}
 
       {(rating.result === 'FAIL' || rating.result === 'NA') && (
-        <div
-          style={{
-            marginTop: 10,
-            padding: 10,
-            borderRadius: 'var(--radius-md)',
-            background: rating.result === 'FAIL' ? 'var(--app-danger-bg)' : 'var(--app-surface-muted)',
-            border: `1px solid ${rating.result === 'FAIL' ? 'var(--app-danger-border)' : 'var(--app-border)'}`,
-          }}
-        >
+        <div className="ios-criterion__detail">
           <TextArea
+            className="ios-criterion__textarea"
             placeholder={commentPlaceholder}
             rows={2}
             autoSize={{ minRows: 2, maxRows: 6 }}
             readOnly={readOnly}
             value={rating.comment ?? ''}
             onChange={handleSetComment}
-            style={TEXTAREA_STYLE}
           />
 
           {rating.result === 'FAIL' && (

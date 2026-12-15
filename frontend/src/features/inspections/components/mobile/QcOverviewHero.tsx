@@ -3,6 +3,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { InspectionResponse } from '@/features/inspections/inspection.types'
+import { dayPartOf, greetingOf } from '@/utils/greeting'
 
 interface Props {
   fullName: string
@@ -18,9 +19,8 @@ interface Props {
 export function QcOverviewHero({ fullName, roleTitle, firstTask, canPerform, canCreateInspection, onOpenCreate }: Props) {
   const navigate = useNavigate()
   const [{ greeting, dateLabel }] = useState(() => {
-    const hour = new Date().getHours()
     return {
-      greeting: hour < 12 ? 'Chào buổi sáng' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối',
+      greeting: greetingOf(dayPartOf(new Date().getHours())),
       dateLabel: dayjs().format('dddd, DD/MM'),
     }
   })

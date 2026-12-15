@@ -32,7 +32,6 @@ export function TaskFilterChips({ value, counts, onChange }: Props) {
               .join(' ')}
             onClick={() => onChange(opt.key)}
           >
-            {opt.dot && <span className="qc-task-chip__dot" style={{ background: opt.dot }} />}
             <span className="qc-task-chip__label">{opt.label}</span>
             <span className="qc-task-chip__count">{count}</span>
           </button>

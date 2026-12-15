@@ -1,3 +1,4 @@
+import { ClockCircleOutlined } from '@ant-design/icons'
 import { Button, Card } from 'antd-mobile'
 import dayjs from 'dayjs'
 import { FINDING_STATUS_META } from '../../constants/status'
@@ -13,14 +14,15 @@ interface Props {
   onAction: (finding: FindingResponse, action: FindingActionType) => void
 }
 
-const RISK_TONE: Record<string, string> = { M1: 'low', M2: 'medium', M3: 'high', M4: 'critical' }
+/** Màu mức rủi ro M1–M4: xanh lá → cam → đỏ. */
+const RISK_TONE: Record<string, string> = { M1: 'green', M2: 'orange', M3: 'red', M4: 'red' }
 
-/** Nhãn trạng thái dịu màu theo nhóm: chờ phản hồi/khiếu nại (cam), đang xử lý (xanh), xong (xanh lá). */
+/** Màu trạng thái theo nhóm: chờ phản hồi/khiếu nại (cam), đang xử lý (xanh), xong (xanh lá), bỏ lỗi (xám). */
 function statusTone(status: FindingResponse['status']): string {
-  if (status === 'CLOSED') return 'done'
-  if (status === 'DISMISSED') return 'muted'
-  if (status === 'CONFIRMED' || status === 'REMEDIATING') return 'active'
-  return 'waiting'
+  if (status === 'CLOSED') return 'green'
+  if (status === 'DISMISSED') return 'gray'
+  if (status === 'CONFIRMED' || status === 'REMEDIATING') return 'blue'
+  return 'orange'
 }
 
 export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVerify = false, onAction }: Props) {
@@ -30,81 +32,74 @@ export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVer
   // Mô tả tự sinh ("Phát hiện lỗi [mã] tại …: tên tiêu chí") chỉ lặp lại tiêu chí → ẩn; chỉ hiện ghi chú thật của chuyên viên.
   const rawNote = f.description?.trim()
   const note = rawNote && !rawNote.startsWith('Phát hiện lỗi') && !rawNote.includes(f.criterionName) ? rawNote : null
-  const dueTone = overdueDays > 0 ? 'late' : overdueDays >= -2 ? 'soon' : 'normal'
+  const dueTone = overdueDays > 0 ? 'red' : overdueDays >= -2 ? 'orange' : 'gray'
+
+  const info =
+    f.status === 'APPEALED'
+      ? `Đang thẩm định khiếu nại · Hội đồng ${f.appealReviews?.length || 2} người`
+      : f.status === 'APPEAL_MEETING'
+        ? 'Đang họp thống nhất · Quản lý KSVH chủ trì'
+        : f.status === 'PENDING_VERIFICATION' && !canVerify
+          ? 'Đã gửi khắc phục · Chờ Chuyên viên KSVH nghiệm thu'
+          : null
 
   return (
-    <Card className="qc-task-card qc-finding-card">
-      <div className="qc-finding-card__top">
-        <div className="qc-finding-card__restaurant">{f.restaurantName}</div>
-        <span className={`qc-finding-card__status qc-finding-card__status--${statusTone(f.status)}`}>{statusLabel}</span>
-      </div>
-
-      <div className="qc-finding-card__criterion">{f.criterionName}</div>
-
-      {note && <div className="qc-finding-card__note">{note}</div>}
-
-      <div className="qc-finding-card__chips">
-        <span
-          className={`qc-finding-card__chip qc-finding-card__risk qc-finding-card__risk--${RISK_TONE[f.riskLevelCode] ?? 'medium'}`}
-          title={`${f.riskLevelCode} · ${f.riskLevelName} · ${f.criterionCode}`}
-        >
-          {f.riskLevelCode} · {f.riskLevelName}
-        </span>
-        {f.violationCount > 1 && <span className="qc-finding-card__chip">Lần {f.violationCount}</span>}
-        {f.deadlineDate && isOpen && (
-          <span className={`qc-finding-card__chip qc-finding-card__due--${dueTone}`}>
-            {overdueDays > 0 ? `Quá hạn ${overdueDays} ngày` : `Hạn ${formatDate(f.deadlineDate)}`}
-          </span>
-        )}
-      </div>
-
+    <Card className="qc-task-card">
       <div>
-        {f.status === 'OPEN' && canRespond && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 10 }}>
-            <Button size="small" color="primary" onClick={() => onAction(f, 'CONFIRM')}>
-              Xác nhận lỗi
-            </Button>
-            <Button size="small" fill="outline" onClick={() => onAction(f, 'APPEAL')}>
-              Khiếu nại
-            </Button>
-          </div>
-        )}
+        <div className="qc-card__top">
+          <div className="qc-card__title">{f.restaurantName}</div>
+          <span className={`qc-status qc-tone--${statusTone(f.status)}`}>{statusLabel}</span>
+        </div>
+        <div className="qc-card__text qc-card__text--clamp">{f.criterionName}</div>
+        {note && <div className="qc-card__meta qc-card__meta--clamp">{note}</div>}
 
-        {f.status === 'APPEALED' && (
-          <div style={{ marginTop: 8, fontSize: 12, color: 'var(--app-text-body)', textAlign: 'center', background: 'var(--app-surface-sunken)', padding: 6, borderRadius: 6 }}>
-            Đang thẩm định khiếu nại · Hội đồng gồm {f.appealReviews?.length || 2} người
-          </div>
-        )}
+        <div className="qc-card__facts" title={`${f.riskLevelCode} · ${f.riskLevelName} · ${f.criterionCode}`}>
+          <span className={`qc-card__fact qc-tone--${RISK_TONE[f.riskLevelCode] ?? 'orange'}`}>
+            <span className="qc-cal__dot" />
+            {f.riskLevelCode} · {f.riskLevelName}
+          </span>
+          {f.violationCount > 1 && <span className="qc-card__fact">Lần {f.violationCount}</span>}
+          {f.deadlineDate && isOpen && (
+            <span className={`qc-card__fact qc-tone--${dueTone}`}>
+              <ClockCircleOutlined />
+              {overdueDays > 0 ? `Quá hạn ${overdueDays} ngày` : `Hạn ${formatDate(f.deadlineDate)}`}
+            </span>
+          )}
+        </div>
+        {info && <div className="qc-card__note">{info}</div>}
+      </div>
 
-        {f.status === 'APPEAL_MEETING' && (
-          <div style={{ marginTop: 8, fontSize: 12, color: 'var(--app-text-body)', textAlign: 'center', background: 'var(--app-surface-sunken)', padding: 6, borderRadius: 6 }}>
-            Đang họp thống nhất bất đồng · Quản lý KSVH chủ trì
-          </div>
-        )}
-
-        {f.status === 'CONFIRMED' && canRemediate && (
-          <Button block size="small" color="primary" style={{ marginTop: 10 }} onClick={() => onAction(f, 'REMEDIATION_PLAN')}>
+      {f.status === 'OPEN' && canRespond && (
+        <div className="qc-card__actions">
+          <Button className="qc-btn qc-btn--filled" onClick={() => onAction(f, 'CONFIRM')}>
+            Xác nhận lỗi
+          </Button>
+          <Button className="qc-btn qc-btn--gray" onClick={() => onAction(f, 'APPEAL')}>
+            Khiếu nại
+          </Button>
+        </div>
+      )}
+      {f.status === 'CONFIRMED' && canRemediate && (
+        <div className="qc-card__actions">
+          <Button className="qc-btn qc-btn--filled" onClick={() => onAction(f, 'REMEDIATION_PLAN')}>
             Lập kế hoạch khắc phục
           </Button>
-        )}
-
-        {f.status === 'REMEDIATING' && canRemediate && (
-          <Button block size="small" color="success" style={{ marginTop: 10 }} onClick={() => onAction(f, 'SUBMIT_REMEDIATION')}>
-            Gửi ảnh / Bằng chứng khắc phục
+        </div>
+      )}
+      {f.status === 'REMEDIATING' && canRemediate && (
+        <div className="qc-card__actions">
+          <Button className="qc-btn qc-btn--tinted" onClick={() => onAction(f, 'SUBMIT_REMEDIATION')}>
+            Gửi bằng chứng khắc phục
           </Button>
-        )}
-
-        {f.status === 'PENDING_VERIFICATION' &&
-          (canVerify ? (
-            <Button block size="small" color="primary" style={{ marginTop: 10 }} onClick={() => onAction(f, 'VERIFY')}>
-              Nghiệm thu khắc phục
-            </Button>
-          ) : (
-            <div style={{ marginTop: 8, fontSize: 12, color: 'var(--app-text-body)', textAlign: 'center', background: 'var(--app-surface-sunken)', padding: 6, borderRadius: 6 }}>
-              Đã gửi khắc phục · Đang chờ Chuyên viên KSVH nghiệm thu
-            </div>
-          ))}
-      </div>
+        </div>
+      )}
+      {f.status === 'PENDING_VERIFICATION' && canVerify && (
+        <div className="qc-card__actions">
+          <Button className="qc-btn qc-btn--filled" onClick={() => onAction(f, 'VERIFY')}>
+            Nghiệm thu khắc phục
+          </Button>
+        </div>
+      )}
     </Card>
   )
 }

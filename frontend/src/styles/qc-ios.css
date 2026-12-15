@@ -1,0 +1,258 @@
+/* ==========================================================================
+   /qc – thẻ kiểu widget iOS trên hình nền người dùng chọn
+   Nguyên tắc: thẻ trắng kính, không viền; trạng thái là chữ màu + chấm nhỏ (không tô nền);
+   thông tin phụ là một dòng xám nối bằng "·"; nút kiểu iOS (đặc hoặc nhạt), một màu nhấn xanh.
+   ========================================================================== */
+.qc-shell {
+  --ios-blue: #007aff;
+  --ios-blue-tint: rgba(0, 122, 255, 0.12);
+  --ios-green: #248a3d;
+  --ios-orange: #c93400;
+  --ios-red: #d70015;
+  --ios-label: #000000;
+  --ios-label-2: rgba(60, 60, 67, 0.62);
+  --ios-label-3: rgba(60, 60, 67, 0.4);
+  --ios-fill: rgba(118, 118, 128, 0.12);
+  --ios-fill-2: rgba(118, 118, 128, 0.08);
+  --ios-separator: rgba(60, 60, 67, 0.14);
+  --ios-widget-bg: rgba(255, 255, 255, 0.94);
+  --ios-widget-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- Thẻ widget dùng chung ---- */
+.qc-shell .qc-task-card,
+.qc-shell .qc-surface-card,
+.qc-shell .qc-task-filter,
+.qc-widget {
+  background: var(--ios-widget-bg) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: none !important;
+  border-radius: 20px !important;
+  box-shadow: var(--ios-widget-shadow) !important;
+}
+.qc-shell .qc-task-card { padding: 0; transform: none !important; }
+.qc-shell .qc-task-card .adm-card-body { padding: 16px; }
+.qc-widget { padding: 16px; }
+
+/* ---- Tiêu đề mục trên hình nền ---- */
+.qc-shell .qc-section-header__title { font-size: 20px; letter-spacing: -0.02em; }
+.qc-shell .qc-section-header__line { display: none; }
+
+/* ---- Nội dung thẻ ---- */
+.qc-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.qc-card__title {
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--ios-label);
+}
+.qc-card__text { margin-top: 4px; font-size: 15px; line-height: 1.4; color: var(--ios-label); }
+.qc-card__text--clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.qc-card__meta { margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--ios-label-2); }
+.qc-card__meta--clamp { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.qc-card__sub { margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--ios-label-3); }
+.qc-card__facts {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--ios-label-2);
+}
+.qc-card__fact { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.qc-card__fact .anticon { font-size: 12px; }
+.qc-card__note {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ios-fill-2);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ios-label-2);
+}
+.qc-card__divider { height: 0.5px; margin: 12px 0 0; background: var(--ios-separator); }
+.qc-card__score { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Trạng thái: chữ màu + chấm, không nền */
+.qc-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.qc-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+.qc-tone--blue { color: var(--ios-blue); }
+.qc-tone--green { color: var(--ios-green); }
+.qc-tone--orange { color: var(--ios-orange); }
+.qc-tone--red { color: var(--ios-red); }
+.qc-tone--gray { color: var(--ios-label-3); }
+.qc-tone--purple { color: #8944ab; }
+
+/* Thanh tiến độ mảnh */
+.qc-meter { height: 4px; margin-top: 8px; border-radius: 4px; background: var(--ios-fill); overflow: hidden; }
+.qc-meter__fill { height: 100%; border-radius: 4px; background: var(--ios-blue); }
+
+/* ---- Nút kiểu iOS (dùng trên antd-mobile Button) ---- */
+.qc-card__actions { margin-top: 14px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.adm-button.qc-btn {
+  --border-radius: 12px;
+  --border-width: 0;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.adm-button.qc-btn--filled { --background-color: var(--ios-blue); --text-color: #fff; }
+.adm-button.qc-btn--tinted { --background-color: var(--ios-blue-tint); --text-color: var(--ios-blue); }
+.adm-button.qc-btn--gray { --background-color: var(--ios-fill); --text-color: var(--ios-label); }
+.adm-button.qc-btn--green { --background-color: #34c759; --text-color: #fff; }
+.qc-link {
+  width: 100%;
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ios-blue);
+  cursor: pointer;
+}
+.qc-link .anticon { font-size: 12px; color: var(--ios-label-3); }
+
+/* ---- Bộ lọc Việc chấm ---- */
+.qc-shell .qc-task-filter { padding: 12px; }
+.qc-shell .qc-task-search { background: var(--ios-fill); border-radius: 10px; height: 40px; }
+.qc-shell .qc-task-search__icon { color: var(--ios-label-2); }
+.qc-shell .qc-task-chip {
+  height: 34px;
+  border: none;
+  background: var(--ios-fill-2);
+  color: var(--ios-label);
+  font-size: 14px;
+  font-weight: 500;
+}
+.qc-shell .qc-task-chip__count { background: transparent; color: var(--ios-label-2); font-weight: 500; min-width: 0; padding: 0; }
+.qc-shell .qc-task-chip--alert .qc-task-chip__count { background: transparent; color: var(--ios-red); font-weight: 600; }
+.qc-shell .qc-task-chip--active { background: var(--ios-blue); color: #fff; }
+.qc-shell .qc-task-chip--active .qc-task-chip__count { background: transparent; color: rgba(255, 255, 255, 0.8); }
+
+/* ---- Lịch kiểu Calendar iOS ---- */
+.qc-shell .qc-calendar-day {
+  min-height: 44px;
+  padding: 4px 0 5px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ios-label);
+}
+.qc-shell .qc-calendar-day:hover { background: var(--ios-fill-2); border: none; }
+.qc-shell .qc-calendar-day--outside { opacity: 0.3; }
+.qc-shell .qc-calendar-day--today { background: transparent; color: #ff3b30; }
+.qc-shell .qc-calendar-day--selected { background: var(--ios-blue) !important; color: #fff !important; }
+.qc-cal__weekday { padding: 4px 0; text-align: center; font-size: 12px; font-weight: 500; color: var(--ios-label-3); }
+.qc-cal__dots { display: flex; gap: 3px; height: 6px; align-items: center; }
+.qc-cal__dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.qc-cal__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--ios-separator);
+  font-size: 12px;
+  color: var(--ios-label-2);
+}
+.qc-cal__legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ---- Thanh tháng + thống kê (tab Lịch) ---- */
+.qc-month-nav { display: flex; align-items: center; gap: 4px; }
+.qc-month-nav__title { flex: 1; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--ios-label); }
+.qc-icon-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ios-blue);
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.qc-icon-btn:active { background: var(--ios-fill); }
+.qc-text-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 4px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ios-blue);
+  cursor: pointer;
+}
+.qc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); margin-top: 12px; }
+.qc-stats__item { padding: 0 4px; border-left: 0.5px solid var(--ios-separator); }
+.qc-stats__item:first-child { border-left: none; padding-left: 0; }
+.qc-stats__value { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.qc-stats__label { font-size: 12px; color: var(--ios-label-2); }
+
+/* Danh sách lịch trình: hàng kiểu danh sách iOS */
+.qc-list { display: flex; flex-direction: column; }
+.qc-list__row { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+.qc-list__row + .qc-list__row { border-top: 0.5px solid var(--ios-separator); }
+.qc-list__date { flex: none; width: 44px; text-align: center; }
+.qc-list__dow { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--ios-red); }
+.qc-list__day { font-size: 22px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; color: var(--ios-label); }
+.qc-list__body { flex: 1; min-width: 0; }
+.qc-list__aside { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.adm-button.qc-btn--small { min-height: 32px; --border-radius: 16px; padding: 0 14px; font-size: 14px; }
+
+/* Chấm màu dùng màu hệ thống tươi (chữ dùng bản đậm hơn để đủ tương phản). */
+.qc-status.qc-tone--orange::before,
+.qc-cal__dot.qc-tone--orange,
+.qc-tone--orange > .qc-cal__dot { background: #ff9500; }
+.qc-status.qc-tone--green::before,
+.qc-cal__dot.qc-tone--green,
+.qc-tone--green > .qc-cal__dot { background: #34c759; }
+.qc-status.qc-tone--red::before,
+.qc-tone--red > .qc-cal__dot { background: #ff3b30; }
+
+/* Hàng danh sách bấm được (giống ô danh sách iOS có mũi tên). */
+.qc-list__row--button {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.qc-list__row--button:active { opacity: 0.6; }
+.qc-list__title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qc-list__chevron { flex: none; font-size: 12px; color: var(--ios-label-3); }
+
+/* Thẻ phiếu/lỗi: trạng thái là dòng nhãn nhỏ phía trên tên, để tên không bị bóp hẹp trên lưới 2–3 cột. */
+.qc-task-card .qc-card__top { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }

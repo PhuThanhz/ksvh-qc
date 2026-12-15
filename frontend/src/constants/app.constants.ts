@@ -19,6 +19,9 @@ export const IMAGE_MAX_DIMENSION_PX = 1600
 export const IMAGE_MAX_SIZE_MB = 0.6
 export const IMAGE_JPEG_QUALITY = 0.85
 
+/** Ảnh trong hàng đợi ngoại tuyến: chu kỳ tự thử tải lại khi có mạng. */
+export const OFFLINE_SYNC_RETRY_MS = 20_000
+
 /** Số lần TanStack Query thử lại khi lỗi mạng/5xx (không thử lại lỗi 4xx). */
 export const QUERY_MAX_RETRIES = 2
 

@@ -68,6 +68,17 @@ export async function removeOfflineMedia(id: string): Promise<void> {
   })
 }
 
+/** Tiền tố object key tạm của ảnh đang nằm trong hàng đợi (vd `offline:offline_123_ab`). */
+export const OFFLINE_KEY_PREFIX = 'offline:'
+
+export const toOfflineKey = (id: string) => `${OFFLINE_KEY_PREFIX}${id}`
+
+/** Xoá toàn bộ ảnh chờ của một phiếu (sau khi phiếu đã gửi). */
+export async function clearQueuedMedia(inspectionId: number): Promise<void> {
+  const items = await getQueuedMediaByInspection(inspectionId)
+  await Promise.all(items.map((m) => removeOfflineMedia(m.id)))
+}
+
 export async function countQueuedMedia(inspectionId?: number): Promise<number> {
   try {
     const db = await openDb()

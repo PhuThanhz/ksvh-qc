@@ -1,10 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CriterionRating } from '@/features/inspections/components/InspectionCriterionCard'
 import type { ItemResult } from '@/features/inspections/inspection.types'
-import { useOfflineSync } from '@/features/media'
+import { OFFLINE_KEY_PREFIX, toOfflineKey, useOfflineSync } from '@/features/media'
 
 const DRAFT_PREFIX = 'qc_draft_ins_'
 const SAVE_DEBOUNCE_MS = 350
+
+const splitEvidence = (urls?: string) =>
+  (urls ?? '')
+    .split(',')
+    .map((u) => u.trim())
+    .filter(Boolean)
+
+const offlineIdsOf = (urls?: string) =>
+  splitEvidence(urls)
+    .filter((u) => u.startsWith(OFFLINE_KEY_PREFIX))
+    .map((u) => u.slice(OFFLINE_KEY_PREFIX.length))
 
 export function useInspectionDraft(insId: number, status?: string) {
   const [overrides, setOverrides] = useState<Record<number, Partial<CriterionRating>>>(() => {
@@ -21,17 +32,32 @@ export function useInspectionDraft(insId: number, status?: string) {
     latestRef.current = { overrides, insId, status }
   }, [overrides, insId, status])
 
-  const { isOnline, pendingCount, isSyncing } = useOfflineSync(insId, (critId, newKey) => {
+  // Ảnh ngoại tuyến còn được dùng (mọi tiêu chí) và bắt buộc phải tải xong (tiêu chí Không đạt).
+  const { referencedIds, requiredIds } = useMemo(() => {
+    const referenced: string[] = []
+    const required: string[] = []
+    for (const o of Object.values(overrides)) {
+      const ids = offlineIdsOf(o.evidenceUrls)
+      referenced.push(...ids)
+      if (o.result === 'FAIL') required.push(...ids)
+    }
+    return { referencedIds: referenced, requiredIds: required }
+  }, [overrides])
+
+  const onSynced = useCallback((offlineId: string, critId: number, newKey: string) => {
+    const oldKey = toOfflineKey(offlineId)
     setOverrides((prev) => {
-      const cur = prev[critId]?.evidenceUrls ?? ''
-      const updated = cur
-        .split(',')
-        .map((u) => u.trim())
-        .filter((u) => !u.startsWith('offline:'))
-        .concat(newKey)
+      const updated = splitEvidence(prev[critId]?.evidenceUrls)
+        .map((u) => (u === oldKey ? newKey : u))
         .join(', ')
       return { ...prev, [critId]: { ...prev[critId], evidenceUrls: updated } }
     })
+  }, [])
+
+  const { isOnline, pendingCount, isSyncing, syncError, syncPending } = useOfflineSync(insId, {
+    referencedIds,
+    requiredIds,
+    onSynced,
   })
 
   useEffect(() => {
@@ -99,6 +125,8 @@ export function useInspectionDraft(insId: number, status?: string) {
     isOnline,
     pendingCount,
     isSyncing,
+    syncError,
+    syncPending,
     setCriterionResult,
     setCriterionComment,
     setCriterionEvidence,

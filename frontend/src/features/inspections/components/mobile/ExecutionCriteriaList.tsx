@@ -84,9 +84,9 @@ export function ExecutionCriteriaList({
   const ratedTotal = items.filter((it) => getRating(it).result !== 'UNRATED').length
   const failTotal = items.filter((it) => getRating(it).result === 'FAIL').length
   const filters: { value: FilterMode; label: string }[] = [
-    { value: 'all', label: `Tất cả (${items.length})` },
-    { value: 'unrated', label: `Chưa chấm (${items.length - ratedTotal})` },
-    { value: 'fail', label: `Lỗi (${failTotal})` },
+    { value: 'all', label: `Tất cả ${items.length}` },
+    { value: 'unrated', label: `Chưa chấm ${items.length - ratedTotal}` },
+    { value: 'fail', label: `Lỗi ${failTotal}` },
   ]
 
   const toggleGroup = (name: string) =>
@@ -98,35 +98,21 @@ export function ExecutionCriteriaList({
     })
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {!readOnly && items.length > 5 && (
-        <div role="tablist" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
-          {filters.map((f) => {
-            const active = filterMode === f.value
-            return (
-              <button
-                key={f.value}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setFilterMode(f.value)}
-                style={{
-                  flex: 'none',
-                  height: 32,
-                  padding: '0 14px',
-                  borderRadius: 'var(--radius-full)',
-                  border: `1px solid ${active ? 'var(--app-info)' : 'var(--app-border)'}`,
-                  background: active ? 'var(--app-info)' : 'var(--app-surface)',
-                  color: active ? 'var(--app-on-dark)' : 'var(--app-text-body)',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  fontFamily: 'inherit',
-                }}
-              >
-                {f.label}
-              </button>
-            )
-          })}
+        <div role="tablist" aria-label="Lọc tiêu chí" className="ios-segmented">
+          {filters.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              role="tab"
+              aria-selected={filterMode === f.value}
+              onClick={() => setFilterMode(f.value)}
+              className="ios-segmented__item"
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
       )}
 
@@ -165,7 +151,7 @@ export function ExecutionCriteriaList({
       })}
 
       {!readOnly && filterMode !== 'all' && [...groups.values()].every((g) => g.every((e) => !matchesFilter(filterMode, e.rating.result))) && (
-        <div style={{ padding: 24, textAlign: 'center', fontSize: 13, color: 'var(--app-text-secondary)' }}>
+        <div style={{ padding: 24, textAlign: 'center', fontSize: 15, color: 'rgba(60, 60, 67, 0.62)' }}>
           {filterMode === 'unrated' ? 'Đã chấm hết tiêu chí 🎉' : 'Chưa có tiêu chí Không đạt'}
         </div>
       )}

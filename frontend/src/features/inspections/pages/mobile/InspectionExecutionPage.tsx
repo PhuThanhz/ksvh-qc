@@ -17,6 +17,7 @@ import { ExecutionStatusBanner } from '@/features/inspections/components/mobile/
 import { ExecutionStickyProgress } from '@/features/inspections/components/mobile/ExecutionStickyProgress'
 import { ExecutionSubmitBar } from '@/features/inspections/components/mobile/ExecutionSubmitBar'
 import { getMissingRequirement, MISSING_MESSAGE } from '@/features/inspections/components/mobile/ExecutionValidation'
+import { clearQueuedMedia, OFFLINE_KEY_PREFIX } from '@/features/media'
 
 export function InspectionExecutionPage() {
   const { id } = useParams<{ id: string }>()
@@ -74,7 +75,7 @@ export function InspectionExecutionPage() {
   const onSubmitAll = async () => {
     if (!items) return
     if (pendingCount > 0) {
-      mobileToast.info(`Còn ${pendingCount} tệp chờ tải lên. Vui lòng kết nối mạng và chờ hoàn tất.`)
+      mobileToast.info(`Còn ${pendingCount} tệp chờ tải lên. Kiểm tra mạng rồi bấm "Thử lại".`)
       return
     }
     const submitItems: InspectionSubmitItemRequest[] = []
@@ -87,11 +88,18 @@ export function InspectionExecutionPage() {
         return
       }
       if (r.result === 'UNRATED') return // đã chặn ở trên, chỉ để thu hẹp kiểu
+      // Ảnh chỉ thuộc về tiêu chí Không đạt; tiêu chí đổi sang Đạt/N/A không gửi kèm ảnh cũ.
+      const evidenceUrls = r.result === 'FAIL' ? r.evidenceUrls?.trim() || undefined : undefined
+      if (evidenceUrls?.includes(OFFLINE_KEY_PREFIX)) {
+        setFocusRequest({ criterionId: it.criterionId, groupName: it.groupName || 'Khác', result: r.result, nonce: Date.now() })
+        mobileToast.fail(`Ảnh chưa tải lên được, vui lòng xoá và chụp lại: ${it.criterionName}`)
+        return
+      }
       submitItems.push({
         criterionId: it.criterionId,
         result: r.result,
         comment: r.comment?.trim() || undefined,
-        evidenceUrls: r.evidenceUrls?.trim() || undefined,
+        evidenceUrls,
       })
     }
     setFocusRequest(null)
@@ -99,6 +107,7 @@ export function InspectionExecutionPage() {
     try {
       await submit.mutateAsync({ id: insId, body: { items: submitItems } })
       clearDraft()
+      void clearQueuedMedia(insId).catch(() => undefined)
       mobileToast.success('Nộp biên bản kiểm tra thành công!')
       navigate('/qc')
     } catch (err: unknown) {
@@ -116,31 +125,30 @@ export function InspectionExecutionPage() {
   const inProgress = ins.status === 'IN_PROGRESS'
 
   return (
-    <div style={{ minHeight: '100%', paddingBottom: 80, display: 'flex', flexDirection: 'column', background: 'var(--app-surface-sunken)' }}>
-      <div style={{ background: 'var(--app-surface)', borderBottom: '1px solid var(--app-border)' }}>
-        <div style={{ maxWidth: 920, margin: '0 auto' }}>
-          <NavBar onBack={() => navigate('/qc')} style={{ fontWeight: 600 }}>
-            {ins.code}
-          </NavBar>
+    <div className="ios-exec">
+      <div className="ios-exec__chrome">
+        <div className="ios-exec__chrome-inner">
+          <NavBar onBack={() => navigate('/qc')}>{ins.code}</NavBar>
+          {inProgress && (
+            <ExecutionStickyProgress
+              ratedCount={ratedCount}
+              totalCriteria={totalCriteria}
+              passCount={ratings.filter((r) => r === 'PASS').length}
+              failCount={ratings.filter((r) => r === 'FAIL').length}
+              naCount={ratings.filter((r) => r === 'NA').length}
+            />
+          )}
         </div>
       </div>
 
-      {inProgress && (
-        <ExecutionStickyProgress
-          ratedCount={ratedCount}
-          totalCriteria={totalCriteria}
-          passCount={ratings.filter((r) => r === 'PASS').length}
-          failCount={ratings.filter((r) => r === 'FAIL').length}
-          naCount={ratings.filter((r) => r === 'NA').length}
-        />
-      )}
-
-      {/* Khung nội dung giới hạn 940px, căn giữa trên iPad/PC (xem .qc-execution-container). */}
-      <div className="qc-execution-container" style={{ flex: 1, boxSizing: 'border-box' }}>
+      {/* Khung nội dung giới hạn 940px, căn giữa trên iPad/PC (xem .ios-exec__body). */}
+      <div className="ios-exec__body">
         <ExecutionStatusBanner
           isOnline={draft.isOnline}
           pendingCount={pendingCount}
           isSyncing={draft.isSyncing}
+          syncError={draft.syncError}
+          onRetry={() => void draft.syncPending()}
           status={ins.status}
           cancelReason={ins.cancelReason}
         />

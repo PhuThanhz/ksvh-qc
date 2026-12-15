@@ -3,7 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useInspectionDraft } from './useInspectionDraft'
 
 vi.mock('@/features/media', () => ({
-  useOfflineSync: () => ({ isOnline: true, pendingCount: 0, isSyncing: false }),
+  OFFLINE_KEY_PREFIX: 'offline:',
+  toOfflineKey: (id: string) => `offline:${id}`,
+  useOfflineSync: () => ({
+    isOnline: true,
+    pendingCount: 0,
+    isSyncing: false,
+    syncError: null,
+    syncPending: () => Promise.resolve(),
+  }),
 }))
 
 describe('useInspectionDraft', () => {
