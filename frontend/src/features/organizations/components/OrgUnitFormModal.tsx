@@ -1,11 +1,13 @@
 import { ApartmentOutlined, ShopOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, Col, Form, Row } from 'antd'
+import { Button } from 'antd'
 import { useEffect, useMemo, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { FormInput } from '@/components/data-entry/FormInput'
+import { FormSection } from '@/components/data-entry/FormSection'
 import { FormSelect } from '@/components/data-entry/FormSelect'
 import { FormSwitch } from '@/components/data-entry/FormSwitch'
+import { SheetForm } from '@/components/data-entry/SheetForm'
 import { DetailDrawer } from '@/components/feedback/detail'
 import { useNotify } from '@/components/feedback/useNotify'
 import { EMPTY_ORG_UNIT, toOrgUnitFormValues, toOrgUnitPayload } from '@/features/organizations/components/orgUnitForm.mapper'
@@ -102,103 +104,73 @@ export function OrgUnitFormModal({ open, unit, fixedUnitType, onClose }: OrgUnit
       open={open}
       onClose={onClose}
       fit
+      form
       maskClosable={false}
       closeText="Huỷ"
       icon={isRestaurant ? <ShopOutlined /> : <ApartmentOutlined />}
-      title={unit ? `Chỉnh sửa ${itemLabel}` : 'Thêm đơn vị & cơ sở vận hành'}
-      subtitle={unit ? `Cập nhật thông tin ${unit.code} – ${unit.name}` : 'Chọn phân loại Nhà hàng hoặc Phòng ban và điền thông tin quản lý'}
+      title={unit ? `Chỉnh sửa ${itemLabel}` : 'Thêm đơn vị & cơ sở'}
+      subtitle={unit ? `${unit.code} – ${unit.name}` : undefined}
       actions={
         <Button type="primary" loading={save.isPending} onClick={() => void onSubmit()}>
           {unit ? 'Lưu thay đổi' : isRestaurant ? 'Tạo nhà hàng' : 'Tạo phòng ban'}
         </Button>
       }
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()} className="org-unit-form">
-        <button type="submit" hidden />
+      <SheetForm onSubmit={() => void onSubmit()}>
+        <OrgUnitTypePicker
+          value={unitType}
+          onChange={(v) => setValue('unitType', v, { shouldDirty: true, shouldValidate: true })}
+        />
 
-        {/* Bước 1: Chọn phân loại đơn vị (Nhà hàng vs Phòng ban) */}
-        <div style={{ marginBottom: 16 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 8 }}>
-            Phân loại đơn vị <span style={{ color: '#ef4444' }}>*</span>
-          </div>
-          <OrgUnitTypePicker
-            value={unitType}
-            onChange={(v) => setValue('unitType', v, { shouldDirty: true, shouldValidate: true })}
+        <FormSection title="Thông tin chung" hint={unit ? undefined : 'Mã được tự sinh theo tên, bạn có thể sửa lại.'}>
+          <FormSelect<OrgUnitFormValues, number>
+            control={control}
+            name="companyId"
+            label="Công ty trực thuộc"
+            required
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder="Chọn công ty quản lý"
+            loading={companies.isFetching}
+            options={companyOptions}
           />
-        </div>
+          <FormInput
+            control={control}
+            name="code"
+            label={isRestaurant ? 'Mã nhà hàng' : 'Mã phòng ban'}
+            required
+            maxLength={30}
+            placeholder="Tự động sinh theo tên"
+          />
+          <FormInput
+            control={control}
+            name="name"
+            label={isRestaurant ? 'Tên nhà hàng' : 'Tên phòng ban'}
+            required
+            autoFocus={!unit}
+            maxLength={200}
+            placeholder={isRestaurant ? 'VD: Marukame Udon Bến Thành' : 'VD: Phòng Đảm bảo Chất lượng & KSVH'}
+          />
+          <FormInput
+            control={control}
+            name="address"
+            label={isRestaurant ? 'Địa chỉ' : 'Địa chỉ văn phòng'}
+            maxLength={500}
+            placeholder={
+              isRestaurant
+                ? 'VD: 215-217 Lý Tự Trọng, Phường Bến Thành, Quận 1, TP.HCM'
+                : 'VD: Tầng 5, Tòa nhà V-Lotus Holdings, 9-9A Nơ Trang Long, Bình Thạnh'
+            }
+          />
+          <FormSwitch
+            control={control}
+            name="active"
+            label="Đang hoạt động"
+          />
+        </FormSection>
 
-        {/* Bước 2: Thông tin định danh cơ bản */}
-        <div className="drawer-form-card">
-          <div className="drawer-form-card__header">
-            <span className="drawer-form-card__badge drawer-form-card__badge--blue">
-              {isRestaurant ? <ShopOutlined /> : <ApartmentOutlined />} Thông tin cơ sở & Quản lý
-            </span>
-            <span className="drawer-form-card__hint">Đơn vị chủ quản, mã định danh và địa chỉ kinh doanh</span>
-          </div>
-          <div className="drawer-form-card__body">
-            <Row gutter={12}>
-            <Col xs={24} sm={15}>
-              <FormSelect<OrgUnitFormValues, number>
-                control={control}
-                name="companyId"
-                label="Công ty trực thuộc"
-                required
-                showSearch={{ optionFilterProp: 'label' }}
-                placeholder="Chọn công ty quản lý"
-                loading={companies.isFetching}
-                options={companyOptions}
-              />
-            </Col>
-            <Col xs={24} sm={9}>
-              <FormInput
-                control={control}
-                name="code"
-                label={isRestaurant ? 'Mã nhà hàng (Tự sinh)' : 'Mã phòng ban (Tự sinh)'}
-                required
-                maxLength={30}
-                placeholder="Tự động sinh theo tên"
-              />
-            </Col>
-            <Col xs={24} sm={15}>
-              <FormInput
-                control={control}
-                name="name"
-                label={isRestaurant ? 'Tên nhà hàng / Cơ sở vận hành' : 'Tên phòng ban / Bộ phận'}
-                required
-                autoFocus={!unit}
-                maxLength={200}
-                placeholder={isRestaurant ? 'VD: Marukame Udon Bến Thành' : 'VD: Phòng Đảm bảo Chất lượng & KSVH'}
-              />
-            </Col>
-            <Col xs={24} sm={9}>
-              <FormSwitch
-                control={control}
-                name="active"
-                label="Trạng thái vận hành"
-                checkedChildren="Đang hoạt động"
-                unCheckedChildren="Tạm ngưng"
-              />
-            </Col>
-            <Col span={24}>
-              <FormInput
-                control={control}
-                name="address"
-                label={isRestaurant ? 'Địa chỉ kinh doanh' : 'Địa chỉ / Vị trí văn phòng'}
-                maxLength={500}
-                placeholder={
-                  isRestaurant
-                    ? 'VD: 215-217 Lý Tự Trọng, Phường Bến Thành, Quận 1, TP.HCM'
-                    : 'VD: Tầng 5, Tòa nhà V-Lotus Holdings, 9-9A Nơ Trang Long, Bình Thạnh'
-                }
-              />
-            </Col>
-          </Row>
-        </div>
-      </div>
-
-        {/* Bước 3: Cấu hình chuyên biệt cho Nhà hàng (GPS + Ngưỡng nâng mức) */}
+        {/* Riêng cho nhà hàng: GPS + ngưỡng nâng mức */}
         {isRestaurant && <RestaurantFormSection control={control} setValue={setValue} unit={unit} />}
-      </Form>
+      </SheetForm>
     </DetailDrawer>
   )
 }

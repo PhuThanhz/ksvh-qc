@@ -43,8 +43,9 @@ export function useFindingActionSubmit(
 
   const onSubmit = async () => {
     if (!finding || !action) return
+    const vals = await form.validateFields().catch(() => null)
+    if (!vals) return // Lỗi đã hiện ngay tại ô còn thiếu
     try {
-      const vals = await form.validateFields()
       if (action === 'CONFIRM') {
         await confirm.mutateAsync(finding.id)
         notify.success('Đã xác nhận điểm không phù hợp')

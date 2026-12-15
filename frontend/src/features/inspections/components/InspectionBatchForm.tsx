@@ -1,9 +1,12 @@
-import { Alert, Button, Flex, Form, Input, Radio, Segmented, Select, Space } from 'antd'
+import { Button, Form, Input, Segmented, Select } from 'antd'
 import dayjs from 'dayjs'
 import { useEffect, useState } from 'react'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
 import { useSession } from '@/features/auth'
 import { useCriterionGroups } from '@/features/criteria/hooks/useCriteria'
 import { useTemplates } from '@/features/criteria/hooks/useTemplates'
+import { SURPRISE_SCOPE_OPTIONS } from './surpriseScope'
 import { SurpriseCriteriaPicker } from './SurpriseCriteriaPicker'
 import { useInspectionMutations, usePlans } from '@/features/inspections/hooks/useInspectionData'
 import { INSPECTION_KIND_LABEL, INSPECTION_MODE_LABEL, type InspectionBatchCreateRequest } from '@/features/inspections/inspection.types'
@@ -51,8 +54,13 @@ export function InspectionBatchForm({ onSuccess, onCancel }: Props) {
   }, [form, canPlan, user])
 
   const onSubmit = async () => {
+    let vals: InspectionBatchCreateRequest
     try {
-      const vals = await form.validateFields()
+      vals = await form.validateFields()
+    } catch {
+      return // Lỗi đã hiện ngay tại ô còn thiếu
+    }
+    try {
       if (!isPeriodic) {
         if (!vals.templateId && (!vals.criterionIds || vals.criterionIds.length === 0) && (!vals.topicGroupIds || vals.topicGroupIds.length === 0)) {
           notify.error('Vui lòng chọn mẫu phiếu hoặc ít nhất một chuyên đề/tiêu chí cần kiểm tra đột xuất')
@@ -71,162 +79,108 @@ export function InspectionBatchForm({ onSuccess, onCancel }: Props) {
     }
   }
 
+  const changeSurpriseMode = (val: 'TEMPLATE' | 'TOPICS') => {
+    setBatchSurpriseMode(val)
+    if (val === 'TEMPLATE') {
+      form.setFieldsValue({ criterionIds: undefined, topicGroupIds: undefined })
+      setCriterionIds([])
+      setTopicGroupIds([])
+    } else {
+      form.setFieldValue('templateId', undefined)
+    }
+  }
+  const byTemplate = isPeriodic || batchSurpriseMode === 'TEMPLATE'
+  const templateOptions = (templates.data?.items ?? [])
+    .filter((t) => (isPeriodic ? t.inspectionType !== 'SURPRISE' : t.inspectionType === 'SURPRISE' || !t.inspectionType))
+    .map((t) => ({
+      value: t.id,
+      label: `${t.code} - ${t.name} (${t.criterionCount} tiêu chí) ${t.companyName ? `[${t.companyName}]` : '[Dùng chung]'}`,
+    }))
+
   return (
-    <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title="Tạo đợt kiểm tra hàng loạt cho nhiều nhà hàng đồng thời cùng tiêu chí và chuyên viên."
-      />
-
-      <Form.Item
-        name="codePrefix"
-        label="Tiền tố mã biên bản"
-        rules={[{ required: true, message: 'Vui lòng nhập tiền tố mã biên bản' }]}
-        extra="Mã biên bản tự động sinh: [Tiền tố]-[Mã cơ sở] (VD: KT-202611-CH01)"
-      >
-        <Input placeholder="VD: KT-202611" />
-      </Form.Item>
-
-      <Form.Item
-        name="planId"
-        label={isPeriodic ? 'Kế hoạch kiểm tra (bắt buộc với định kỳ)' : 'Kế hoạch kiểm tra (tuỳ chọn)'}
-        rules={isPeriodic ? [{ required: true, message: 'Kiểm tra định kỳ bắt buộc chọn kế hoạch đã duyệt' }] : []}
-      >
-        <Select
-          allowClear
-          placeholder="Chọn kế hoạch đã duyệt..."
-          options={plans.data?.items.map((p) => ({ value: p.id, label: `${p.planCode} - ${p.title}` }))}
-        />
-      </Form.Item>
+    <SheetForm form={form}>
+      <FormSection title="Thông tin" hint="Mã từng phiếu = tiền tố + mã nhà hàng, VD: KT-202611-CH01.">
+        <Form.Item name="inspectionType" label="Loại kiểm tra" rules={[{ required: true }]}>
+          <Segmented
+            options={(['PERIODIC', 'SURPRISE'] as const).map((k) => ({ value: k, label: INSPECTION_KIND_LABEL[k] }))}
+            onChange={(val) => {
+              if (val === 'PERIODIC') form.setFieldValue('inspectionMode', 'ON_SITE')
+            }}
+          />
+        </Form.Item>
+        <Form.Item name="codePrefix" label="Tiền tố mã" rules={[{ required: true, message: 'Vui lòng nhập tiền tố mã' }]}>
+          <Input placeholder="VD: KT-202611" />
+        </Form.Item>
+        <Form.Item
+          name="planId"
+          label="Kế hoạch"
+          rules={isPeriodic ? [{ required: true, message: 'Kiểm tra định kỳ bắt buộc chọn kế hoạch đã duyệt' }] : []}
+        >
+          <Select
+            allowClear
+            placeholder={isPeriodic ? 'Chọn kế hoạch đã duyệt' : 'Không bắt buộc'}
+            options={plans.data?.items.map((p) => ({ value: p.id, label: `${p.planCode} - ${p.title}` }))}
+          />
+        </Form.Item>
+        {!isPeriodic && (
+          <Form.Item name="inspectionMode" label="Hình thức" rules={[{ required: true }]}>
+            <Segmented options={(['ON_SITE', 'REMOTE'] as const).map((m) => ({ value: m, label: INSPECTION_MODE_LABEL[m] }))} />
+          </Form.Item>
+        )}
+      </FormSection>
 
       <BatchRestaurantSelector form={form} restaurants={restaurants.data?.items ?? []} />
 
-      <Form.Item name="inspectionType" label="Loại kiểm tra" rules={[{ required: true }]}>
-        <Radio.Group
-          optionType="button"
-          buttonStyle="solid"
-          options={(['PERIODIC', 'SURPRISE'] as const).map((k) => ({ value: k, label: INSPECTION_KIND_LABEL[k] }))}
-          onChange={(e) => {
-            if (e.target.value === 'PERIODIC') form.setFieldValue('inspectionMode', 'ON_SITE')
-          }}
-        />
-      </Form.Item>
+      <FormSection title="Nội dung kiểm tra">
+        {!isPeriodic && (
+          <Form.Item label="Chọn theo">
+            <Segmented<'TEMPLATE' | 'TOPICS'> value={batchSurpriseMode} onChange={changeSurpriseMode} options={SURPRISE_SCOPE_OPTIONS} />
+          </Form.Item>
+        )}
+        {byTemplate ? (
+          <Form.Item name="templateId" label="Mẫu phiếu" rules={[{ required: true, message: 'Vui lòng chọn mẫu phiếu kiểm tra' }]}>
+            <Select showSearch={{ optionFilterProp: 'label' }} placeholder="Chọn mẫu phiếu" options={templateOptions} />
+          </Form.Item>
+        ) : (
+          <SurpriseCriteriaPicker
+            groups={(groups.data ?? []).filter((g) => g.active)}
+            selectedGroupIds={topicGroupIds}
+            selectedCriterionIds={criterionIds}
+            onChange={(cIds, gIds) => {
+              setCriterionIds(cIds)
+              setTopicGroupIds(gIds)
+              form.setFieldsValue({ criterionIds: cIds, topicGroupIds: gIds })
+            }}
+          />
+        )}
+      </FormSection>
+      <Form.Item name="criterionIds" noStyle />
+      <Form.Item name="topicGroupIds" noStyle />
 
-      {isPeriodic ? (
-        <Form.Item
-          name="templateId"
-          label="Mẫu phiếu kiểm tra áp dụng"
-          rules={[{ required: true, message: 'Vui lòng chọn mẫu phiếu kiểm tra' }]}
-        >
+      <FormSection title="Phân công" hint={canPlan ? undefined : 'Bạn chỉ tạo được phiếu cho chính mình.'}>
+        <Form.Item name="inspectorId" label="Chuyên viên" rules={[{ required: true, message: 'Vui lòng phân công chuyên viên' }]}>
           <Select
-            showSearch
-            placeholder="Chọn mẫu phiếu đánh giá định kỳ..."
-            filterOption={(input, opt) => (opt?.label as string)?.toLowerCase().includes(input.toLowerCase())}
-            options={templates.data?.items
-              ?.filter((t) => t.inspectionType !== 'SURPRISE')
-              .map((t) => ({
-                value: t.id,
-                label: `${t.code} - ${t.name} (${t.criterionCount} tiêu chí) ${t.companyName ? `[${t.companyName}]` : '[Dùng chung]'}`,
-              }))}
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder="Chọn chuyên viên"
+            disabled={!canPlan}
+            options={
+              !canPlan && user
+                ? [{ value: user.id, label: `${user.fullName} (${user.username})` }]
+                : users.data?.items.map((u) => ({ value: u.id, label: `${u.fullName} (${u.username})` }))
+            }
           />
         </Form.Item>
-      ) : (
-        <>
-          <div style={{ marginBottom: 12 }}>
-            <Segmented
-              value={batchSurpriseMode}
-              onChange={(val) => {
-                setBatchSurpriseMode(val as 'TEMPLATE' | 'TOPICS')
-                if (val === 'TEMPLATE') {
-                  form.setFieldsValue({ criterionIds: undefined, topicGroupIds: undefined })
-                  setCriterionIds([])
-                  setTopicGroupIds([])
-                } else {
-                  form.setFieldValue('templateId', undefined)
-                }
-              }}
-              options={[
-                { label: 'Chọn mẫu phiếu đột xuất', value: 'TEMPLATE' },
-                { label: 'Tùy biến Chuyên đề & Tiêu chí', value: 'TOPICS' },
-              ]}
-            />
-          </div>
+        <Form.Item name="notes" label="Ghi chú">
+          <Input.TextArea autoSize={{ minRows: 1, maxRows: 6 }} placeholder="Không bắt buộc" />
+        </Form.Item>
+      </FormSection>
 
-          {batchSurpriseMode === 'TEMPLATE' ? (
-            <Form.Item
-              name="templateId"
-              label="Mẫu phiếu kiểm tra đột xuất"
-              rules={[{ required: true, message: 'Vui lòng chọn mẫu phiếu đột xuất' }]}
-            >
-              <Select
-                showSearch
-                placeholder="Chọn mẫu phiếu đột xuất..."
-                filterOption={(input, opt) => (opt?.label as string)?.toLowerCase().includes(input.toLowerCase())}
-                options={templates.data?.items
-                  ?.filter((t) => t.inspectionType === 'SURPRISE' || !t.inspectionType)
-                  .map((t) => ({
-                    value: t.id,
-                    label: `${t.code} - ${t.name} (${t.criterionCount} tiêu chí) ${t.companyName ? `[${t.companyName}]` : '[Dùng chung]'}`,
-                  }))}
-              />
-            </Form.Item>
-          ) : (
-            <Form.Item
-              label="Phạm vi kiểm tra đột xuất (Nhóm chuyên đề & Từng tiêu chí nhỏ)"
-              required
-              extra="Tích chọn cả nhóm hoặc tích chọn chi tiết từng tiêu chí nhỏ áp dụng cho toàn bộ các nhà hàng đã chọn."
-            >
-              <SurpriseCriteriaPicker
-                groups={(groups.data ?? []).filter((g) => g.active)}
-                selectedGroupIds={topicGroupIds}
-                selectedCriterionIds={criterionIds}
-                onChange={(cIds, gIds) => {
-                  setCriterionIds(cIds)
-                  setTopicGroupIds(gIds)
-                  form.setFieldsValue({ criterionIds: cIds, topicGroupIds: gIds })
-                }}
-              />
-            </Form.Item>
-          )}
-          <Form.Item name="criterionIds" noStyle />
-          <Form.Item name="topicGroupIds" noStyle />
-          <Form.Item name="inspectionMode" label="Hình thức" rules={[{ required: true }]}>
-            <Radio.Group options={(['ON_SITE', 'REMOTE'] as const).map((m) => ({ value: m, label: INSPECTION_MODE_LABEL[m] }))} />
-          </Form.Item>
-        </>
-      )}
-
-      <Form.Item
-        name="inspectorId"
-        label="Chuyên viên phụ trách đợt kiểm tra"
-        rules={[{ required: true, message: 'Vui lòng chọn chuyên viên' }]}
-        extra={!canPlan ? 'Bạn chỉ có quyền khởi tạo đợt kiểm tra cho chính mình' : undefined}
-      >
-        <Select
-          showSearch
-          placeholder="Chọn chuyên viên..."
-          disabled={!canPlan}
-          filterOption={(input, opt) => (opt?.label as string)?.toLowerCase().includes(input.toLowerCase())}
-          options={!canPlan && user
-            ? [{ value: user.id, label: `${user.fullName} (${user.username})` }]
-            : users.data?.items.map((u) => ({ value: u.id, label: `${u.fullName} (${u.username})` }))}
-        />
-      </Form.Item>
-
-      <Form.Item name="notes" label="Ghi chú đợt kiểm tra">
-        <Input.TextArea rows={2} placeholder="Ghi chú chung cho toàn bộ đợt kiểm tra..." />
-      </Form.Item>
-
-      <Flex justify="end" style={{ marginTop: 24 }}>
-        <Space>
-          <Button onClick={onCancel}>Hủy</Button>
-          <Button type="primary" onClick={onSubmit} loading={createBatch.isPending}>
-            {selectedRestaurantIds.length > 0 ? `Khởi tạo hàng loạt (${selectedRestaurantIds.length} phiếu)` : 'Khởi tạo hàng loạt'}
-          </Button>
-        </Space>
-      </Flex>
-    </Form>
+      <div className="sheet-actions">
+        <Button onClick={onCancel}>Huỷ</Button>
+        <Button type="primary" onClick={onSubmit} loading={createBatch.isPending}>
+          {selectedRestaurantIds.length > 0 ? `Tạo ${selectedRestaurantIds.length} phiếu` : 'Tạo phiếu'}
+        </Button>
+      </div>
+    </SheetForm>
   )
 }

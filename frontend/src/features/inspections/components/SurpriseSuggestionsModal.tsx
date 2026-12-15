@@ -93,7 +93,7 @@ export function SurpriseSuggestionsModal({ open, onClose, onCreateSurprise }: Pr
       title={
         <Flex align="center" gap={8}>
           <AlertOutlined style={{ color: 'var(--app-warning)' }} />
-          <span>Gợi ý kiểm tra đột xuất ({suggestions?.length ?? 0} nhà hàng)</span>
+          <span>Cơ sở rủi ro cao, nên kiểm tra đột xuất ({suggestions?.length ?? 0})</span>
         </Flex>
       }
       open={open}
@@ -110,7 +110,7 @@ export function SurpriseSuggestionsModal({ open, onClose, onCreateSurprise }: Pr
 
       {isLoading ? (
         <Flex justify="center" style={{ padding: 32 }}>
-          <Spin tip="Đang phân tích điểm rủi ro và lỗi mở..." />
+          <Spin description="Đang phân tích điểm rủi ro và lỗi mở..." />
         </Flex>
       ) : !suggestions || suggestions.length === 0 ? (
         <Empty

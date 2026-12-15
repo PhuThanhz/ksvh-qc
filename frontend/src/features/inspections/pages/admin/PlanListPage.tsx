@@ -1,6 +1,9 @@
-import { Button, Flex, Input, Modal, Select } from 'antd'
+import { Button, Flex, Form, Input, Select } from 'antd'
 import { useCallback, useState } from 'react'
 import { AdvancedFilter } from '@/components/data-entry/AdvancedFilter'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { PlanDetailModal } from '@/features/inspections/components/PlanDetailModal'
 import { PlanFormModal } from '@/features/inspections/components/PlanFormModal'
@@ -171,25 +174,29 @@ export function PlanListPage() {
         onReject={(plan) => setRejectDialog({ open: true, plan, reason: '' })}
       />
 
-      <Modal
+      <SheetModal
         open={rejectDialog.open}
-        title="Từ chối kế hoạch kiểm tra"
-        onCancel={() => setRejectDialog({ open: false, reason: '' })}
-        onOk={onConfirmReject}
-        confirmLoading={reject.isPending}
+        title={`Từ chối kế hoạch ${rejectDialog.plan?.planCode ?? ''}`}
+        width={480}
         okText="Từ chối"
         okButtonProps={{ danger: true }}
+        confirmLoading={reject.isPending}
+        onOk={onConfirmReject}
+        onCancel={() => setRejectDialog({ open: false, reason: '' })}
       >
-        <div style={{ marginTop: 16 }}>
-          <p>Nhập lý do từ chối kế hoạch <b>{rejectDialog.plan?.planCode}</b>:</p>
-          <Input.TextArea
-            rows={3}
-            value={rejectDialog.reason}
-            onChange={(e) => setRejectDialog((prev) => ({ ...prev, reason: e.target.value }))}
-            placeholder="Lý do từ chối..."
-          />
-        </div>
-      </Modal>
+        <SheetForm stacked>
+          <FormSection>
+            <Form.Item label="Lý do từ chối" required>
+              <Input.TextArea
+                autoSize={{ minRows: 3, maxRows: 8 }}
+                value={rejectDialog.reason}
+                onChange={(e) => setRejectDialog((prev) => ({ ...prev, reason: e.target.value }))}
+                placeholder="Nhập lý do"
+              />
+            </Form.Item>
+          </FormSection>
+        </SheetForm>
+      </SheetModal>
     </PageContainer>
   )
 }

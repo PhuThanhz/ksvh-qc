@@ -52,8 +52,8 @@ export const RiskLevelTag = memo(function RiskLevelTag({
     >
       {displayCode}
       {showName && name && (
-        <span style={{ marginInlineStart: 4, fontWeight: 500 }}>
-          - {name}
+        <span style={{ fontWeight: 500 }}>
+          {name}
         </span>
       )}
     </span>

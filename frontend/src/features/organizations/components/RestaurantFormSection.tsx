@@ -1,8 +1,9 @@
-import { AimOutlined, AlertOutlined, CompassOutlined, EnvironmentOutlined } from '@ant-design/icons'
-import { Button, Col, Flex, Row } from 'antd'
+import { AimOutlined } from '@ant-design/icons'
+import { Button } from 'antd'
 import { useEffect } from 'react'
 import type { Control, UseFormSetValue } from 'react-hook-form'
 import { FormNumber } from '@/components/data-entry/FormNumber'
+import { FormSection } from '@/components/data-entry/FormSection'
 import { useNotify } from '@/components/feedback/useNotify'
 import { GoogleMapsCoordsInput } from '@/features/organizations/components/GoogleMapsCoordsInput'
 import type { OrgUnit } from '@/features/organizations/organizations.types'
@@ -36,75 +37,48 @@ export function RestaurantFormSection({ control, setValue, unit }: RestaurantFor
   }, [error, notify])
 
   return (
-    <Flex vertical gap={14} style={{ marginTop: 4 }}>
-      {/* Khối 1: Định vị GPS & Bán kính Check-in */}
-      <div className="drawer-form-card" style={{ marginBottom: 0 }}>
-        <div className="drawer-form-card__header">
-          <span className="drawer-form-card__badge drawer-form-card__badge--emerald">
-            <CompassOutlined /> Định vị GPS & Bán kính Check-in
-          </span>
-          {setValue && (
-            <Button
-              size="small"
-              icon={<AimOutlined />}
-              loading={status === 'locating'}
-              onClick={locate}
-              style={{ borderRadius: 8, fontWeight: 600 }}
-            >
+    <>
+      <FormSection
+        title="Định vị và bán kính check-in"
+        extra={
+          setValue && (
+            <Button icon={<AimOutlined />} loading={status === 'locating'} onClick={locate}>
               Lấy toạ độ hiện tại
             </Button>
-          )}
-        </div>
-        <div className="drawer-form-card__body">
-
+          )
+        }
+      >
         {unit && (
-          <div
-            style={{
-              marginBottom: 12,
-              padding: '8px 12px',
-              borderRadius: 8,
-              background: '#ffffff',
-              border: '1px dashed #cbd5e1',
-              fontSize: 12.5,
-              color: '#475569',
-            }}
-          >
-            <EnvironmentOutlined style={{ color: '#2563eb', marginRight: 6 }} />
-            Cửa hàng trưởng: <b style={{ color: '#0f172a' }}>{unit.storeManager?.fullName ?? 'Chưa gán'}</b>
+          <div className="form-note">
+            Cửa hàng trưởng: <b>{unit.storeManager?.fullName ?? 'Chưa gán'}</b>
             {' · '}
-            OBM phụ trách: <b style={{ color: '#0f172a' }}>{unit.obm?.fullName ?? 'Chưa gán'}</b>
-            <span style={{ color: '#94a3b8' }}> (phân công tại trang Người dùng)</span>
+            OBM phụ trách: <b>{unit.obm?.fullName ?? 'Chưa gán'}</b>
+            {' '}(phân công tại trang Người dùng)
           </div>
         )}
 
         {setValue && <GoogleMapsCoordsInput control={control} setValue={setValue} />}
 
-        <Row gutter={12}>
-          <Col xs={24} sm={8}>
             <FormNumber
               control={control}
               name="latitude"
-              label="Vĩ độ (Latitude)"
+              label="Vĩ độ"
               min={-90}
               max={90}
               step={0.000001}
               precision={6}
               placeholder="VD: 10.772400"
             />
-          </Col>
-          <Col xs={24} sm={8}>
             <FormNumber
               control={control}
               name="longitude"
-              label="Kinh độ (Longitude)"
+              label="Kinh độ"
               min={-180}
               max={180}
               step={0.000001}
               precision={6}
               placeholder="VD: 106.696100"
             />
-          </Col>
-          <Col xs={24} sm={8}>
             <FormNumber
               control={control}
               name="checkinRadiusM"
@@ -115,60 +89,37 @@ export function RestaurantFormSection({ control, setValue, unit }: RestaurantFor
               precision={0}
               placeholder="Mặc định 100m"
             />
-          </Col>
-        </Row>
-        </div>
-      </div>
+      </FormSection>
 
-      {/* Khối 2: Cấu hình ngưỡng nâng mức rủi ro riêng */}
-      <div className="drawer-form-card">
-        <div className="drawer-form-card__header">
-          <span className="drawer-form-card__badge drawer-form-card__badge--amber">
-            <AlertOutlined /> Quy tắc nâng mức rủi ro riêng (Tuỳ chọn)
-          </span>
-          <span className="drawer-form-card__hint">
-            Dành cho cơ sở đặc thù (để trống để dùng quy tắc chung)
-          </span>
-        </div>
-        <div className="drawer-form-card__body">
-
-        <Row gutter={12}>
-          <Col xs={24} sm={8}>
-            <FormNumber
-              control={control}
-              name="escalationThreshold"
-              label="Nâng mức từ lần tái phạm"
-              min={2}
-              max={50}
-              precision={0}
-              placeholder="Theo quy tắc chung"
-            />
-          </Col>
-          <Col xs={24} sm={8}>
-            <FormNumber
-              control={control}
-              name="escalationStep"
-              label="Số bậc nâng mỗi lần (+)"
-              min={1}
-              max={4}
-              precision={0}
-              placeholder="Theo quy tắc chung"
-            />
-          </Col>
-          <Col xs={24} sm={8}>
-            <FormNumber
-              control={control}
-              name="escalationResetMonths"
-              label="Chu kỳ hoàn nguyên (tháng)"
-              min={1}
-              max={24}
-              precision={0}
-              placeholder="Theo quy tắc chung"
-            />
-          </Col>
-        </Row>
-        </div>
-      </div>
-    </Flex>
+      <FormSection title="Quy tắc nâng mức rủi ro riêng" hint="Không bắt buộc. Để trống thì dùng quy tắc chung.">
+        <FormNumber
+          control={control}
+          name="escalationThreshold"
+          label="Nâng mức từ lần tái phạm"
+          min={2}
+          max={50}
+          precision={0}
+          placeholder="Theo quy tắc chung"
+        />
+        <FormNumber
+          control={control}
+          name="escalationStep"
+          label="Số bậc nâng mỗi lần (+)"
+          min={1}
+          max={4}
+          precision={0}
+          placeholder="Theo quy tắc chung"
+        />
+        <FormNumber
+          control={control}
+          name="escalationResetMonths"
+          label="Chu kỳ hoàn nguyên (tháng)"
+          min={1}
+          max={24}
+          precision={0}
+          placeholder="Theo quy tắc chung"
+        />
+      </FormSection>
+    </>
   )
 }

@@ -1,5 +1,5 @@
 import { DeleteOutlined } from '@ant-design/icons'
-import { Flex, Form, Table, Typography } from 'antd'
+import { Form, Table, Typography } from 'antd'
 import { severityColor } from '@/components/charts'
 import type { Control } from 'react-hook-form'
 import { FormInput } from '@/components/data-entry/FormInput'
@@ -38,10 +38,13 @@ export function RiskLevelTable({
             className: 'col-code',
             width: 110,
             render: (_, __, i) => (
-              <Flex align="center" gap={8}>
-                <span style={{ width: 8, height: 8, borderRadius: 999, background: severityColor(i, fields.length), flexShrink: 0 }} />
-                <FormInput control={control} name={`levels.${i}.code`} disabled={!editable} maxLength={10} style={{ width: 72 }} />
-              </Flex>
+              <FormInput
+                control={control}
+                name={`levels.${i}.code`}
+                disabled={!editable}
+                maxLength={10}
+                style={{ width: '100%', fontWeight: 600, color: severityColor(i, fields.length) }}
+              />
             ),
           },
           {
@@ -69,10 +72,10 @@ export function RiskLevelTable({
           },
           {
             title: 'Đến (<)',
-            width: 125,
+            width: 135,
             render: (_, __, i) =>
               i === fields.length - 1 ? (
-                <div style={{ lineHeight: '36px' }}>
+                <div style={{ lineHeight: '36px', whiteSpace: 'nowrap' }}>
                   <Typography.Text type="secondary">Không giới hạn</Typography.Text>
                 </div>
               ) : (
@@ -119,9 +122,9 @@ export function RiskLevelTable({
           ...(editable
             ? [
                 {
-                  title: 'Thao tác',
+                  title: '',
                   key: 'remove',
-                  width: 80,
+                  width: 60,
                   align: 'center' as const,
                   render: (_: unknown, __: unknown, i: number) => (
                     <ActionButton

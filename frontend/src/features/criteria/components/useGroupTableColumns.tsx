@@ -1,7 +1,5 @@
-import {
-  RightOutlined,
-} from '@ant-design/icons'
-import { Tag, Tooltip } from 'antd'
+import { RightOutlined } from '@ant-design/icons'
+import { Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { TableActions } from '@/components/data-display/TableActions'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
@@ -70,8 +68,7 @@ export function useGroupTableColumns({
       dataIndex: 'companyName',
       key: 'companyName',
       width: 180,
-      render: (comp?: string | null) =>
-        comp ? <Tag>{comp}</Tag> : <Tag color="default">Dùng chung toàn hệ thống</Tag>,
+      render: (comp?: string | null) => comp ?? 'Dùng chung toàn hệ thống',
     },
     {
       title: 'Số lượng tiêu chí',
@@ -79,22 +76,10 @@ export function useGroupTableColumns({
       key: 'criterionCount',
       width: 150,
       render: (count: number, g: CriterionGroup) => (
-        <Tag
-          onClick={() => onViewCriteria(g)}
-          style={{
-            cursor: 'pointer',
-            borderRadius: 999,
-            padding: '2px 10px',
-            fontSize: 12.5,
-            fontWeight: 600,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          <span>{count} tiêu chí</span>
-          <RightOutlined style={{ fontSize: 9, opacity: 0.7 }} />
-        </Tag>
+        <button type="button" className="count-link" onClick={() => onViewCriteria(g)}>
+          {count} tiêu chí
+          <RightOutlined />
+        </button>
       ),
     },
     {

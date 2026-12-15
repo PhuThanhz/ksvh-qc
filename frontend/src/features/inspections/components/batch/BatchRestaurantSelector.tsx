@@ -1,5 +1,6 @@
-import { Button, Flex, Form, Select, Space, Tag, type FormInstance } from 'antd'
+import { Button, Form, Select, Space, type FormInstance } from 'antd'
 import { useMemo, useState } from 'react'
+import { FormSection } from '@/components/data-entry/FormSection'
 import type { OrgUnit } from '@/features/organizations/organizations.types'
 
 interface Props {
@@ -40,54 +41,46 @@ export function BatchRestaurantSelector({ form, restaurants }: Props) {
   }
 
   return (
-    <Form.Item
-      label={
-        <Flex justify="space-between" align="center" style={{ width: '100%' }}>
-          <span>Danh sách nhà hàng kiểm tra</span>
-          <Space size={4}>
-            <Button size="small" type="link" onClick={selectAll}>
-              Chọn tất cả ({available.length})
-            </Button>
-            <Button size="small" type="link" danger onClick={clearSelection}>
+    <FormSection
+      title="Nhà hàng"
+      extra={
+        <Space size={0}>
+          {selectedRestaurantIds.length > 0 && (
+            <Button type="link" size="small" onClick={clearSelection}>
               Bỏ chọn
             </Button>
-          </Space>
-        </Flex>
-      }
-      name="restaurantIds"
-      rules={[{ required: true, message: 'Vui lòng chọn ít nhất một nhà hàng' }]}
-      extra={
-        <Flex justify="space-between" align="center" style={{ marginTop: 4 }}>
-          <span>
-            Lọc thương hiệu:{' '}
-            <Select
-              size="small"
-              allowClear
-              style={{ width: 160 }}
-              placeholder="Tất cả thương hiệu"
-              value={companyFilter}
-              onChange={setCompanyFilter}
-              options={companies.map((c) => ({ value: c.id, label: c.name }))}
-            />
-          </span>
-          {selectedRestaurantIds.length > 0 && (
-            <Tag color="processing">Đã chọn: {selectedRestaurantIds.length} nhà hàng</Tag>
           )}
-        </Flex>
+          <Button type="link" size="small" onClick={selectAll}>
+            Chọn tất cả ({available.length})
+          </Button>
+        </Space>
       }
     >
-      <Select
-        mode="multiple"
-        maxTagCount="responsive"
-        placeholder="Chọn các nhà hàng cần kiểm tra..."
-        filterOption={(input, opt) =>
-          (opt?.label as string)?.toLowerCase().includes(input.toLowerCase())
-        }
-        options={available.map((r) => ({
-          value: r.id,
-          label: `${r.code} - ${r.name}${r.companyName ? ` [${r.companyName}]` : ''}`,
-        }))}
-      />
-    </Form.Item>
+      <Form.Item label="Lọc theo công ty">
+        <Select
+          allowClear
+          placeholder="Tất cả công ty"
+          value={companyFilter}
+          onChange={setCompanyFilter}
+          options={companies.map((c) => ({ value: c.id, label: c.name }))}
+        />
+      </Form.Item>
+      <Form.Item
+        label={`Nhà hàng${selectedRestaurantIds.length > 0 ? ` (${selectedRestaurantIds.length})` : ''}`}
+        name="restaurantIds"
+        rules={[{ required: true, message: 'Vui lòng chọn ít nhất một nhà hàng' }]}
+      >
+        <Select
+          mode="multiple"
+          maxTagCount="responsive"
+          placeholder="Chọn nhà hàng"
+          showSearch={{ optionFilterProp: 'label' }}
+          options={available.map((r) => ({
+            value: r.id,
+            label: `${r.code} - ${r.name}${r.companyName ? ` [${r.companyName}]` : ''}`,
+          }))}
+        />
+      </Form.Item>
+    </FormSection>
   )
 }

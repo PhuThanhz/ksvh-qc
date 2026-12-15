@@ -1,8 +1,8 @@
-import { MenuFoldOutlined, MenuUnfoldOutlined, SafetyOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, Flex, Form, Modal, Typography } from 'antd'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { useNotify } from '@/components/feedback/useNotify'
 import { RoleInfoSidebar } from '@/features/roles/components/RoleInfoSidebar'
 import { RolePermissionMatrix } from '@/features/roles/components/RolePermissionMatrix'
@@ -25,13 +25,6 @@ export function RoleFormModal({ open, role, onClose }: RoleFormModalProps) {
   const save = useSaveRole()
   const catalog = usePermissionCatalog()
   const allRoles = useRoles()
-  const [hideInfo, setHideInfo] = useState(false)
-
-  const handleClose = () => {
-    setHideInfo(false)
-    onClose()
-  }
-
   const { control, handleSubmit, reset, setError, setValue, formState } = useForm<RoleFormValues>({
     resolver: zodResolver(roleSchema),
     defaultValues: EMPTY,
@@ -74,7 +67,7 @@ export function RoleFormModal({ open, role, onClose }: RoleFormModalProps) {
       {
         onSuccess: () => {
           notify.success(role ? 'Đã cập nhật vai trò' : 'Đã tạo vai trò mới')
-          handleClose()
+          onClose()
         },
         onError: (err) => {
           if (!applyFieldErrors(err, setError)) notify.error(getErrorMessage(err))
@@ -84,78 +77,18 @@ export function RoleFormModal({ open, role, onClose }: RoleFormModalProps) {
   )
 
   return (
-    <Modal
+    <SheetModal
       open={open}
-      title={
-        <Flex align="center" justify="space-between" wrap gap={8} style={{ paddingRight: 28 }}>
-          <Flex align="center" gap={10} style={{ flex: '1 1 200px', minWidth: 0 }}>
-            <div
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
-                background: '#eff6ff',
-                color: '#2563eb',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 17,
-                flexShrink: 0,
-              }}
-            >
-              <SafetyOutlined />
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 15.5, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
-                {role ? `Chỉnh sửa vai trò: ${role.name}` : 'Tạo vai trò mới'}
-              </div>
-              <div className="responsive-hide-mobile" style={{ fontSize: 12.5, fontWeight: 400, color: '#64748b', marginTop: 2 }}>
-                Điền thông tin cơ bản và thiết lập quyền hạn theo từng module hệ thống
-              </div>
-            </div>
-          </Flex>
-          <Button
-            size="small"
-            icon={hideInfo ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => setHideInfo((v) => !v)}
-          >
-            {hideInfo ? 'Hiện thông tin' : 'Ẩn thông tin'}
-          </Button>
-        </Flex>
-      }
+      title={role ? `Sửa vai trò: ${role.name}` : 'Thêm vai trò'}
       width={1140}
-      centered
-      footer={
-        <Flex align="center" justify="space-between">
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-            {selectedSet.size === 0
-              ? 'Chưa chọn quyền hạn nào'
-              : `Đã chọn ${selectedSet.size} / ${allPerms.length} quyền hạn hệ thống`}
-          </Typography.Text>
-          <Flex gap={8}>
-            <Button onClick={handleClose}>Huỷ</Button>
-            <Button type="primary" loading={save.isPending} onClick={() => void onSubmit()}>
-              {role ? 'Lưu thay đổi' : 'Tạo mới'}
-            </Button>
-          </Flex>
-        </Flex>
-      }
-      styles={{ body: { padding: 0, maxHeight: 'calc(100vh / var(--app-zoom) - 180px)', overflow: 'hidden' } }}
-      onCancel={handleClose}
-      destroyOnHidden
+      okText="Lưu"
+      confirmLoading={save.isPending}
+      onOk={() => void onSubmit()}
+      onCancel={onClose}
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()}>
-        <button type="submit" hidden />
-        <div className={hideInfo ? 'responsive-split--role responsive-split--role-hidden' : 'responsive-split--role'}>
-          {!hideInfo && (
-            <RoleInfoSidebar
-              control={control}
-              role={role}
-              selectedCount={selectedSet.size}
-              totalPerms={allPerms.length}
-              totalModules={allModules.length}
-            />
-          )}
+      <SheetForm stacked onSubmit={() => void onSubmit()}>
+        <div className="sheet-split">
+          <RoleInfoSidebar control={control} role={role} selectedCount={selectedSet.size} totalPerms={allPerms.length} />
           <RolePermissionMatrix
             allPerms={allPerms}
             allModules={allModules}
@@ -163,7 +96,7 @@ export function RoleFormModal({ open, role, onClose }: RoleFormModalProps) {
             onToggleCodes={toggleCodes}
           />
         </div>
-      </Form>
-    </Modal>
+      </SheetForm>
+    </SheetModal>
   )
 }

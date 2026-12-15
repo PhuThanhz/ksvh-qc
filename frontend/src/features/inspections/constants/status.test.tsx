@@ -16,15 +16,14 @@ describe('inspections/constants/status & ViewTabs', () => {
     expect(Object.keys(FINDING_STATUS_META)).toContain('APPEAL_MEETING')
   })
 
-  it('findingStatusTabs gắn số lượng chờ thẩm định và chấm màu cho từng trạng thái', () => {
+  it('findingStatusTabs gắn số lượng chờ thẩm định', () => {
     const tabs = findingStatusTabs(4)
     expect(tabs[0]).toMatchObject({ key: 'ALL', label: 'Tất cả' })
-    expect(tabs[1]).toMatchObject({ key: 'PENDING_REVIEW', count: 4, color: '#f59e0b' })
-    expect(tabs.slice(1).every((t) => Boolean(t.color))).toBe(true)
-    expect(INSPECTION_STATUS_TABS.slice(1).every((t) => Boolean(t.color))).toBe(true)
+    expect(tabs[1]).toMatchObject({ key: 'PENDING_REVIEW', count: 4 })
+    expect(INSPECTION_STATUS_TABS[0]).toMatchObject({ value: 'ALL' })
   })
 
-  it('ViewTabs hiển thị chấm màu, bộ đếm và gọi onChange khi chuyển tab', () => {
+  it('ViewTabs hiển thị bộ đếm và gọi onChange khi chuyển tab', () => {
     const onChange = vi.fn()
     render(<ViewTabs items={findingStatusTabs(3)} activeKey="ALL" onChange={onChange} />)
 

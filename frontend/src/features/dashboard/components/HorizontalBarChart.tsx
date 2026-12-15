@@ -55,12 +55,12 @@ export function HorizontalBarChart({
       series: [
         {
           type: 'bar',
-          barWidth: 14,
+          barWidth: 12,
           data: ordered.map((r) => r.value),
-          itemStyle: { color: CHART_COLORS.series[0], borderRadius: [0, 4, 4, 0] },
-          label: { show: true, position: 'right', color: CHART_COLORS.textSecondary, fontSize: 12 },
+          itemStyle: { color: CHART_COLORS.bar, borderRadius: 6 },
+          label: { show: true, position: 'right', color: CHART_COLORS.text, fontWeight: 600, fontSize: 12 },
           showBackground: true,
-          backgroundStyle: { color: '#f1f5f9', borderRadius: [0, 4, 4, 0] },
+          backgroundStyle: { color: CHART_COLORS.track, borderRadius: 6 },
         },
       ],
     }

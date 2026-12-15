@@ -1,5 +1,8 @@
-import { Alert, Form, Modal, Select } from 'antd'
+import { Form, Select } from 'antd'
 import { useState } from 'react'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { plansApi } from '@/features/inspections/api/inspection.api'
 import { usePlans } from '@/features/inspections/hooks/useInspectionData'
 import type { PlanAssignmentRequest } from '@/features/inspections/inspection.types'
@@ -47,29 +50,20 @@ export function PlanCopyModal({ open, currentPlanId, onClose, onCopy }: Props) {
   }
 
   return (
-    <Modal
+    <SheetModal
       open={open}
-      title="Sao chép phân công từ kế hoạch khác"
-      onCancel={onClose}
-      onOk={handleCopy}
-      confirmLoading={loading}
+      title="Sao chép phân công"
+      okText="Sao chép"
       okButtonProps={{ disabled: !selectedPlanId }}
-      okText="Sao chép phân công"
-      width={520}
-      destroyOnHidden
+      confirmLoading={loading}
+      onOk={handleCopy}
+      onCancel={onClose}
     >
-      <div style={{ marginTop: 12 }}>
-        <Alert
-          type="info"
-          showIcon
-          message="Giúp lập kế hoạch nhanh"
-          description="Hệ thống sẽ lấy danh sách nhà hàng, chuyên viên và mẫu phiếu từ kế hoạch đã chọn. Ngày kiểm tra sẽ được đặt mặc định theo ngày đầu của kế hoạch hiện tại."
-          style={{ marginBottom: 16 }}
-        />
-        <Form layout="vertical">
-          <Form.Item label="Chọn kế hoạch mẫu nguồn" required>
+      <SheetForm>
+        <FormSection hint="Lấy nhà hàng, chuyên viên và mẫu phiếu từ kế hoạch đã chọn. Ngày kiểm tra đặt theo ngày đầu của kế hoạch hiện tại.">
+          <Form.Item label="Kế hoạch nguồn" required>
             <Select
-              placeholder="Chọn kế hoạch nguồn..."
+              placeholder="Chọn kế hoạch"
               loading={loadingPlans}
               value={selectedPlanId}
               onChange={setSelectedPlanId}
@@ -77,12 +71,11 @@ export function PlanCopyModal({ open, currentPlanId, onClose, onCopy }: Props) {
                 value: p.id,
                 label: `${p.planCode} - ${p.title} (${p.assignments?.length || 0} nhà hàng)`,
               }))}
-              showSearch
-              filterOption={(input, opt) => (opt?.label as string)?.toLowerCase().includes(input.toLowerCase())}
+              showSearch={{ optionFilterProp: 'label' }}
             />
           </Form.Item>
-        </Form>
-      </div>
-    </Modal>
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

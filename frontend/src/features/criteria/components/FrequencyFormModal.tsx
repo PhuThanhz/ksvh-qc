@@ -1,8 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, Form, Modal, Space } from 'antd'
+import { Button, Space } from 'antd'
 import dayjs from 'dayjs'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormDatePicker } from '@/components/data-entry/FormDatePicker'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormNumber } from '@/components/data-entry/FormNumber'
@@ -51,50 +54,44 @@ export function FrequencyFormModal({ open, currentMonths, onClose }: FrequencyFo
   )
 
   return (
-    <Modal
+    <SheetModal
       open={open}
       title="Thay đổi kỳ đếm tần suất"
       okText="Lưu"
-      cancelText="Huỷ"
-      centered
       confirmLoading={create.isPending}
       onOk={() => void onSubmit()}
       onCancel={onClose}
-      destroyOnHidden
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()}>
-        {/* Nút submit ẩn: nhấn Enter trong ô nhập sẽ lưu (nút Lưu nằm ở footer, ngoài form). */}
-        <button type="submit" hidden />
-        <FormNumber
-          control={control}
-          name="periodMonths"
-          label="Kỳ đếm (số tháng tính lùi từ ngày phát sinh lỗi)"
-          required
-          min={FREQUENCY_PERIOD_MIN}
-          max={FREQUENCY_PERIOD_MAX}
-          precision={0}
-          suffix="tháng"
+      <SheetForm onSubmit={() => void onSubmit()}>
+        <FormSection
+          title="Kỳ đếm"
+          hint="Số tháng tính lùi từ ngày phát sinh lỗi."
           extra={
-            <Space size={4} wrap style={{ marginTop: 4 }}>
-              <span>Chọn nhanh:</span>
+            <Space size={0} wrap>
               {FREQUENCY_PERIOD_PRESETS.map((m) => (
-                <Button key={m} size="small" onClick={() => setValue('periodMonths', m, { shouldValidate: true })}>
+                <Button key={m} type="link" size="small" onClick={() => setValue('periodMonths', m, { shouldValidate: true })}>
                   {m} tháng
                 </Button>
               ))}
             </Space>
           }
-        />
-        <FormDatePicker
-          control={control}
-          name="effectiveFrom"
-          label="Áp dụng từ ngày"
-          required
-          disabledDate={(d) => d.isBefore(dayjs(), 'day')}
-          extra="Ngày bắt đầu dùng con số mới (không phải ngày bắt đầu kỳ đếm). Lỗi trước ngày này vẫn tính theo kỳ cũ."
-        />
-        <FormInput control={control} name="note" label="Ghi chú" maxLength={500} placeholder="VD: theo quyết định của Phòng KSVH ngày …" />
-      </Form>
-    </Modal>
+        >
+          <FormNumber
+            control={control}
+            name="periodMonths"
+            label="Số tháng"
+            required
+            min={FREQUENCY_PERIOD_MIN}
+            max={FREQUENCY_PERIOD_MAX}
+            precision={0}
+            suffix="tháng"
+          />
+        </FormSection>
+        <FormSection title="Áp dụng" hint="Ngày bắt đầu dùng con số mới. Lỗi trước ngày này vẫn tính theo kỳ cũ.">
+          <FormDatePicker control={control} name="effectiveFrom" label="Từ ngày" required disabledDate={(d) => d.isBefore(dayjs(), 'day')} />
+          <FormInput control={control} name="note" label="Ghi chú" maxLength={500} placeholder="VD: theo quyết định của Phòng KSVH" />
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

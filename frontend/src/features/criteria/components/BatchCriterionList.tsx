@@ -1,14 +1,13 @@
 import { CloseOutlined, DownOutlined, PlusOutlined } from '@ant-design/icons'
 import { Button, Input, Select, Tooltip } from 'antd'
 import { useState } from 'react'
-import { IMPACT_DOT, IMPACT_NAME, type BatchItem } from './batchCriterion.types'
+import { IMPACT_COLOR, IMPACT_NAME, type BatchItem } from './batchCriterion.types'
 
 const IMPACT_OPTIONS = [1, 2, 3, 4, 5].map((v) => ({
   value: v,
   label: (
     <span className="impact-pill">
-      <i style={{ background: IMPACT_DOT[v] }} />
-      Mức {v}
+      <b style={{ color: IMPACT_COLOR[v] }}>Mức {v}</b>
       <em>{IMPACT_NAME[v]}</em>
     </span>
   ),
@@ -64,7 +63,7 @@ export function BatchCriterionList({ items, onUpdateItem, onRemoveItem, onEnterN
                 options={IMPACT_OPTIONS}
                 popupMatchSelectWidth={false}
                 labelRender={({ value }) => (
-                  <span className="impact-pill"><i style={{ background: IMPACT_DOT[Number(value)] }} />Mức {String(value)}</span>
+                  <span className="impact-pill"><b style={{ color: IMPACT_COLOR[Number(value)] }}>Mức {String(value)}</b></span>
                 )}
                 onChange={(v) => onUpdateItem(r.key, 'baseImpact', v)}
                 className="crit-row__impact"

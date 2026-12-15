@@ -7,7 +7,7 @@ export interface BatchItem {
 }
 
 /** Màu chấm cho mức ảnh hưởng 1–5 (đậm dần theo mức). */
-export const IMPACT_DOT: Record<number, string> = { 1: '#16a34a', 2: '#ca8a04', 3: '#ea580c', 4: '#dc2626', 5: '#991b1b' }
+export const IMPACT_COLOR: Record<number, string> = { 1: '#16a34a', 2: '#a16207', 3: '#c2410c', 4: '#dc2626', 5: '#991b1b' }
 export const IMPACT_NAME: Record<number, string> = { 1: 'Rất nhẹ', 2: 'Nhẹ', 3: 'Trung bình', 4: 'Nặng', 5: 'Nghiêm trọng' }
 export const DEFAULT_IMPACT = 2
 

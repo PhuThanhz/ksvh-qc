@@ -1,13 +1,13 @@
-import { MailOutlined } from '@ant-design/icons'
-import { App, Card, Form, Input, Modal, Switch, Typography } from 'antd'
+import { App, Form, Input, Switch } from 'antd'
 import { useEffect } from 'react'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { PushDeviceCard } from '@/features/notifications/components/PushDeviceCard'
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
 } from '@/features/notifications/hooks/useNotifications'
-
-const { Text } = Typography
 
 interface EmailFormValues {
   emailEnabled: boolean
@@ -47,43 +47,29 @@ export function NotificationPreferenceModal({ open, onClose }: NotificationPrefe
   }
 
   return (
-    <Modal
-      title="Cài đặt kênh nhận thông báo"
+    <SheetModal
+      title="Cài đặt thông báo"
       open={open}
-      onCancel={onClose}
-      onOk={() => form.submit()}
+      width={500}
+      okText="Lưu"
       confirmLoading={updateMutation.isPending}
-      okText="Lưu thay đổi"
-      cancelText="Đóng"
-      destroyOnHidden
-      width={460}
+      onOk={() => form.submit()}
+      onCancel={onClose}
     >
       <PushDeviceCard />
-
-      <Form form={form} layout="vertical" onFinish={handleFinish} disabled={isLoading} style={{ marginTop: 16 }}>
-        <Card size="small" style={{ background: '#fafafa' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span>
-              <MailOutlined style={{ marginRight: 8, color: '#1677ff' }} />
-              <Text strong>Thông báo qua Email</Text>
-            </span>
-            <Form.Item name="emailEnabled" valuePropName="checked" noStyle>
-              <Switch checkedChildren="Bật" unCheckedChildren="Tắt" aria-label="Bật thông báo qua email" />
-            </Form.Item>
-          </div>
-          <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 12 }}>
-            Nhận thông báo sự cố M4, kế hoạch kiểm tra, kết quả thẩm định &amp; nghiệm thu.
-          </Text>
-          <Form.Item
-            name="customEmail"
-            label="Email nhận thông báo (để trống nếu dùng mặc định)"
-            rules={[{ type: 'email', message: 'Email không đúng định dạng' }]}
-            style={{ marginBottom: 0 }}
-          >
-            <Input placeholder={pref?.resolvedEmail ? `Mặc định: ${pref.resolvedEmail}` : 'Chưa có email – nhập địa chỉ'} />
+      <SheetForm form={form} onFinish={handleFinish} disabled={isLoading}>
+        <FormSection
+          title="Email"
+          hint={`Nhận sự cố M4, kế hoạch kiểm tra, kết quả thẩm định và nghiệm thu.${pref?.resolvedEmail ? ' Để trống địa chỉ nếu dùng email mặc định.' : ''}`}
+        >
+          <Form.Item name="emailEnabled" label="Gửi qua email" valuePropName="checked">
+            <Switch aria-label="Bật thông báo qua email" />
           </Form.Item>
-        </Card>
-      </Form>
-    </Modal>
+          <Form.Item name="customEmail" label="Địa chỉ nhận" className="sheet-stack" rules={[{ type: 'email', message: 'Email không đúng định dạng' }]}>
+            <Input placeholder={pref?.resolvedEmail ? `Mặc định: ${pref.resolvedEmail}` : 'Chưa có email, nhập địa chỉ'} />
+          </Form.Item>
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

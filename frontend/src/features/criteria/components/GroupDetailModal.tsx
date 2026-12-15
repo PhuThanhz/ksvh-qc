@@ -1,5 +1,5 @@
 import { AppstoreOutlined, ArrowRightOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
-import { Button, Col, Empty, Flex, Input, Row, Space, Table, Tag, Typography } from 'antd'
+import { Button, Col, Empty, Flex, Input, Row, Space, Table, Typography } from 'antd'
 import { DetailDrawer } from '@/components/feedback/detail'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -137,15 +137,7 @@ export function GroupDetailModal({
                 Công ty áp dụng
               </div>
               <div style={{ fontSize: 13.5, fontWeight: 600, color: '#0f172a' }}>
-                {group.companyName ? (
-                  <Tag style={{ margin: 0, fontWeight: 600, color: '#0f172a', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                    {group.companyName}
-                  </Tag>
-                ) : (
-                  <Tag style={{ margin: 0, fontWeight: 600, color: '#475569', background: '#f1f5f9', border: '1px solid #e2e8f0' }}>
-                    Dùng chung toàn hệ thống
-                  </Tag>
-                )}
+                {group.companyName ?? 'Dùng chung toàn hệ thống'}
               </div>
             </Col>
             <Col xs={12} sm={4}>

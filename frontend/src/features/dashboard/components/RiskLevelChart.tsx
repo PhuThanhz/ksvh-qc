@@ -33,13 +33,13 @@ export function RiskLevelChart({ data, levels, loading }: Props) {
           radius: ['62%', '86%'],
           center: ['50%', '50%'],
           padAngle: 1,
-          itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 4 },
+          itemStyle: { borderColor: CHART_COLORS.surface, borderWidth: 2, borderRadius: 4 },
           label: {
             show: true,
             position: 'center',
             formatter: () => `{v|${formatNumber(total)}}\n{l|lỗi đang mở}`,
             rich: {
-              v: { fontSize: 26, fontWeight: 600, color: CHART_COLORS.text, lineHeight: 32 },
+              v: { fontSize: 32, fontWeight: 700, color: CHART_COLORS.text, lineHeight: 38 },
               l: { fontSize: 12, color: CHART_COLORS.textSecondary },
             },
           },

@@ -1,10 +1,8 @@
-import { BellOutlined, SendOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Card, Spin, Switch, Typography } from 'antd'
+import { Alert, App, Button, Spin, Switch } from 'antd'
+import { FormSection } from '@/components/data-entry/FormSection'
 import { usePushNotifications } from '@/features/notifications/hooks/usePushNotifications'
 import { getErrorMessage } from '@/lib/http'
 import { requestInstall } from '@/lib/pwa/pwa'
-
-const { Text } = Typography
 
 /** Mục "Thông báo trên thiết bị này": hiện cả khi đã đóng app (Web Push). Bật/tắt riêng từng máy. */
 export function PushDeviceCard() {
@@ -38,12 +36,19 @@ export function PushDeviceCard() {
   }
 
   return (
-    <Card size="small" style={{ background: '#fafafa' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <span>
-          <BellOutlined style={{ marginRight: 8, color: '#fa8c16' }} />
-          <Text strong>Thông báo trên thiết bị này</Text>
-        </span>
+    <FormSection
+      title="Thiết bị này"
+      hint="Hiện trên màn hình khoá cả khi đã đóng app. Mỗi điện thoại, máy tính bật riêng."
+      extra={
+        status === 'on' && (
+          <Button type="link" size="small" loading={sendTest.isPending} onClick={() => void test()}>
+            Gửi thử
+          </Button>
+        )
+      }
+    >
+      <div className="sheet-row">
+        <span className="sheet-row__text">Hiện thông báo</span>
         {status === 'loading' ? (
           <Spin size="small" />
         ) : (
@@ -51,28 +56,18 @@ export function PushDeviceCard() {
             checked={status === 'on'}
             loading={busy}
             disabled={!serverEnabled || status === 'unsupported' || status === 'needs-install' || status === 'denied'}
-            checkedChildren="Bật"
-            unCheckedChildren="Tắt"
             onChange={(checked) => void toggle(checked)}
             aria-label="Bật thông báo trên thiết bị này"
           />
         )}
       </div>
-      <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
-        Hiện thông báo trên màn hình khoá cả khi đang đóng app. Mỗi điện thoại/máy tính bật riêng.
-      </Text>
       <PushStatusHint serverEnabled={serverEnabled} status={status} />
-      {status === 'on' && (
-        <Button size="small" icon={<SendOutlined />} loading={sendTest.isPending} onClick={() => void test()} style={{ marginTop: 10 }}>
-          Gửi thử
-        </Button>
-      )}
-    </Card>
+    </FormSection>
   )
 }
 
 function PushStatusHint({ serverEnabled, status }: { serverEnabled: boolean; status: string }) {
-  const style = { marginTop: 10 }
+  const style = { margin: '0 12px 12px' }
   if (status === 'loading') return null
   if (!serverEnabled) {
     return <Alert style={style} type="info" showIcon message="Máy chủ chưa cấu hình thông báo đẩy. Liên hệ Quản trị hệ thống." />

@@ -44,7 +44,7 @@ export function CriterionRiskTable({
       key: 'impact',
       width: 160,
       render: (_, r) => (
-        <Flex align="center" gap={6}>
+        <Flex vertical align="flex-start" gap={4}>
           <Tag>Cơ sở: Mức {r.baseImpact}</Tag>
           {r.isEscalated ? (
             <Tag color="error">▲ Hiệu lực: Mức {r.effectiveImpact}</Tag>

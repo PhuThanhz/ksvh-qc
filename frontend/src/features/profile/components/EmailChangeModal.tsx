@@ -1,8 +1,10 @@
-import { LockOutlined, MailOutlined, NumberOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Form, Modal, Typography } from 'antd'
+import { Alert, Button } from 'antd'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { useConfirmEmailChange, useRequestEmailChange } from '@/features/profile/hooks/useProfile'
 import {
@@ -20,7 +22,6 @@ export interface EmailChangeModalProps {
   currentEmail?: string | null
 }
 
-const iconStyle = { color: '#94a3b8' }
 
 /** Đổi email 2 bước: (1) email mới + mật khẩu → mã gửi tới email mới; (2) nhập mã → lưu. */
 export function EmailChangeModal({ open, onClose, currentEmail }: EmailChangeModalProps) {
@@ -79,95 +80,47 @@ export function EmailChangeModal({ open, onClose, currentEmail }: EmailChangeMod
   const error = pending ? (confirm.error ?? request.error) : request.error
 
   return (
-    <Modal
+    <SheetModal
       open={open}
       title="Đổi email"
+      width={460}
+      okText={pending ? 'Xác nhận' : 'Gửi mã'}
+      cancelText={pending ? 'Quay lại' : 'Huỷ'}
+      confirmLoading={pending ? confirm.isPending : request.isPending}
+      cancelButtonProps={{ onClick: pending ? () => setPending(null) : close }}
+      onOk={() => void (pending ? submitCode() : submitEmail())}
       onCancel={close}
-      centered
-      destroyOnHidden
-      width={420}
-      footer={[
-        pending ? (
-          <Button key="back" onClick={() => setPending(null)}>
-            Quay lại
-          </Button>
-        ) : (
-          <Button key="cancel" onClick={close}>
-            Huỷ
-          </Button>
-        ),
-        <Button
-          key="ok"
-          type="primary"
-          className="btn-solid-ios"
-          loading={pending ? confirm.isPending : request.isPending}
-          onClick={() => void (pending ? submitCode() : submitEmail())}
-        >
-          {pending ? 'Xác nhận' : 'Gửi mã xác nhận'}
-        </Button>,
-      ]}
     >
-      {error && <Alert type="error" showIcon message={getErrorMessage(error)} style={{ marginBottom: 16 }} />}
+      {error && <Alert type="error" showIcon message={getErrorMessage(error)} />}
       {!pending ? (
-        <>
-          <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
-            Email này dùng để nhận mã khi quên mật khẩu. Hệ thống gửi mã 6 số tới email mới để chắc chắn bạn nhập đúng.
-            {currentEmail ? ` Email hiện tại: ${currentEmail}.` : ''}
-          </Typography.Paragraph>
-          <Form layout="vertical" requiredMark={false} onFinish={() => void submitEmail()}>
-            <FormInput
-              control={emailForm.control}
-              name="newEmail"
-              label="Email mới"
-              prefix={<MailOutlined style={iconStyle} />}
-              type="email"
-              autoComplete="email"
-              autoCapitalize="none"
-            />
-            <FormInput
-              control={emailForm.control}
-              name="currentPassword"
-              label="Mật khẩu hiện tại"
-              type="password"
-              prefix={<LockOutlined style={iconStyle} />}
-              autoComplete="current-password"
-            />
-            <button type="submit" hidden aria-hidden />
-          </Form>
-        </>
+        <SheetForm stacked onSubmit={() => void submitEmail()}>
+          <FormSection
+            hint={`Hệ thống gửi mã 6 số tới email mới để xác nhận.${currentEmail ? ` Email hiện tại: ${currentEmail}.` : ''}`}
+          >
+            <FormInput control={emailForm.control} name="newEmail" label="Email mới" type="email" autoComplete="email" autoCapitalize="none" />
+            <FormInput control={emailForm.control} name="currentPassword" label="Mật khẩu hiện tại" type="password" autoComplete="current-password" />
+          </FormSection>
+        </SheetForm>
       ) : (
-        <>
-          <Alert
-            type="info"
-            showIcon
-            icon={<MailOutlined />}
-            style={{ marginBottom: 16 }}
-            message={`Đã gửi mã xác nhận tới ${pending.email}`}
-            description={`Mã có hiệu lực trong ${pending.ttl} phút. Không thấy email? Kiểm tra thư rác.`}
-          />
-          <Form layout="vertical" requiredMark={false} onFinish={() => void submitCode()}>
+        <SheetForm stacked onSubmit={() => void submitCode()}>
+          <FormSection
+            hint={`Đã gửi mã tới ${pending.email}, hiệu lực ${pending.ttl} phút. Không thấy email? Kiểm tra thư rác.`}
+          >
             <FormInput
               control={codeForm.control}
               name="code"
               label="Mã xác nhận"
-              prefix={<NumberOutlined style={iconStyle} />}
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
               placeholder="6 chữ số"
             />
-            <button type="submit" hidden aria-hidden />
-          </Form>
-          <Button
-            type="link"
-            disabled={cooldown > 0 || request.isPending}
-            onClick={() => send(pending.email, pending.password)}
-            style={{ padding: 0 }}
-          >
+          </FormSection>
+          <Button type="link" disabled={cooldown > 0 || request.isPending} onClick={() => send(pending.email, pending.password)}>
             {cooldown > 0 ? `Gửi lại mã sau ${cooldown} giây` : 'Gửi lại mã'}
           </Button>
-        </>
+        </SheetForm>
       )}
-    </Modal>
+    </SheetModal>
   )
 }

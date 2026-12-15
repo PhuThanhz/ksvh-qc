@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Col, Form, Modal, Row } from 'antd'
 import dayjs from 'dayjs'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormDatePicker } from '@/components/data-entry/FormDatePicker'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormNumber } from '@/components/data-entry/FormNumber'
@@ -55,44 +57,28 @@ export function EscalationFormModal({ open, current, onClose }: EscalationFormMo
   )
 
   return (
-    <Modal
+    <SheetModal
       open={open}
       title="Thay đổi quy tắc nâng / hạ mức"
       okText="Lưu"
-      cancelText="Huỷ"
-      centered
       confirmLoading={create.isPending}
       onOk={() => void onSubmit()}
       onCancel={onClose}
-      destroyOnHidden
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()}>
-        {/* Nút submit ẩn: nhấn Enter trong ô nhập sẽ lưu (nút Lưu nằm ở footer, ngoài form). */}
-        <button type="submit" hidden />
-        <Row gutter={16}>
-          <Col span={12}>
-            <FormNumber control={control} name="thresholdCount" label="Ngưỡng tái phạm (lần trong kỳ)" required min={2} max={50} precision={0} />
-          </Col>
-          <Col span={12}>
-            <FormNumber control={control} name="stepIncrease" label="Số bậc nâng (+)" required min={1} max={4} precision={0} />
-          </Col>
-          <Col span={12}>
-            <FormNumber control={control} name="maxImpact" label="Mức ảnh hưởng tối đa (1–5)" required min={1} max={5} precision={0} />
-          </Col>
-          <Col span={12}>
-            <FormNumber control={control} name="resetPeriodMonths" label="Hạ mức sau (tháng sạch lỗi)" required min={1} max={24} precision={0} />
-          </Col>
-        </Row>
-        <FormDatePicker
-          control={control}
-          name="effectiveFrom"
-          label="Áp dụng từ ngày"
-          required
-          disabledDate={(d) => d.isBefore(dayjs(), 'day')}
-          extra="Lỗi phát sinh trước ngày này vẫn tính theo quy tắc cũ."
-        />
-        <FormInput control={control} name="note" label="Ghi chú" maxLength={500} />
-      </Form>
-    </Modal>
+      <SheetForm onSubmit={() => void onSubmit()}>
+        <FormSection title="Nâng mức">
+          <FormNumber control={control} name="thresholdCount" label="Ngưỡng tái phạm" required min={2} max={50} precision={0} suffix="lần trong kỳ" />
+          <FormNumber control={control} name="stepIncrease" label="Số bậc nâng" required min={1} max={4} precision={0} suffix="bậc" />
+          <FormNumber control={control} name="maxImpact" label="Mức ảnh hưởng tối đa" required min={1} max={5} precision={0} suffix="/ 5" />
+        </FormSection>
+        <FormSection title="Hạ mức">
+          <FormNumber control={control} name="resetPeriodMonths" label="Sau khi sạch lỗi" required min={1} max={24} precision={0} suffix="tháng" />
+        </FormSection>
+        <FormSection title="Áp dụng" hint="Lỗi phát sinh trước ngày này vẫn tính theo quy tắc cũ.">
+          <FormDatePicker control={control} name="effectiveFrom" label="Từ ngày" required disabledDate={(d) => d.isBefore(dayjs(), 'day')} />
+          <FormInput control={control} name="note" label="Ghi chú" maxLength={500} />
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

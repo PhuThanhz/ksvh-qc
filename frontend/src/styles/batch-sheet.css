@@ -84,7 +84,7 @@
 .crit-list__add span { color: #64748b; font-weight: 400; font-size: 12.5px; }
 
 .impact-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #334155; }
-.impact-pill i { width: 7px; height: 7px; border-radius: 999px; display: inline-block; }
+.impact-pill b { font-weight: 600; }
 .impact-pill em { font-style: normal; color: #64748b; margin-left: 4px; }
 
 .batch-paste {
@@ -99,4 +99,15 @@
   background: #ffffff !important;
   border-color: #dbe4f0 !important;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08) !important;
+}
+
+
+/* Điện thoại: ô nội dung chiếm trọn chiều ngang, mức / chi tiết / xoá xuống hàng dưới */
+@media (max-width: 767px) {
+  .crit-row__main { flex-wrap: wrap; gap: 4px 10px; padding: 12px 0 8px; }
+  .crit-row__name { flex: 1 1 calc(100% - 32px); min-width: 0; }
+  .crit-row__impact { margin: 0 0 0 24px; }
+  .crit-row__more { min-height: 32px; margin-top: 0; }
+  .crit-row__remove { width: 32px !important; height: 32px !important; margin: 0 0 0 auto; opacity: 1; }
+  .crit-row__detail { grid-template-columns: minmax(0, 1fr); padding: 0 0 12px 32px; }
 }

@@ -1,10 +1,13 @@
-import { Form, Modal } from 'antd'
+import { Form } from 'antd'
 import dayjs from 'dayjs'
-import { type ChangeEvent, useEffect, useRef } from 'react'
+import { type ChangeEvent, useEffect, useMemo, useRef } from 'react'
 import {
   FindingMeetingConcludeSection,
   FindingReviewFormSection,
 } from '@/features/inspections/components/FindingAppealReviewSections'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FindingAppealFormSection } from '@/features/inspections/components/FindingAppealFormSection'
 import {
   FindingRemediationPlanSection,
@@ -36,11 +39,17 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const currentUploadFieldRef = useRef<'appealEvidenceUrls' | 'remediationEvidenceUrls'>('remediationEvidenceUrls')
 
-  const today = dayjs()
   const remediationDays = finding?.remediationDays ?? 7
-  const initialDeadline = finding?.deadlineDate ? dayjs(finding.deadlineDate) : null
-  const maxDeadline =
-    !initialDeadline || initialDeadline.isBefore(today, 'day') ? today.add(remediationDays, 'day') : initialDeadline
+  const deadlineDate = finding?.deadlineDate
+  // Giữ nguyên giữa các lần vẽ lại: effect bên dưới xoá trắng form mỗi khi giá trị này đổi (vd lúc đang tải ảnh)
+  const { today, maxDeadline } = useMemo(() => {
+    const now = dayjs()
+    const initial = deadlineDate ? dayjs(deadlineDate) : null
+    return {
+      today: now,
+      maxDeadline: !initial || initial.isBefore(now, 'day') ? now.add(remediationDays, 'day') : initial,
+    }
+  }, [deadlineDate, remediationDays])
 
   const { onSubmit, isPending } = useFindingActionSubmit(finding, action, form, onClose)
 
@@ -80,21 +89,22 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
   }
 
   return (
-    <Modal
+    <SheetModal
       open={open}
       title={action ? FINDING_ACTION_TITLES[action] : ''}
+      okText={action === 'CONFIRM' ? 'Xác nhận' : 'Gửi'}
       onCancel={onClose}
       onOk={onSubmit}
       confirmLoading={isPending}
-      destroyOnHidden
-      width={600}
     >
-      <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
+      <SheetForm form={form} stacked>
         {action === 'CONFIRM' && (
-          <p>
-            Bạn xác nhận cửa hàng đồng ý với lỗi <b>{finding?.criterionName}</b> và sẽ tiến hành lập kế hoạch khắc
-            phục trong vòng <b>{finding?.remediationDays} ngày</b>?
-          </p>
+          <FormSection>
+            <p className="sheet-note">
+              Cửa hàng đồng ý với lỗi <b>{finding?.criterionName}</b> và sẽ lập kế hoạch khắc phục trong vòng{' '}
+              <b>{finding?.remediationDays} ngày</b>.
+            </p>
+          </FormSection>
         )}
 
         {action === 'APPEAL' && (
@@ -126,8 +136,8 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
         )}
 
         {action === 'VERIFY' && <FindingVerifySection />}
-      </Form>
+      </SheetForm>
       <input type="file" ref={fileInputRef} onChange={onFileChange} style={{ display: 'none' }} accept="image/*" />
-    </Modal>
+    </SheetModal>
   )
 }

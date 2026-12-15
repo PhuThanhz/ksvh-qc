@@ -1,4 +1,4 @@
-import { Tag } from 'antd'
+import { Tag, Tooltip } from 'antd'
 import { useCurrentEscalationRule } from '@/features/organizations/hooks/useCurrentEscalationRule'
 import { hasEscalationOverride, type EscalationOverride } from '@/features/organizations/organizations.types'
 
@@ -12,8 +12,9 @@ interface Item {
 /**
  * Ô "Ngưỡng nâng mức" của bảng nhà hàng: nhà hàng dùng ngưỡng riêng hiện tag cam + từng thông số,
  * thông số khác quy tắc chung được tô cam kèm giá trị chung để so sánh. Không có ngưỡng riêng → chữ mờ.
+ * `compact` (bảng danh sách): chỉ hiện tag, rê chuột / chạm mới hiện thông số; trang chi tiết hiện đầy đủ.
  */
-export function EscalationCell({ unit }: { unit: EscalationOverride }) {
+export function EscalationCell({ unit, compact }: { unit: EscalationOverride; compact?: boolean }) {
   const rule = useCurrentEscalationRule()
   if (!hasEscalationOverride(unit)) return <span className="cell-sub">Theo quy tắc chung</span>
 
@@ -22,6 +23,26 @@ export function EscalationCell({ unit }: { unit: EscalationOverride }) {
     { label: 'Mỗi lần', own: unit.escalationStep, common: rule?.stepIncrease, unit: 'bậc' },
     { label: 'Hạ sau', own: unit.escalationResetMonths, common: rule?.resetPeriodMonths, unit: 'tháng' },
   ]
+
+  if (compact) {
+    return (
+      <Tooltip
+        trigger={['hover', 'click']}
+        title={items.map((it) => {
+          const value = it.own ?? it.common ?? '—'
+          const custom = it.own != null && it.own !== it.common && it.common != null
+          return (
+            <div key={it.label}>
+              {it.label} {it.label === 'Mỗi lần' ? `+${value}` : value} {it.unit}
+              {custom && ` (quy tắc chung: ${it.common})`}
+            </div>
+          )
+        })}
+      >
+        <Tag color="orange" style={{ cursor: 'help' }}>Ngưỡng riêng</Tag>
+      </Tooltip>
+    )
+  }
 
   return (
     <div className="esc-cell">

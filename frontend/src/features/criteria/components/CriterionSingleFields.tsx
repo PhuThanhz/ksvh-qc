@@ -1,9 +1,10 @@
-import { Col, Form, Row } from 'antd'
 import type { Control } from 'react-hook-form'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormNumber } from '@/components/data-entry/FormNumber'
+import { FormSection } from '@/components/data-entry/FormSection'
 import { FormSelect } from '@/components/data-entry/FormSelect'
 import { FormSwitch } from '@/components/data-entry/FormSwitch'
+import { SheetForm } from '@/components/data-entry/SheetForm'
 import { FormTextarea } from '@/components/data-entry/FormTextarea'
 import { IMPACT_LEVELS } from '@/features/criteria/criteria.types'
 import type { CriterionFormValues } from '@/features/criteria/schemas/criteria.schema'
@@ -18,7 +19,7 @@ const IMPACT_META: Record<number, { label: string; desc: string }> = {
 
 const IMPACT_OPTIONS = IMPACT_LEVELS.map((v) => ({
   value: v,
-  label: `${IMPACT_META[v]?.label ?? `Mức ${v}`} (${IMPACT_META[v]?.desc})`,
+  label: IMPACT_META[v]?.label ?? `Mức ${v}`,
 }))
 
 interface CriterionSingleFieldsProps {
@@ -35,129 +36,85 @@ export function CriterionSingleFields({
   onSubmit,
 }: CriterionSingleFieldsProps) {
   return (
-    <Form layout="vertical" onFinish={onSubmit}>
-      <button type="submit" hidden />
+    <SheetForm onSubmit={onSubmit}>
+      <FormSection title="Thông tin tiêu chí" hint={editing ? undefined : 'Mã được tự sinh, bạn có thể sửa lại.'}>
+        <FormSelect<CriterionFormValues, number>
+          control={control}
+          name="groupId"
+          label="Nhóm tiêu chí"
+          required
+          showSearch={{ optionFilterProp: 'label' }}
+          placeholder="Chọn nhóm tiêu chí"
+          options={groupOptions}
+        />
+        <FormInput
+          control={control}
+          name="code"
+          label="Mã tiêu chí"
+          required
+          maxLength={30}
+          placeholder="VD: TC-VS-01"
+        />
+        <FormNumber
+          control={control}
+          name="sortOrder"
+          label="Thứ tự"
+          required
+          min={0}
+          max={9999}
+          precision={0}
+        />
+        <FormInput
+          control={control}
+          name="name"
+          label="Nội dung"
+          required
+          autoFocus={!editing}
+          maxLength={300}
+          placeholder="VD: Nhiệt độ bảo quản tủ đông đạt chuẩn (-18°C đến -22°C)"
+        />
+      </FormSection>
 
-      <div
-        style={{
-          padding: '14px 16px 4px',
-          borderRadius: 12,
-          border: '1px solid #e2e8f0',
-          background: '#ffffff',
-          marginBottom: 14,
-        }}
-      >
-        <Row gutter={12}>
-          <Col xs={24} md={12}>
-            <FormSelect<CriterionFormValues, number>
-              control={control}
-              name="groupId"
-              label="Thuộc Nhóm tiêu chí"
-              required
-              showSearch={{ optionFilterProp: 'label' }}
-              placeholder="Chọn nhóm tiêu chí"
-              options={groupOptions}
-            />
-          </Col>
-          <Col xs={24} md={8}>
-            <FormInput
-              control={control}
-              name="code"
-              label="Mã tiêu chí (Tự sinh)"
-              required
-              maxLength={30}
-              placeholder="VD: TC-VS-01"
-            />
-          </Col>
-          <Col xs={24} md={4}>
-            <FormNumber
-              control={control}
-              name="sortOrder"
-              label="Thứ tự"
-              required
-              min={0}
-              max={9999}
-              precision={0}
-            />
-          </Col>
-          <Col span={24}>
-            <FormInput
-              control={control}
-              name="name"
-              label="Nội dung tiêu chí kiểm soát"
-              required
-              autoFocus={!editing}
-              maxLength={300}
-              placeholder="VD: Nhiệt độ bảo quản tủ đông đạt chuẩn (-18°C đến -22°C)"
-            />
-          </Col>
-        </Row>
-      </div>
+      <FormSection title="Cách kiểm tra" hint="Khi đánh giá Không đạt, chuyên viên bắt buộc chụp ảnh hoặc video minh chứng.">
+        <FormTextarea
+          control={control}
+          name="checkMethod"
+          label="Phương pháp đánh giá"
+          autoSize={{ minRows: 2, maxRows: 4 }}
+          maxLength={4000}
+          placeholder="VD: Dùng nhiệt kế kiểm chuẩn đo nhiệt độ trung tâm tủ đông tại 3 vị trí..."
+        />
+        <FormTextarea
+          control={control}
+          name="evidenceRequired"
+          label="Bằng chứng bắt buộc"
+          autoSize={{ minRows: 2, maxRows: 4 }}
+          maxLength={4000}
+          placeholder="VD: Chụp ảnh màn hình nhiệt kế kiểm chuẩn và tem date dán trên tủ..."
+        />
+      </FormSection>
 
-      <div
-        style={{
-          padding: '14px 16px 4px',
-          borderRadius: 12,
-          border: '1px solid #e2e8f0',
-          background: '#ffffff',
-          marginBottom: 14,
-        }}
-      >
-        <Row gutter={12}>
-          <Col span={24}>
-            <FormTextarea
-              control={control}
-              name="checkMethod"
-              label="Phương pháp đánh giá / Kiểm tra thực tế"
-              autoSize={{ minRows: 2, maxRows: 4 }}
-              maxLength={4000}
-              placeholder="VD: Dùng nhiệt kế kiểm chuẩn đo nhiệt độ trung tâm tủ đông tại 3 vị trí..."
-            />
-          </Col>
-          <Col span={24}>
-            <FormTextarea
-              control={control}
-              name="evidenceRequired"
-              label="Hồ sơ / Bằng chứng minh chứng bắt buộc"
-              autoSize={{ minRows: 2, maxRows: 4 }}
-              maxLength={4000}
-              placeholder="VD: Chụp ảnh màn hình nhiệt kế kiểm chuẩn và tem date dán trên tủ..."
-              extra="Khi đánh giá Không đạt, chuyên viên bắt buộc chụp hình ảnh/video minh chứng cụ thể."
-            />
-          </Col>
-        </Row>
-      </div>
-
-      <div
-        style={{
-          padding: '14px 16px 4px',
-          borderRadius: 12,
-          border: '1px solid #e2e8f0',
-          background: '#f8fafc',
-        }}
-      >
-        <Row gutter={16} align="middle">
-          <Col xs={24} md={16}>
-            <FormSelect<CriterionFormValues, number>
-              control={control}
-              name="baseImpact"
-              label="Mức độ ảnh hưởng cơ sở (Base Impact)"
-              required
-              options={IMPACT_OPTIONS}
-              extra="Điểm rủi ro = Mức độ ảnh hưởng × Tần suất vi phạm trong kỳ"
-            />
-          </Col>
-          <Col xs={24} md={8}>
-            <FormSwitch
-              control={control}
-              name="active"
-              label="Trạng thái áp dụng"
-              checkedChildren="Đang dùng"
-              unCheckedChildren="Tạm ngưng"
-            />
-          </Col>
-        </Row>
-      </div>
-    </Form>
+      <FormSection title="Mức độ ảnh hưởng" hint="Điểm rủi ro = Mức độ ảnh hưởng × Tần suất vi phạm trong kỳ.">
+        <FormSelect<CriterionFormValues, number>
+          control={control}
+          name="baseImpact"
+          label="Mức ảnh hưởng cơ sở"
+          required
+          options={IMPACT_OPTIONS}
+          listHeight={300}
+          optionRender={(o) => (
+            <>
+              {o.data.label}
+              <span className="option-desc">{IMPACT_META[Number(o.value)]?.desc}</span>
+            </>
+          )}
+        />
+        <FormSwitch
+          control={control}
+          name="active"
+          label="Đang áp dụng"
+        />
+      </FormSection>
+    </SheetForm>
   )
 }

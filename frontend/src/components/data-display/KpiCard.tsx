@@ -1,14 +1,15 @@
-import { Card, Flex, Skeleton, Typography } from 'antd'
+import { RightOutlined } from '@ant-design/icons'
+import { Card, Flex, Skeleton } from 'antd'
 import type { ReactNode } from 'react'
 
 export type KpiTone = 'neutral' | 'blue' | 'critical' | 'good' | 'warning'
 
-const TONES: Record<KpiTone, { fg: string; bg: string }> = {
-  neutral: { fg: 'var(--app-text-body)', bg: 'var(--app-surface-sunken)' },
-  blue: { fg: 'var(--app-text)', bg: 'var(--app-surface-sunken)' },
-  critical: { fg: 'var(--app-danger)', bg: 'var(--app-danger-bg)' },
-  good: { fg: 'var(--app-success)', bg: 'var(--app-success-bg)' },
-  warning: { fg: 'var(--app-warning)', bg: 'var(--app-warning-bg)' },
+const TONES: Record<KpiTone, string> = {
+  neutral: 'var(--app-text-secondary)',
+  blue: 'var(--app-text-secondary)',
+  critical: 'var(--app-danger)',
+  good: 'var(--app-success)',
+  warning: 'var(--app-warning)',
 }
 
 export interface KpiCardProps {
@@ -23,38 +24,34 @@ export interface KpiCardProps {
   onClick?: () => void
 }
 
-/** Ô chỉ số: nhãn, số lớn, dòng phụ; icon trong ô màu nhạt. Bấm được nếu có onClick. */
+/** Ô chỉ số: nhãn kèm icon nhỏ theo tông màu, số lớn đậm, dòng phụ. Bấm được (có mũi tên) nếu có onClick. */
 export function KpiCard({ label, value, unit, icon, tone = 'neutral', footnote, loading, onClick }: KpiCardProps) {
-  const t = TONES[tone]
   return (
     <Card
       hoverable={!!onClick}
       onClick={onClick}
       style={{ height: '100%', cursor: onClick ? 'pointer' : 'default' }}
-      styles={{ body: { padding: '16px 18px' } }}
+      styles={{ body: { padding: '20px 22px' } }}
     >
-      <Flex justify="space-between" align="flex-start" gap={12}>
-        <Typography.Text style={{ fontSize: 13, color: 'var(--app-text-body)', fontWeight: 500 }}>{label}</Typography.Text>
-        <Flex
-          align="center"
-          justify="center"
-          style={{ width: 32, height: 32, borderRadius: 8, background: t.bg, color: t.fg, fontSize: 16, flexShrink: 0 }}
-        >
-          {icon}
-        </Flex>
+      <Flex align="center" gap={8} style={{ fontSize: 14, fontWeight: 500, color: 'var(--app-text-body)' }}>
+        <span style={{ color: TONES[tone], fontSize: 15, lineHeight: 1 }}>{icon}</span>
+        <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
+        {onClick && <RightOutlined style={{ fontSize: 12, color: 'var(--app-text-secondary)' }} />}
       </Flex>
       {loading ? (
-        <Skeleton.Input active size="small" style={{ marginTop: 8, width: 80 }} />
+        <Skeleton.Input active style={{ marginTop: 8, width: 96 }} />
       ) : (
-        <Flex align="baseline" gap={6} style={{ marginTop: 4 }}>
-          <span style={{ fontSize: 26, fontWeight: 700, color: 'var(--app-text)', lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>
+        <Flex align="baseline" gap={6} style={{ marginTop: 6 }}>
+          <span
+            style={{ fontSize: 36, fontWeight: 750, letterSpacing: '-0.02em', color: '#1d1d1f', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}
+          >
             {value}
           </span>
-          {unit && <span style={{ fontSize: 13, color: 'var(--app-text-secondary)', fontWeight: 500 }}>{unit}</span>}
+          {unit && <span style={{ fontSize: 15, color: 'var(--app-text-secondary)', fontWeight: 600 }}>{unit}</span>}
         </Flex>
       )}
       {footnote && (
-        <div style={{ marginTop: 6, fontSize: 12, color: 'var(--app-text-secondary)', minHeight: 18 }}>{footnote}</div>
+        <div style={{ marginTop: 6, fontSize: 13, lineHeight: 1.45, color: 'var(--app-text-secondary)', minHeight: 19 }}>{footnote}</div>
       )}
     </Card>
   )

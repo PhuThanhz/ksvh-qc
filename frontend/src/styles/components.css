@@ -131,26 +131,26 @@
 }
 
 @media (max-width: 767px) {
-  .ant-modal:not(.ant-modal-confirm) {
+  .ant-modal:not(.ant-modal-confirm, .sheet-modal) {
     max-width: calc(100vw / var(--app-zoom)) !important;
     width: calc(100vw / var(--app-zoom)) !important;
     top: 0 !important;
     padding-bottom: 0 !important;
     margin: 0 !important;
   }
-  .ant-modal:not(.ant-modal-confirm) :is(.ant-modal-content, .ant-modal-container) {
+  .ant-modal:not(.ant-modal-confirm, .sheet-modal) :is(.ant-modal-content, .ant-modal-container) {
     min-height: calc(100dvh / var(--app-zoom)) !important;
     border-radius: 0 !important;
     display: flex !important;
     flex-direction: column !important;
     padding: 0 !important;
   }
-  .ant-modal:not(.ant-modal-confirm) .ant-modal-body {
+  .ant-modal:not(.ant-modal-confirm, .sheet-modal) .ant-modal-body {
     flex: 1 1 auto !important;
     overflow-y: auto !important;
     max-height: calc(100dvh / var(--app-zoom) - 120px) !important;
   }
-  .ant-modal:not(.ant-modal-confirm) .ant-modal-footer {
+  .ant-modal:not(.ant-modal-confirm, .sheet-modal) .ant-modal-footer {
     position: sticky !important;
     bottom: 0 !important;
     background: #ffffff !important;
@@ -167,13 +167,7 @@
   }
 }
 
-/* Nút chính trên hàng tìm kiếm cao 40px, bo góc 10px đồng bộ với ô tìm kiếm */
 .ant-btn-primary { font-weight: 600; }
-.advanced-filter .page-actions .ant-btn-primary {
-  min-height: 40px !important;
-  border-radius: 10px !important;
-  padding-inline: 18px !important;
-}
 
 /* Thanh chọn trên /qc: chia đều chiều ngang, đủ lớn cho ngón tay (≥ 40px), không tràn trên điện thoại */
 .qc-touch-seg.adm-segmented {
@@ -259,7 +253,7 @@
 }
 
 .notif-item--unread {
-  background: rgba(0, 122, 255, 0.06);
+  background: rgba(0, 122, 255, 0.1);
 }
 
 .notif-item__icon {
@@ -346,17 +340,6 @@
   font-size: 12px;
   font-weight: 600;
   color: #007aff;
-}
-
-.notif-item__dot {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  width: 8px;
-  height: 8px;
-  margin-top: -4px;
-  border-radius: 50%;
-  background: #007aff;
 }
 
 .notif-sheet .ant-drawer-section {

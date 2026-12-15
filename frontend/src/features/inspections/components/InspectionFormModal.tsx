@@ -1,5 +1,6 @@
-import { Modal, Segmented } from 'antd'
+import { Segmented } from 'antd'
 import { useState } from 'react'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { InspectionBatchForm } from '@/features/inspections/components/InspectionBatchForm'
 import { InspectionSingleForm } from '@/features/inspections/components/InspectionSingleForm'
 import type { InspectionCreateRequest } from '@/features/inspections/inspection.types'
@@ -14,25 +15,18 @@ export function InspectionFormModal({ open, onClose, initialValues }: Props) {
   const [mode, setMode] = useState<'SINGLE' | 'BATCH'>('SINGLE')
 
   return (
-    <Modal
-      open={open}
-      title="Khởi tạo phiếu kiểm tra & phân công"
-      onCancel={onClose}
-      footer={null}
-      destroyOnHidden
-      width={780}
-    >
+    <SheetModal open={open} title="Tạo phiếu kiểm tra" onCancel={onClose} footer={null} width={760}>
       {!initialValues && (
-        <Segmented
-          block
-          value={mode}
-          onChange={(val) => setMode(val as 'SINGLE' | 'BATCH')}
-          options={[
-            { value: 'SINGLE', label: 'Tạo đơn lẻ (1 nhà hàng)' },
-            { value: 'BATCH', label: 'Tạo hàng loạt (Nhiều nhà hàng)' },
-          ]}
-          style={{ marginTop: 8 }}
-        />
+        <div className="sheet-switcher">
+          <Segmented
+            value={mode}
+            onChange={(val) => setMode(val as 'SINGLE' | 'BATCH')}
+            options={[
+              { value: 'SINGLE', label: 'Một nhà hàng' },
+              { value: 'BATCH', label: 'Nhiều nhà hàng' },
+            ]}
+          />
+        </div>
       )}
 
       {mode === 'SINGLE' || initialValues ? (
@@ -40,6 +34,6 @@ export function InspectionFormModal({ open, onClose, initialValues }: Props) {
       ) : (
         <InspectionBatchForm onSuccess={onClose} onCancel={onClose} />
       )}
-    </Modal>
+    </SheetModal>
   )
 }

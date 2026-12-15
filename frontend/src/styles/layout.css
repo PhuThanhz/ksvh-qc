@@ -219,17 +219,39 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
 }
 
-.sidebar-toggle {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; padding: 0; cursor: pointer;
-  color: rgba(255, 255, 255, 0.86);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+/* Chuông ở thanh đầu /qc: nút kính nhỏ chữ trắng (ở /admin được đè thành nút tròn sáng bên dưới) */
+.topbar-bell.ant-btn {
+  display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  color: var(--app-on-dark); background: var(--app-on-dark-glass); border: 1px solid var(--app-on-dark-glass-border);
 }
-.sidebar-toggle:hover { color: #ffffff; background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.26); }
-.sidebar-toggle:active { background: rgba(255, 255, 255, 0.22); }
+
+/* Nút tròn sáng trên thanh đầu trang: thu gọn sidebar, chuông */
+.sidebar-toggle,
+.topbar .topbar-bell.ant-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 42px; height: 42px; padding: 0; cursor: pointer;
+  color: #3a3a3c;
+  background: rgba(236, 236, 240, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45);
+  transition: background-color 0.18s ease;
+}
+.sidebar-toggle:hover,
+.topbar .topbar-bell.ant-btn:hover { color: #1d1d1f; background: #ffffff; }
+.sidebar-toggle:active { background: #dcdce1; }
+/* Lời chào + ngày hôm nay, kèm mặt trời / mặt trăng theo buổi */
+.topbar-greeting {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 42px; padding: 0 14px 0 8px;
+  border-radius: 999px; background: rgba(236, 236, 240, 0.94); border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45); line-height: 1.25;
+}
+.topbar-greeting__face { flex: none; width: 28px; height: 28px; animation: greeting-sway 4s ease-in-out infinite; }
+.topbar-greeting__text { display: flex; flex-direction: column; min-width: 0; }
+.topbar-greeting__hello { font-size: 12.5px; font-weight: 600; color: #1d1d1f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-greeting__date { font-size: 11px; color: #6e6e73; white-space: nowrap; }
+@keyframes greeting-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .topbar-greeting__face { animation: none; } }
 .sidebar-toggle:focus-visible { outline: 2px solid rgba(147, 197, 253, 0.9); outline-offset: 2px; }
 
 /* Ô ma trận quyền × vai trò */
@@ -326,15 +348,6 @@ tr:hover .perm-cell__plus { opacity: 0.6; }
   font-size: 12px;
   font-weight: 500;
   color: #475569;
-}
-
-.sidebar-profile-flyout__status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
-  flex-shrink: 0;
 }
 
 .sidebar-profile-flyout__menu {

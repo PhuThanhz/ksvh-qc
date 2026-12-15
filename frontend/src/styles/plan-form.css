@@ -27,15 +27,14 @@
 .plan-group { margin-bottom: 22px; }
 .plan-group__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 4px 6px 16px; }
 .plan-group__title {
-  margin: 0 0 6px 16px; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--ap-secondary);
+  margin: 0 0 6px 16px; font-size: 13px; font-weight: 500; color: var(--ap-tertiary);
 }
 .plan-group__head .plan-group__title { margin: 0; }
 .plan-group__title em { font-style: normal; font-weight: 500; color: var(--ap-tertiary); margin-left: 4px; }
 .plan-group__card,
 .plan-board__bar {
-  background: rgba(255, 255, 255, 0.92);
-  border-radius: 12px;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  background: #ffffff;
+  border-radius: 16px;
 }
 
 /* Thông tin chung: lưới 2 cột, mỗi ô là một dòng "nhãn | giá trị" */
@@ -63,21 +62,14 @@
 .plan-form :is(.ant-input, .ant-input-affix-wrapper, .ant-picker, .ant-select-outlined .ant-select-selector, .ant-select-outlined) {
   border-radius: 8px !important;
 }
-.plan-info :is(.ant-input, .ant-picker),
+.plan-info .ant-form-item :is(.ant-input, .ant-picker) { border: 0 !important; background: transparent !important; box-shadow: none !important; padding-inline: 0; font-size: 14.5px; }
+.plan-info > .ant-form-item:focus-within { background: rgba(37, 99, 235, 0.045); }
 .plan-board__bar :is(.ant-picker, .ant-select-outlined:not(.ant-select-status-warning)),
 .plan-board__bar .ant-select-outlined:not(.ant-select-status-warning) .ant-select-selector {
-  background: rgba(255, 255, 255, 0.72) !important;
-  border-color: rgba(0, 0, 0, 0.09) !important;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.02) !important;
+  background: #f2f2f7 !important; border-color: transparent !important; box-shadow: none !important;
 }
-.plan-info :is(.ant-input, .ant-picker):hover,
-.plan-board__bar .ant-select-outlined:not(.ant-select-status-warning):hover { background: #ffffff !important; border-color: rgba(0, 0, 0, 0.16) !important; }
-.plan-info :is(.ant-input:focus, .ant-input-focused, .ant-picker-focused),
-.plan-board__bar .ant-select-focused.ant-select-outlined {
-  background: #ffffff !important;
-  border-color: #2563eb !important;
-  box-shadow: 0 0 0 1px #2563eb, 0 0 0 4px rgba(37, 99, 235, 0.12) !important;
-}
+.plan-board__bar .ant-select-focused.ant-select-outlined { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.35) !important; }
+
 .plan-form .ant-input::placeholder,
 .plan-form .ant-select-placeholder,
 .plan-form .ant-picker-input > input::placeholder { color: #8e8e93 !important; }
@@ -91,10 +83,9 @@
 /* Bảng phân công: thanh công cụ là phần đầu của thẻ, bảng là phần thân */
 .plan-layout { background: transparent; }
 .plan-board { min-width: 0; }
-.plan-board__bar { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px 12px 0 0; }
+.plan-board__bar { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px 16px 0 0; }
 .plan-board > .ant-table-wrapper {
-  background: rgba(255, 255, 255, 0.92); border-radius: 0 0 12px 12px; overflow: hidden;
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  background: #ffffff; border-radius: 0 0 16px 16px; overflow: hidden;
   border-top: 0.5px solid var(--ap-sep);
 }
 
@@ -185,7 +176,7 @@
 .plan-summary__warn { color: #b45309; font-weight: 500; }
 
 @media (max-width: 1100px) {
-  .plan-info { grid-template-columns: 1fr; }
+  .plan-info { grid-template-columns: minmax(0, 1fr); }
   .plan-info > .ant-form-item:nth-child(odd)::after { display: none; }
   .plan-info > .ant-form-item:nth-child(2)::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; border-top: 1px solid var(--ap-sep); }
 }
@@ -194,6 +185,19 @@
 .plan-add { width: 320px; }
 .plan-add__placeholder { color: #8e8e93; font-weight: 400; display: inline-flex; align-items: center; gap: 6px; }
 .plan-add__placeholder .anticon { color: #8e8e93; }
+
+/* Điện thoại: nhãn nằm trên ô nhập, ô chọn rộng hết thẻ */
+@media (max-width: 640px) {
+  .plan-info .ant-form-item .ant-form-item-row { flex-direction: column !important; align-items: stretch; padding: 8px 0 4px; }
+  .plan-info .ant-form-item-label { flex: none !important; max-width: 100%; }
+  .plan-info .ant-form-item-label > label { font-size: 12.5px; color: var(--ap-tertiary); }
+  .plan-info .ant-form-item-control { flex: none; width: 100%; max-width: 100%; }
+  .plan-form .plan-info .ant-form-item :is(input, textarea) { font-size: 16px !important; }
+  .plan-board__form { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .plan-board__form .ant-flex { flex-wrap: wrap; }
+  .plan-board__bar :is(.plan-add.ant-select, .ant-select) { width: 100% !important; flex: 1 1 100% !important; }
+  .plan-board__selection { flex-wrap: wrap; padding: 10px 12px; }
+}
 
 /* Dropdown của form: popup nổi cao cấp chuẩn Apple Ambient */
 .plan-popup {

@@ -1,8 +1,10 @@
-import { CopyOutlined, ReloadOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Flex, Form, Modal, Space } from 'antd'
+import { Button, Space } from 'antd'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { useNotify } from '@/components/feedback/useNotify'
 import { useResetPassword } from '@/features/users/hooks/useUserMutations'
@@ -68,41 +70,36 @@ export function ResetPasswordModal({ user, onClose }: { user?: User; onClose: ()
   })
 
   return (
-    <Modal
+    <SheetModal
       open={Boolean(user)}
-      title={user ? `Đặt lại mật khẩu: ${user.fullName} (${user.username})` : ''}
-      okText="Xác nhận đặt lại"
-      cancelText="Huỷ"
-      centered
+      title={user ? `Đặt lại mật khẩu: ${user.fullName}` : ''}
+      okText="Đặt lại"
       okButtonProps={{ danger: true }}
       confirmLoading={reset.isPending}
       onOk={() => void onSubmit()}
       onCancel={onClose}
-      destroyOnHidden
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()}>
-        <button type="submit" hidden />
-        <Alert
-          type="warning"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title="Mọi phiên đăng nhập hiện tại của người dùng này sẽ bị thu hồi ngay lập tức."
-        />
-        <Flex justify="flex-end" style={{ marginBottom: 8 }}>
-          <Space>
-            <Button size="small" icon={<ReloadOutlined />} onClick={onGenerate}>
-              Tạo mật khẩu ngẫu nhiên
-            </Button>
-            {currentPassword && (
-              <Button size="small" icon={<CopyOutlined />} onClick={() => void onCopy()}>
-                {copied ? 'Đã chép' : 'Sao chép'}
+      <SheetForm onSubmit={() => void onSubmit()}>
+        <FormSection
+          title={user?.username}
+          hint="Người này sẽ bị đăng xuất khỏi mọi thiết bị ngay lập tức."
+          extra={
+            <Space size={0} wrap>
+              <Button type="link" size="small" onClick={onGenerate}>
+                Tạo ngẫu nhiên
               </Button>
-            )}
-          </Space>
-        </Flex>
-        <FormInput control={form.control} name="newPassword" label="Mật khẩu mới" type="password" required autoComplete="new-password" />
-        <FormInput control={form.control} name="confirm" label="Nhập lại mật khẩu mới" type="password" required autoComplete="new-password" />
-      </Form>
-    </Modal>
+              {currentPassword && (
+                <Button type="link" size="small" onClick={() => void onCopy()}>
+                  {copied ? 'Đã chép' : 'Sao chép'}
+                </Button>
+              )}
+            </Space>
+          }
+        >
+          <FormInput control={form.control} name="newPassword" label="Mật khẩu mới" type="password" required autoComplete="new-password" />
+          <FormInput control={form.control} name="confirm" label="Nhập lại" type="password" required autoComplete="new-password" />
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

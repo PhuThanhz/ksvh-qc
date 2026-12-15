@@ -33,8 +33,8 @@ function BrandHeader({
       align="center"
       justify={collapsed ? 'center' : 'space-between'}
       style={{
-        height: 56,
-        paddingInline: collapsed ? 0 : 16,
+        height: 68,
+        paddingInline: collapsed ? 0 : 18,
         borderBottom: `1px solid ${borderColor}`,
         flexShrink: 0,
       }}
@@ -46,9 +46,9 @@ function BrandHeader({
             <Typography.Text
               strong
               style={{
-                fontSize: 16,
+                fontSize: 18,
                 fontWeight: 700,
-                letterSpacing: '0.08em',
+                letterSpacing: '0.04em',
                 color: '#ffffff',
                 textTransform: 'uppercase',
               }}
@@ -57,10 +57,9 @@ function BrandHeader({
             </Typography.Text>
             <Typography.Text
               style={{
-                fontSize: 9.5,
+                fontSize: 12,
                 fontWeight: 500,
-                letterSpacing: '0.22em',
-                textTransform: 'uppercase',
+                marginTop: 3,
                 color: 'rgba(255, 255, 255, 0.7)',
                 whiteSpace: 'nowrap',
               }}
@@ -83,7 +82,7 @@ function BrandHeader({
   )
 }
 
-/** Khung dashboard chuẩn Hub Shopee / Apple: Header & Sidebar kính mờ trong suốt, thẻ nội dung trắng nổi bật. */
+/** Khung dashboard: sidebar kính bo tròn nổi trên hình nền, thanh đầu trang trong suốt, thẻ nội dung xám sáng. */
 export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutProps) {
   const screens = Grid.useBreakpoint()
   const isDesktop = screens.lg ?? true
@@ -109,13 +108,13 @@ export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutPro
           collapsed={collapsed}
           trigger={null}
           theme="dark"
-          width={296}
+          width={284}
           collapsedWidth={72}
           className="app-sidebar"
           style={{
             position: 'sticky',
-            top: 0,
-            height: 'calc(100vh / var(--app-zoom))',
+            top: 'var(--sidebar-gap)',
+            height: 'calc(100vh / var(--app-zoom) - 2 * var(--sidebar-gap))',
             display: 'flex',
             flexDirection: 'column',
             zIndex: 100,
@@ -124,7 +123,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutPro
           <Flex vertical style={{ height: '100%', overflow: 'hidden' }}>
             <BrandHeader collapsed={collapsed} borderColor="rgba(255, 255, 255, 0.12)" />
             <div style={{ flex: 1, overflowY: 'auto' }}>
-              <Sidebar menu={menu} />
+              <Sidebar menu={menu} collapsed={collapsed} />
             </div>
             <SidebarProfile
               user={user}
@@ -165,15 +164,15 @@ export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutPro
         <Layout.Header
           className="topbar"
           style={{
-            paddingInline: isDesktop ? 20 : 16,
-            height: 52,
-            lineHeight: '52px',
+            paddingInline: isDesktop ? 24 : 16,
+            height: 66,
+            lineHeight: '66px',
             position: 'sticky',
             top: 0,
             zIndex: 99,
           }}
         >
-          <AppHeader onToggleSidebar={handleToggle} collapsed={collapsed} />
+          <AppHeader fullName={user?.fullName} onToggleSidebar={handleToggle} collapsed={collapsed} />
           <NavigationProgress />
         </Layout.Header>
 
@@ -181,7 +180,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutPro
           className="app-content"
           style={{
             padding: isDesktop ? '10px 24px 32px' : '10px 16px 16px',
-            minHeight: 'calc(100vh / var(--app-zoom) - 52px)',
+            minHeight: 'calc(100vh / var(--app-zoom) - 66px)',
           }}
         >
           <ContentErrorBoundary>

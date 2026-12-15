@@ -3,13 +3,39 @@
    ========================================================================== */
 @import './theme-ambient-controls.css';
 
+/* Mặt thẻ dùng chung. /qc giữ kính trắng; /admin (.app-shell) dùng thẻ xám sáng bo lớn. */
+:root {
+  --card-surface: rgba(255, 255, 255, 0.94);
+  --card-border: rgba(255, 255, 255, 0.55);
+  --card-radius: 14px;
+  --card-head: rgba(246, 246, 248, 0.9);
+  --card-fixed: #f8f8fa;
+  --card-fixed-head: #f4f4f6;
+  --card-fixed-hover: #f1f1f3;
+  --card-fixed-selected: #eeeef1;
+}
+.app-shell {
+  --card-surface: rgba(248, 248, 250, 0.95);
+  --card-border: rgba(255, 255, 255, 0.4);
+  --card-radius: 22px;
+  --card-head: rgba(60, 60, 67, 0.05);
+  --card-fixed: #eeeef1;
+  --card-fixed-head: #e6e6ea;
+  --card-fixed-hover: #e8e8ec;
+  --card-fixed-selected: #e3e3e8;
+}
+
 /* ---------- 1. Sidebar & Header Kính mờ trong suốt (Frosted Glass) ---------- */
 .app-shell--themed .app-sidebar.ant-layout-sider {
-  background: rgba(15, 23, 42, 0.14) !important;
-  backdrop-filter: blur(14px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
-  border-inline-end: 1px solid rgba(255, 255, 255, 0.10) !important;
-  box-shadow: 2px 0 20px rgba(0, 0, 0, 0.1) !important;
+  /* Tấm kính nổi: cách mép màn hình, bo tròn cả 4 góc */
+  margin: var(--sidebar-gap) 0 var(--sidebar-gap) var(--sidebar-gap);
+  background: rgba(13, 18, 48, 0.38) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 24px !important;
+  overflow: hidden;
+  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.5) !important;
   transform: translateZ(0);
   contain: layout style;
   user-select: none !important;
@@ -22,13 +48,11 @@
 }
 
 .app-shell--themed .topbar.ant-layout-header {
-  background: rgba(15, 23, 42, 0.16) !important;
-  backdrop-filter: blur(14px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08) !important;
-  transform: translateZ(0);
+  /* Không có nền: chỉ các nút nổi trên hình nền. Phần trống không chặn thao tác của nội dung cuộn bên dưới. */
+  background: transparent !important;
+  pointer-events: none;
 }
+.app-shell--themed .topbar.ant-layout-header button { pointer-events: auto; }
 
 /* Sidebar dạng ngăn kéo trên điện thoại/iPad dọc: kính tối, chữ trắng như sidebar PC */
 .ant-drawer .ant-drawer-section.app-sidebar.mobile-navigation {
@@ -70,12 +94,12 @@
 
 .app-shell--themed .app-sidebar .ant-menu-item,
 .app-shell--themed .app-sidebar .ant-menu-submenu-title {
-  height: 38px !important;
-  line-height: 38px !important;
-  margin-inline: 6px !important;
-  margin-block: 2px !important;
-  border-radius: 9px !important;
-  font-size: 13.5px !important;
+  height: 44px !important;
+  line-height: 44px !important;
+  margin-inline: 4px !important;
+  margin-block: 3px !important;
+  border-radius: 12px !important;
+  font-size: 14.5px !important;
   font-weight: 500 !important;
   color: rgba(255, 255, 255, 0.88) !important;
   letter-spacing: -0.01em !important;
@@ -97,6 +121,13 @@
 
 .app-shell--themed .app-sidebar :is(.ant-menu-item, .ant-menu-submenu-title):hover .ant-menu-item-icon {
   color: #ffffff !important;
+}
+
+/* Mục con trong nhóm: thấp hơn một chút để phân cấp */
+.app-shell--themed .app-sidebar .ant-menu-sub .ant-menu-item {
+  height: 40px !important;
+  line-height: 40px !important;
+  font-size: 14px !important;
 }
 
 /* Mục đang chọn: Viên nang phát quang trong mờ */
@@ -238,9 +269,10 @@ textarea::placeholder,
 }
 
 .app-shell--themed .app-stat-chip {
-  background: #f1f5f9 !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #334155 !important;
+  background: #e2e2e7 !important;
+  border: none !important;
+  border-radius: 999px;
+  color: #3a3a3c !important;
   font-weight: 500 !important;
 }
 
@@ -292,18 +324,19 @@ textarea::placeholder,
    ========================================================================== */
 .app-shell--themed .glass-panel,
 .app-shell--themed .ant-card:not(.ant-card-bordered-none) {
-  background: rgba(255, 255, 255, 0.94) !important;
+  background: var(--card-surface) !important;
   backdrop-filter: blur(30px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid var(--card-border) !important;
+  border-radius: var(--card-radius) !important;
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 32px -14px rgba(0, 0, 0, 0.4) !important;
 }
 /* Bảng đứng riêng (không nằm trong thẻ kính): bản thân bảng là tấm kính */
 .app-shell--themed .ant-table-wrapper .ant-table {
-  background: rgba(255, 255, 255, 0.94) !important;
+  background: var(--card-surface) !important;
   backdrop-filter: blur(30px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(30px) saturate(180%) !important;
-  border-radius: 14px !important;
+  border-radius: var(--card-radius) !important;
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 32px -14px rgba(0, 0, 0, 0.4);
 }
 /* Bảng nằm trong thẻ kính: trong suốt để không chồng hai lớp kính */
@@ -319,27 +352,38 @@ textarea::placeholder,
   background: transparent !important;
 }
 .app-shell--themed .ant-table-wrapper thead th {
-  background: rgba(246, 246, 248, 0.9) !important;
+  background: var(--card-head) !important;
   color: #3a3a3c !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
   text-transform: none !important;
   letter-spacing: 0 !important;
   border-bottom: 1px solid rgba(60, 60, 67, 0.12) !important;
+  padding: 12px 16px !important;
 }
 .app-shell--themed .ant-table-wrapper thead th::before { display: none !important; }
 .app-shell--themed .ant-table-wrapper tbody td {
   background: transparent !important;
   border-bottom: 1px solid rgba(60, 60, 67, 0.09) !important;
   color: #1d1d1f !important;
+  /* Dòng thoáng và cao đều nhau: dòng 1 hay 2 dòng chữ đều cùng chiều cao */
+  height: 64px;
+  padding: 12px 16px !important;
+  font-size: 14px !important;
+  line-height: 1.45;
+  vertical-align: middle;
 }
+/* Bảng phụ trong thẻ chi tiết / modal: gọn hơn bảng danh sách */
+.app-shell--themed .ant-table-wrapper .ant-table-small tbody td { height: 48px; padding: 8px 12px !important; }
+.app-shell--themed .ant-table-wrapper tbody tr:is(.ant-table-measure-row, .ant-table-placeholder) > td { height: auto; }
+.app-shell--themed .ant-table-wrapper tbody tr.ant-table-measure-row > td { padding: 0 !important; height: 0; line-height: 0; }
 .app-shell--themed .ant-table-wrapper tbody tr:last-child > td { border-bottom: 0 !important; }
 .app-shell--themed .ant-table-wrapper tbody tr.ant-table-row:hover > td { background: rgba(0, 0, 0, 0.025) !important; }
 .app-shell--themed .ant-table-wrapper tbody tr.ant-table-row-selected > td { background: rgba(118, 118, 128, 0.08) !important; }
 /* Cột ghim (Thao tác): nền đặc để nội dung cuộn ngang bên dưới không lộ qua */
 .app-shell--themed .ant-table-wrapper :is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) {
-  background: #f8f8fa !important;
+  background: var(--card-fixed) !important;
 }
-.app-shell--themed .ant-table-wrapper thead th:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) { background: #f4f4f6 !important; }
-.app-shell--themed .ant-table-wrapper tbody tr.ant-table-row:hover > td:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) { background: #f1f1f3 !important; }
-.app-shell--themed .ant-table-wrapper tbody tr.ant-table-row-selected > td:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) { background: #eeeef1 !important; }
+.app-shell--themed .ant-table-wrapper thead th:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) { background: var(--card-fixed-head) !important; }
+.app-shell--themed .ant-table-wrapper tbody tr.ant-table-row:hover > td:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) { background: var(--card-fixed-hover) !important; }
+.app-shell--themed .ant-table-wrapper tbody tr.ant-table-row-selected > td:is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) { background: var(--card-fixed-selected) !important; }

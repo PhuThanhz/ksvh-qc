@@ -1,7 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Alert, DatePicker, Form, Input, Modal, Radio } from 'antd'
+import { DatePicker, Form, Input, Radio } from 'antd'
 import dayjs from 'dayjs'
 import { useState } from 'react'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { findingsApi } from '@/features/inspections/api/inspection.api'
 import type { FindingResponse } from '@/features/inspections/inspection.types'
 import { useNotify } from '@/hooks/useNotify'
@@ -32,8 +35,9 @@ export function FindingBatchActionModal({ open, actionType, findings, onClose, o
         : `Nghiệm thu đóng lỗi hàng loạt (${findings.length} lỗi)`
 
   const handleSubmit = async () => {
+    const vals = await form.validateFields().catch(() => null)
+    if (!vals) return // Lỗi đã hiện ngay tại ô còn thiếu
     try {
-      const vals = await form.validateFields()
       setLoading(true)
       const ids = findings.map((f) => f.id)
 
@@ -80,87 +84,45 @@ export function FindingBatchActionModal({ open, actionType, findings, onClose, o
   }
 
   return (
-    <Modal
-      open={open}
-      title={title}
-      onCancel={onClose}
-      onOk={handleSubmit}
-      confirmLoading={loading}
-      destroyOnHidden
-      width={560}
-    >
-      <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
+    <SheetModal open={open} title={title} okText="Xác nhận" confirmLoading={loading} onOk={handleSubmit} onCancel={onClose}>
+      <SheetForm form={form} stacked>
         {actionType === 'CONFIRM' && (
-          <>
-            <Alert
-              type="info"
-              showIcon
-              message="Xác nhận lỗi vi phạm"
-              description={`Bạn đang xác nhận đồng ý nhận ${findings.length} lỗi vi phạm đã chọn. Hệ thống sẽ ghi nhận lịch sử và chuyển trạng thái sang Đã xác nhận.`}
-              style={{ marginBottom: 16 }}
-            />
-            <Form.Item name="note" label="Ghi chú xác nhận (tuỳ chọn)">
-              <Input.TextArea rows={3} placeholder="Nhập ghi chú phản hồi của nhà hàng..." />
+          <FormSection hint={`Nhà hàng đồng ý với ${findings.length} lỗi đã chọn.`}>
+            <Form.Item name="note" label="Ghi chú">
+              <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} placeholder="Không bắt buộc" />
             </Form.Item>
-          </>
+          </FormSection>
         )}
 
         {actionType === 'PLAN' && (
-          <>
-            <Alert
-              type="info"
-              showIcon
-              message="Kế hoạch khắc phục hàng loạt"
-              description={`Áp dụng chung kế hoạch khắc phục và thời hạn hoàn thành cho ${findings.length} lỗi vi phạm.`}
-              style={{ marginBottom: 16 }}
-            />
+          <FormSection hint={`Áp dụng chung cho ${findings.length} lỗi đã chọn.`}>
             <Form.Item
               name="remediationPlan"
               label="Biện pháp khắc phục"
               rules={[{ required: true, message: 'Vui lòng nhập kế hoạch khắc phục' }]}
             >
-              <Input.TextArea rows={3} placeholder="Nêu rõ phương án, hành động cụ thể để khắc phục triệt để..." />
+              <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} placeholder="Việc sẽ làm để khắc phục triệt để" />
             </Form.Item>
-            <Form.Item
-              name="targetDate"
-              label="Hạn cam kết hoàn thành"
-              rules={[{ required: true, message: 'Vui lòng chọn ngày hoàn thành' }]}
-            >
-              <DatePicker
-                format="DD/MM/YYYY"
-                style={{ width: '100%' }}
-                disabledDate={(d) => d.isBefore(dayjs(), 'day')}
-              />
+            <Form.Item name="targetDate" label="Hạn hoàn thành" rules={[{ required: true, message: 'Vui lòng chọn ngày hoàn thành' }]}>
+              <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} disabledDate={(d) => d.isBefore(dayjs(), 'day')} />
             </Form.Item>
-          </>
+          </FormSection>
         )}
 
         {actionType === 'VERIFY' && (
-          <>
-            <Alert
-              type="info"
-              showIcon
-              message="Nghiệm thu kết quả khắc phục"
-              description={`Đánh giá kết quả khắc phục cho ${findings.length} lỗi vi phạm đã nộp bằng chứng.`}
-              style={{ marginBottom: 16 }}
-            />
-            <Form.Item
-              name="approved"
-              label="Kết quả nghiệm thu"
-              initialValue={true}
-              rules={[{ required: true }]}
-            >
-              <Radio.Group>
-                <Radio value={true}>Đạt (Đóng lỗi thành công)</Radio>
-                <Radio value={false}>Không đạt (Yêu cầu khắc phục lại)</Radio>
+          <FormSection hint={`Áp dụng chung cho ${findings.length} lỗi đã nộp bằng chứng.`}>
+            <Form.Item name="approved" label="Kết quả nghiệm thu" initialValue={true} rules={[{ required: true }]}>
+              <Radio.Group className="sheet-radio">
+                <Radio value={true}>Đạt: đóng lỗi</Radio>
+                <Radio value={false}>Chưa đạt: yêu cầu làm lại</Radio>
               </Radio.Group>
             </Form.Item>
-            <Form.Item name="note" label="Nhận xét của Chuyên viên KSVH">
-              <Input.TextArea rows={3} placeholder="Ghi nhận đánh giá thực tế hoặc lý do chưa đạt..." />
+            <Form.Item name="note" label="Nhận xét">
+              <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} placeholder="Đánh giá thực tế hoặc lý do chưa đạt" />
             </Form.Item>
-          </>
+          </FormSection>
         )}
-      </Form>
-    </Modal>
+      </SheetForm>
+    </SheetModal>
   )
 }

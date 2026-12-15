@@ -1,7 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Form, Modal } from 'antd'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormField } from '@/components/data-entry/FormField'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormSwitch } from '@/components/data-entry/FormSwitch'
@@ -56,55 +58,39 @@ export function UserEditModal({ user, onClose }: UserEditModalProps) {
   })
 
   return (
-    <Modal
+    <SheetModal
       open={Boolean(user)}
-      title={user ? `Sửa người dùng: ${user.username}` : ''}
+      title={user ? `Sửa tài khoản: ${user.username}` : ''}
       okText="Lưu"
-      cancelText="Huỷ"
-      centered
       confirmLoading={update.isPending || assignment.saving || assignment.loading}
       onOk={() => void onSubmit()}
       onCancel={onClose}
-      destroyOnHidden
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()}>
-        {/* Nút submit ẩn: nhấn Enter trong ô nhập sẽ lưu (nút Lưu nằm ở footer, ngoài form). */}
-        <button type="submit" hidden />
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title="Khoá tài khoản sẽ đăng xuất người đó; đổi vai trò có hiệu lực khi họ làm mới phiên (tối đa 30 phút)."
-        />
-        <FormInput control={control} name="fullName" label="Họ tên" required maxLength={150} />
-        <FormInput
-          control={control}
-          name="email"
-          label="Email"
-          type="email"
-          maxLength={254}
-          autoComplete="off"
-          placeholder="VD: nguyen.van.a@congty.vn"
-          extra="Không bắt buộc. Dùng để người dùng tự lấy lại mật khẩu khi quên; để trống sẽ xoá email."
-        />
-        <FormField
-          control={control}
-          name="roles"
-          label="Vai trò"
-          required
-          render={(field) => <RoleSelect value={field.value as string[]} onChange={field.onChange} />}
-        />
-        {assignment.canManage && (
-          <RestaurantAssignmentFields
-            roles={roles}
-            value={assignment.value}
-            onChange={assignment.setValue}
-            userId={user?.id}
-            current={assignment.current}
+      <SheetForm onSubmit={() => void onSubmit()}>
+        <FormSection title="Thông tin" hint="Email dùng để tự lấy lại mật khẩu khi quên; để trống sẽ xoá email.">
+          <FormInput control={control} name="fullName" label="Họ tên" required maxLength={150} />
+          <FormInput control={control} name="email" label="Email" type="email" maxLength={254} autoComplete="off" placeholder="VD: nguyen.van.a@congty.vn" />
+        </FormSection>
+        <FormSection title="Phân quyền" hint="Tắt hoạt động sẽ đăng xuất người đó ngay. Đổi vai trò có hiệu lực trong tối đa 30 phút.">
+          <FormField
+            control={control}
+            name="roles"
+            label="Vai trò"
+            required
+            render={(field) => <RoleSelect value={field.value as string[]} onChange={field.onChange} />}
           />
-        )}
-        <FormSwitch control={control} name="active" label="Đang hoạt động" />
-      </Form>
-    </Modal>
+          {assignment.canManage && (
+            <RestaurantAssignmentFields
+              roles={roles}
+              value={assignment.value}
+              onChange={assignment.setValue}
+              userId={user?.id}
+              current={assignment.current}
+            />
+          )}
+          <FormSwitch control={control} name="active" label="Đang hoạt động" />
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

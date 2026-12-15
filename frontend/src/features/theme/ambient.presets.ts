@@ -17,7 +17,17 @@ export const BITRIX_CYBER_GRADIENT = `
 
 export const DEFAULT_AURA_GRADIENT = CLEAN_LIGHT_GRADIENT
 
+/** Hình nền mặc định (đứng đầu danh sách: cũng là phương án dự phòng khi id đã lưu không còn tồn tại). */
+export const DEFAULT_PRESET_ID = 'tim-xanh-dam'
+
 export const AMBIENT_PRESETS: readonly AmbientPreset[] = [
+  {
+    id: 'tim-xanh-dam',
+    name: 'Tím xanh đậm',
+    category: 'wallpaper',
+    thumbnail: '/backgrounds/tim-xanh-dam-thumb.webp',
+    imageUrl: '/backgrounds/tim-xanh-dam.webp',
+  },
   {
     id: 'day-nui-hoang-hon',
     name: 'Dãy núi hoàng hôn (Shopee Hub)',
@@ -73,13 +83,6 @@ export const AMBIENT_PRESETS: readonly AmbientPreset[] = [
     category: 'wallpaper',
     thumbnail: '/backgrounds/song-hong-tim-thumb.webp',
     imageUrl: '/backgrounds/song-hong-tim.webp',
-  },
-  {
-    id: 'tim-xanh-dam',
-    name: 'Tím xanh đậm',
-    category: 'wallpaper',
-    thumbnail: '/backgrounds/tim-xanh-dam-thumb.webp',
-    imageUrl: '/backgrounds/tim-xanh-dam.webp',
   },
   {
     id: 'xanh-duong-chuyen-sac',

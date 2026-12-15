@@ -1,8 +1,10 @@
-import { PhoneOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Form, Modal } from 'antd'
+import { Alert } from 'antd'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { useUpdatePhone } from '@/features/profile/hooks/useProfile'
 import { phoneSchema, type PhoneValues } from '@/features/profile/schemas/profile.schema'
@@ -43,33 +45,13 @@ export function PhoneEditModal({ open, onClose, currentPhone }: PhoneEditModalPr
   )
 
   return (
-    <Modal
-      open={open}
-      title="Số điện thoại"
-      onCancel={close}
-      onOk={() => void submit()}
-      okText="Lưu"
-      cancelText="Huỷ"
-      okButtonProps={{ className: 'btn-solid-ios', loading: update.isPending }}
-      centered
-      destroyOnHidden
-      width={400}
-    >
-      {update.isError && <Alert type="error" showIcon message={getErrorMessage(update.error)} style={{ marginBottom: 16 }} />}
-      <Form layout="vertical" requiredMark={false} onFinish={() => void submit()}>
-        <FormInput
-          control={form.control}
-          name="phone"
-          label="Số điện thoại liên hệ"
-          prefix={<PhoneOutlined style={{ color: '#94a3b8' }} />}
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="Vd: 0901 234 567"
-          extra="Để trống nếu muốn xoá số."
-        />
-        <button type="submit" hidden aria-hidden />
-      </Form>
-    </Modal>
+    <SheetModal open={open} title="Số điện thoại" width={460} okText="Lưu" confirmLoading={update.isPending} onOk={() => void submit()} onCancel={close}>
+      {update.isError && <Alert type="error" showIcon message={getErrorMessage(update.error)} />}
+      <SheetForm stacked onSubmit={() => void submit()}>
+        <FormSection hint="Để trống nếu muốn xoá số.">
+          <FormInput control={form.control} name="phone" label="Số điện thoại liên hệ" type="tel" inputMode="tel" autoComplete="tel" placeholder="VD: 0901 234 567" />
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

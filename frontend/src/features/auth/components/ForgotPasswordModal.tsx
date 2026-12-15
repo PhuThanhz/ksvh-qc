@@ -1,9 +1,11 @@
-import { LockOutlined, MailOutlined, NumberOutlined, UserOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Alert, Button, Form, Modal, Typography } from 'antd'
+import { Alert, Button } from 'antd'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { authApi } from '@/features/auth/api/auth.api'
 import {
@@ -22,7 +24,6 @@ export interface ForgotPasswordModalProps {
   initialUsername?: string
 }
 
-const iconStyle = { color: '#94a3b8' }
 
 /**
  * Quên mật khẩu 2 bước: (1) nhập tên đăng nhập → server gửi mã 6 số tới email của tài khoản;
@@ -90,106 +91,53 @@ export function ForgotPasswordModal({ open, onClose, initialUsername = '' }: For
   const step = username ? 'reset' : 'request'
 
   return (
-    <Modal
+    <SheetModal
       open={open}
       title="Quên mật khẩu"
+      width={460}
+      okText={step === 'request' ? 'Gửi mã' : 'Đặt lại mật khẩu'}
+      cancelText={step === 'request' ? 'Huỷ' : 'Quay lại'}
+      confirmLoading={step === 'request' ? sendCode.isPending : reset.isPending}
+      cancelButtonProps={{ onClick: step === 'request' ? close : () => setUsername(null) }}
+      onOk={() => void (step === 'request' ? submitRequest() : submitReset())}
       onCancel={close}
-      centered
-      destroyOnHidden
-      width={420}
-      footer={
-        step === 'request'
-          ? [
-              <Button key="cancel" onClick={close}>
-                Huỷ
-              </Button>,
-              <Button key="send" type="primary" className="btn-solid-ios" loading={sendCode.isPending} onClick={() => void submitRequest()}>
-                Gửi mã xác nhận
-              </Button>,
-            ]
-          : [
-              <Button key="back" onClick={() => setUsername(null)}>
-                Quay lại
-              </Button>,
-              <Button key="reset" type="primary" className="btn-solid-ios" loading={reset.isPending} onClick={() => void submitReset()}>
-                Đặt lại mật khẩu
-              </Button>,
-            ]
-      }
     >
       {step === 'request' ? (
         <>
-          <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
-            Nhập tên đăng nhập. Nếu tài khoản đã khai báo email, hệ thống sẽ gửi mã xác nhận 6 số tới email đó.
-          </Typography.Paragraph>
-          {sendCode.isError && (
-            <Alert type="error" showIcon message={getErrorMessage(sendCode.error)} style={{ marginBottom: 16 }} />
-          )}
-          <Form layout="vertical" requiredMark={false} onFinish={() => void submitRequest()}>
-            <FormInput
-              control={requestForm.control}
-              name="username"
-              label="Tên đăng nhập"
-              prefix={<UserOutlined style={iconStyle} />}
-              autoComplete="username"
-              autoCapitalize="none"
-            />
-            <button type="submit" hidden aria-hidden />
-          </Form>
+          {sendCode.isError && <Alert type="error" showIcon message={getErrorMessage(sendCode.error)} />}
+          <SheetForm stacked onSubmit={() => void submitRequest()}>
+            <FormSection hint="Nếu tài khoản đã khai báo email, hệ thống sẽ gửi mã xác nhận 6 số tới email đó.">
+              <FormInput control={requestForm.control} name="username" label="Tên đăng nhập" autoComplete="username" autoCapitalize="none" />
+            </FormSection>
+          </SheetForm>
         </>
       ) : (
         <>
-          <Alert
-            type="info"
-            showIcon
-            icon={<MailOutlined />}
-            style={{ marginBottom: 16 }}
-            message={`Nếu tài khoản "${username}" có email, mã xác nhận đã được gửi tới email đó.`}
-            description={`Mã có hiệu lực trong ${ttlMinutes} phút. Không thấy email? Kiểm tra thư rác, hoặc liên hệ Quản trị hệ thống nếu tài khoản chưa có email.`}
-          />
-          {reset.isError && (
-            <Alert type="error" showIcon message={getErrorMessage(reset.error)} style={{ marginBottom: 16 }} />
-          )}
-          <Form layout="vertical" requiredMark={false} onFinish={() => void submitReset()}>
-            <FormInput
-              control={resetForm.control}
-              name="code"
-              label="Mã xác nhận"
-              prefix={<NumberOutlined style={iconStyle} />}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              placeholder="6 chữ số"
-            />
-            <FormInput
-              control={resetForm.control}
-              name="newPassword"
-              label="Mật khẩu mới"
-              type="password"
-              prefix={<LockOutlined style={iconStyle} />}
-              autoComplete="new-password"
-              extra="Tối thiểu 8 ký tự, có cả chữ và số."
-            />
-            <FormInput
-              control={resetForm.control}
-              name="confirmPassword"
-              label="Nhập lại mật khẩu mới"
-              type="password"
-              prefix={<LockOutlined style={iconStyle} />}
-              autoComplete="new-password"
-            />
-            <button type="submit" hidden aria-hidden />
-          </Form>
-          <Button
-            type="link"
-            disabled={cooldown > 0 || sendCode.isPending}
-            onClick={() => username && sendCode.mutate(username)}
-            style={{ padding: 0 }}
-          >
-            {cooldown > 0 ? `Gửi lại mã sau ${cooldown} giây` : 'Gửi lại mã'}
-          </Button>
+          {reset.isError && <Alert type="error" showIcon message={getErrorMessage(reset.error)} />}
+          <SheetForm stacked onSubmit={() => void submitReset()}>
+            <FormSection
+              hint={`Nếu tài khoản "${username}" có email, mã đã được gửi tới đó và có hiệu lực ${ttlMinutes} phút. Không thấy email? Kiểm tra thư rác, hoặc liên hệ Quản trị hệ thống nếu tài khoản chưa có email.`}
+            >
+              <FormInput
+                control={resetForm.control}
+                name="code"
+                label="Mã xác nhận"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="6 chữ số"
+              />
+            </FormSection>
+            <FormSection hint="Tối thiểu 8 ký tự, có cả chữ và số.">
+              <FormInput control={resetForm.control} name="newPassword" label="Mật khẩu mới" type="password" autoComplete="new-password" />
+              <FormInput control={resetForm.control} name="confirmPassword" label="Nhập lại mật khẩu mới" type="password" autoComplete="new-password" />
+            </FormSection>
+            <Button type="link" disabled={cooldown > 0 || sendCode.isPending} onClick={() => username && sendCode.mutate(username)}>
+              {cooldown > 0 ? `Gửi lại mã sau ${cooldown} giây` : 'Gửi lại mã'}
+            </Button>
+          </SheetForm>
         </>
       )}
-    </Modal>
+    </SheetModal>
   )
 }

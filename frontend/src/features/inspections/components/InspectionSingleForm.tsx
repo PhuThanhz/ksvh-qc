@@ -1,6 +1,8 @@
-import { Button, Flex, Form, Input, Radio, Select, Space } from 'antd'
+import { Button, Form, Input, Segmented, Select } from 'antd'
 import dayjs from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
 import { useSession } from '@/features/auth'
 import { useCriterionGroups } from '@/features/criteria/hooks/useCriteria'
 import { useTemplates } from '@/features/criteria/hooks/useTemplates'
@@ -60,6 +62,12 @@ export function InspectionSingleForm({ onSuccess, onCancel, initialValues }: Pro
     return list.filter((g) => g.companyId == null || g.companyId === selectedRestaurant.companyId)
   }, [groups.data, selectedRestaurant])
 
+  const changeSurpriseScope = (cIds: number[], gIds: number[]) => {
+    setCriterionIds(cIds)
+    setTopicGroupIds(gIds)
+    form.setFieldsValue({ criterionIds: cIds, topicGroupIds: gIds })
+  }
+
   useEffect(() => {
     if (!restaurantId || !selectedRestaurant) return
     const curTemplateId = form.getFieldValue('templateId') as number | undefined
@@ -80,9 +88,26 @@ export function InspectionSingleForm({ onSuccess, onCancel, initialValues }: Pro
     })
   }, [form, canPlan, user, initialValues])
 
+  /** Đổi nhà hàng: bỏ những lựa chọn chỉ đúng với nhà hàng / công ty cũ. */
+  const onRestaurantChange = (nextId: number) => {
+    form.setFieldValue('findingIds', undefined)
+    const next = restaurants.data?.items.find((r) => r.id === nextId)
+    if (next?.companyId !== selectedRestaurant?.companyId) changeSurpriseScope([], [])
+  }
+
   const onSubmit = async () => {
+    let vals: InspectionCreateRequest
     try {
-      const vals = await form.validateFields()
+      vals = await form.validateFields()
+    } catch {
+      return // Lỗi đã hiện ngay tại ô còn thiếu
+    }
+    // Server hiểu danh sách rỗng là "nghiệm thu tất cả" → phải chặn ở đây
+    if (vals.inspectionType === 'VERIFICATION' && !vals.findingIds?.length) {
+      notify.error('Vui lòng chọn ít nhất một lỗi cần nghiệm thu')
+      return
+    }
+    try {
       let payload: InspectionCreateRequest
       if (vals.inspectionType === 'PERIODIC') {
         payload = { ...vals, inspectionMode: 'ON_SITE', topicGroupIds: undefined, findingIds: undefined, criterionIds: undefined }
@@ -108,50 +133,48 @@ export function InspectionSingleForm({ onSuccess, onCancel, initialValues }: Pro
   }
 
   return (
-    <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
-      <Form.Item name="code" label="Mã biên bản kiểm tra" rules={[{ required: true, message: 'Vui lòng nhập mã biên bản' }]}>
-        <Input placeholder="VD: PC-202611-001" />
-      </Form.Item>
-
-      <Form.Item name="inspectionType" label="Loại kiểm tra" rules={[{ required: true }]}>
-        <Radio.Group
-          optionType="button"
-          buttonStyle="solid"
-          options={(['PERIODIC', 'SURPRISE', 'VERIFICATION'] as const).map((k) => ({
-            value: k,
-            label: INSPECTION_KIND_LABEL[k],
-          }))}
-          onChange={(e) => {
-            const newKind = e.target.value
-            if (newKind === 'PERIODIC') form.setFieldValue('inspectionMode', 'ON_SITE')
-            const pfx = newKind === 'VERIFICATION' ? 'VER' : 'PC'
-            form.setFieldValue('code', `${pfx}-${dayjs().format('YYYYMM')}-${Math.floor(1000 + Math.random() * 9000)}`)
-          }}
-        />
-      </Form.Item>
-
-      {!isVerification && (
-        <Form.Item
-          name="planId"
-          label={isPeriodic ? 'Kế hoạch kiểm tra (bắt buộc với định kỳ)' : 'Kế hoạch kiểm tra (tuỳ chọn)'}
-          rules={isPeriodic ? [{ required: true, message: 'Kiểm tra định kỳ bắt buộc chọn kế hoạch đã duyệt' }] : []}
-        >
-          <Select
-            allowClear
-            placeholder="Chọn kế hoạch đã duyệt..."
-            options={plans.data?.items.map((p) => ({ value: p.id, label: `${p.planCode} - ${p.title}` }))}
+    <SheetForm form={form}>
+      <FormSection title="Thông tin">
+        <Form.Item name="inspectionType" label="Loại kiểm tra" rules={[{ required: true }]}>
+          <Segmented
+            options={(['PERIODIC', 'SURPRISE', 'VERIFICATION'] as const).map((k) => ({ value: k, label: INSPECTION_KIND_LABEL[k] }))}
+            onChange={(newKind) => {
+              if (newKind === 'PERIODIC') form.setFieldValue('inspectionMode', 'ON_SITE')
+              const pfx = newKind === 'VERIFICATION' ? 'VER' : 'PC'
+              form.setFieldValue('code', `${pfx}-${dayjs().format('YYYYMM')}-${Math.floor(1000 + Math.random() * 9000)}`)
+            }}
           />
         </Form.Item>
-      )}
-
-      <Form.Item name="restaurantId" label="Nhà hàng / Cửa hàng" rules={[{ required: true, message: 'Vui lòng chọn nhà hàng' }]}>
-        <Select
-          showSearch
-          placeholder="Tìm và chọn nhà hàng..."
-          filterOption={(input, opt) => (opt?.label as string)?.toLowerCase().includes(input.toLowerCase())}
-          options={restaurants.data?.items.map((r) => ({ value: r.id, label: `${r.code} - ${r.name}` }))}
-        />
-      </Form.Item>
+        <Form.Item name="code" label="Mã phiếu" rules={[{ required: true, message: 'Vui lòng nhập mã phiếu' }]}>
+          <Input placeholder="VD: PC-202611-001" />
+        </Form.Item>
+        {!isVerification && (
+          <Form.Item
+            name="planId"
+            label="Kế hoạch"
+            rules={isPeriodic ? [{ required: true, message: 'Kiểm tra định kỳ bắt buộc chọn kế hoạch đã duyệt' }] : []}
+          >
+            <Select
+              allowClear
+              placeholder={isPeriodic ? 'Chọn kế hoạch đã duyệt' : 'Không bắt buộc'}
+              options={plans.data?.items.map((p) => ({ value: p.id, label: `${p.planCode} - ${p.title}` }))}
+            />
+          </Form.Item>
+        )}
+        <Form.Item name="restaurantId" label="Nhà hàng" rules={[{ required: true, message: 'Vui lòng chọn nhà hàng' }]}>
+          <Select
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder="Chọn nhà hàng"
+            onChange={onRestaurantChange}
+            options={restaurants.data?.items.map((r) => ({ value: r.id, label: `${r.code} - ${r.name}` }))}
+          />
+        </Form.Item>
+        {!isPeriodic && (
+          <Form.Item name="inspectionMode" label="Hình thức" rules={[{ required: true }]}>
+            <Segmented options={(['ON_SITE', 'REMOTE'] as const).map((m) => ({ value: m, label: INSPECTION_MODE_LABEL[m] }))} />
+          </Form.Item>
+        )}
+      </FormSection>
 
       <InspectionScopeSelector
         kind={kind}
@@ -163,51 +186,35 @@ export function InspectionSingleForm({ onSuccess, onCancel, initialValues }: Pro
         onChangeFindingIds={(ids) => form.setFieldValue('findingIds', ids)}
         topicGroupIds={topicGroupIds}
         criterionIds={criterionIds}
-        onChangeSurpriseScope={(cIds, gIds) => {
-          setCriterionIds(cIds)
-          setTopicGroupIds(gIds)
-          form.setFieldsValue({ criterionIds: cIds, topicGroupIds: gIds })
-        }}
+        onChangeSurpriseScope={changeSurpriseScope}
       />
       <Form.Item name="criterionIds" noStyle />
       <Form.Item name="topicGroupIds" noStyle />
 
-      {!isPeriodic && (
-        <Form.Item name="inspectionMode" label="Hình thức" rules={[{ required: true }]}>
-          <Radio.Group options={(['ON_SITE', 'REMOTE'] as const).map((m) => ({ value: m, label: INSPECTION_MODE_LABEL[m] }))} />
+      <FormSection title="Phân công" hint={canPlan ? undefined : 'Bạn chỉ tạo được phiếu cho chính mình.'}>
+        <Form.Item name="inspectorId" label="Chuyên viên" rules={[{ required: true, message: 'Vui lòng phân công chuyên viên' }]}>
+          <Select
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder="Chọn chuyên viên"
+            disabled={!canPlan}
+            options={
+              !canPlan && user
+                ? [{ value: user.id, label: `${user.fullName} (${user.username})` }]
+                : users.data?.items.map((u) => ({ value: u.id, label: `${u.fullName} (${u.username})` }))
+            }
+          />
         </Form.Item>
-      )}
+        <Form.Item name="notes" label="Ghi chú">
+          <Input.TextArea autoSize={{ minRows: 1, maxRows: 6 }} placeholder="Không bắt buộc" />
+        </Form.Item>
+      </FormSection>
 
-      <Form.Item
-        name="inspectorId"
-        label="Chuyên viên KSVH"
-        rules={[{ required: true, message: 'Vui lòng phân công chuyên viên' }]}
-      >
-        <Select
-          showSearch
-          placeholder="Chọn chuyên viên..."
-          disabled={!canPlan}
-          filterOption={(input, opt) => (opt?.label as string)?.toLowerCase().includes(input.toLowerCase())}
-          options={
-            !canPlan && user
-              ? [{ value: user.id, label: `${user.fullName} (${user.username})` }]
-              : users.data?.items.map((u) => ({ value: u.id, label: `${u.fullName} (${u.username})` }))
-          }
-        />
-      </Form.Item>
-
-      <Form.Item name="notes" label="Ghi chú đợt kiểm tra">
-        <Input.TextArea rows={2} placeholder="Ghi chú cho chuyên viên..." />
-      </Form.Item>
-
-      <Flex justify="end" style={{ marginTop: 24 }}>
-        <Space>
-          <Button onClick={onCancel}>Hủy</Button>
-          <Button type="primary" onClick={onSubmit} loading={create.isPending}>
-            Khởi tạo đợt kiểm tra
-          </Button>
-        </Space>
-      </Flex>
-    </Form>
+      <div className="sheet-actions">
+        <Button onClick={onCancel}>Huỷ</Button>
+        <Button type="primary" onClick={onSubmit} loading={create.isPending}>
+          Tạo phiếu
+        </Button>
+      </div>
+    </SheetForm>
   )
 }

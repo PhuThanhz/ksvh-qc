@@ -76,7 +76,7 @@ export function PlanTable({
     {
       title: '#',
       key: 'index',
-      width: 60,
+      width: 52,
       align: 'center',
       render: (_, __, i) => currentPage * pageSize + i + 1,
     },
@@ -85,23 +85,14 @@ export function PlanTable({
       className: 'col-code',
       dataIndex: 'planCode',
       key: 'planCode',
-      width: 120,
+      width: 266,
       render: (v) => <span className="code-tag--blue">{v}</span>,
-    },
-    {
-      title: 'Loại',
-      dataIndex: 'inspectionKind',
-      key: 'inspectionKind',
-      width: 100,
-      render: (k?: string) => (
-        <Tag color={k === 'SURPRISE' ? 'orange' : 'blue'}>{k === 'SURPRISE' ? 'Đột xuất' : 'Định kỳ'}</Tag>
-      ),
     },
     {
       title: 'Tiêu đề kế hoạch',
       dataIndex: 'title',
       key: 'title',
-      width: 240,
+      width: 215,
       render: (t, r) => (
         <div>
           {onView ? (
@@ -119,18 +110,28 @@ export function PlanTable({
         </div>
       ),
     },
-    {
-      title: 'Hạn hoàn thành',
-      key: 'deadline',
-      width: 140,
-      render: (_, r) => formatDate(r.endDate),
-    },
+    // Đứng trước các cột phụ để không bị cột "Thao tác" ghim phải che trên màn hình hẹp
     {
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
-      width: 160,
+      width: 145,
       render: (st: PlanStatus) => <StatusBadge status={st} meta={PLAN_STATUS_META} />,
+    },
+    {
+      title: 'Loại',
+      dataIndex: 'inspectionKind',
+      key: 'inspectionKind',
+      width: 95,
+      render: (k?: string) => (
+        <Tag color={k === 'SURPRISE' ? 'orange' : 'blue'}>{k === 'SURPRISE' ? 'Đột xuất' : 'Định kỳ'}</Tag>
+      ),
+    },
+    {
+      title: 'Hạn hoàn thành',
+      key: 'deadline',
+      width: 134,
+      render: (_, r) => formatDate(r.endDate),
     },
     {
       title: 'Số cơ sở phân công',
@@ -183,7 +184,7 @@ export function PlanTable({
       dataSource={data}
       rowKey="id"
       loading={loading}
-      scroll={{ x: 1600 }}
+      scroll={{ x: 1500 }}
       pagination={
         totalItems !== undefined
           ? {

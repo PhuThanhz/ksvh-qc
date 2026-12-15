@@ -1,4 +1,4 @@
-import { Badge, Flex, Select, Tag } from 'antd'
+import { Flex, Select, Tag } from 'antd'
 import { useMemo, useState } from 'react'
 import { useConfirm } from '@/components/feedback/useConfirm'
 import { useNotify } from '@/components/feedback/useNotify'
@@ -126,7 +126,7 @@ export function GroupTab({
           </span>
           {stats.emptyCount > 0 && (
             <Tag color="warning" style={{ margin: 0, borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <Badge status="warning" /> {stats.emptyCount} nhóm chưa có tiêu chí
+              {stats.emptyCount} nhóm chưa có tiêu chí
             </Tag>
           )}
         </Flex>

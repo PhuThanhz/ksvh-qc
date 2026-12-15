@@ -79,6 +79,7 @@ export function NotificationItem({ notification, onClick }: NotificationItemProp
     <div
       role="button"
       tabIndex={0}
+      aria-label={isUnread ? `Chưa đọc: ${notification.title}` : undefined}
       className={isUnread ? 'notif-item notif-item--unread' : 'notif-item'}
       onClick={() => onClick(notification)}
       onKeyDown={(e) => e.key === 'Enter' && onClick(notification)}
@@ -102,7 +103,6 @@ export function NotificationItem({ notification, onClick }: NotificationItemProp
         )}
         {hidden > 0 && <div className="notif-item__more">+{hidden} thông báo khác</div>}
       </div>
-      {isUnread && <span className="notif-item__dot" aria-label="Chưa đọc" />}
     </div>
   )
 }

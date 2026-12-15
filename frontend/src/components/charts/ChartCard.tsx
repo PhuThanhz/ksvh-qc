@@ -16,14 +16,14 @@ export interface ChartCardProps {
 /** Khung chuẩn cho một biểu đồ: tiêu đề, mô tả ngắn, trạng thái tải / trống giữ nguyên chiều cao. */
 export function ChartCard({ title, subtitle, extra, loading, empty, emptyText, height, children }: ChartCardProps) {
   return (
-    <Card style={{ height: '100%' }} styles={{ body: { padding: 20, height: '100%' } }}>
-      <Flex justify="space-between" align="flex-start" gap={12} style={{ marginBottom: 12 }}>
+    <Card style={{ height: '100%' }} styles={{ body: { padding: 22, height: '100%' } }}>
+      <Flex justify="space-between" align="flex-start" gap={12} style={{ marginBottom: 16 }}>
         <div>
-          <Typography.Text strong style={{ fontSize: 14, color: '#0b0b0b' }}>
+          <Typography.Text strong style={{ fontSize: 16.5, letterSpacing: '-0.01em', color: '#1d1d1f' }}>
             {title}
           </Typography.Text>
           {subtitle && (
-            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 2 }}>
+            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12.5, marginTop: 3 }}>
               {subtitle}
             </Typography.Text>
           )}

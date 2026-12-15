@@ -1,7 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Form, Modal } from 'antd'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormField } from '@/components/data-entry/FormField'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormSwitch } from '@/components/data-entry/FormSwitch'
@@ -48,53 +50,37 @@ export function UserCreateModal({ open, onClose }: { open: boolean; onClose: () 
   )
 
   return (
-    <Modal
+    <SheetModal
       open={open}
-      title="Tạo người dùng"
-      okText="Tạo"
-      cancelText="Huỷ"
-      centered
+      title="Thêm tài khoản"
+      okText="Lưu"
       confirmLoading={create.isPending || assignment.saving}
       onOk={() => void onSubmit()}
       onCancel={onClose}
-      destroyOnHidden
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()}>
-        {/* Nút submit ẩn: nhấn Enter trong ô nhập sẽ lưu (nút Lưu nằm ở footer, ngoài form). */}
-        <button type="submit" hidden />
-        <FormInput control={control} name="username" label="Tên đăng nhập" required autoComplete="off" maxLength={50} placeholder="VD: nguyen.van.a" />
-        <FormInput control={control} name="fullName" label="Họ tên" required maxLength={150} placeholder="VD: Nguyễn Văn A" />
-        <FormInput
-          control={control}
-          name="email"
-          label="Email"
-          type="email"
-          maxLength={254}
-          autoComplete="off"
-          placeholder="VD: nguyen.van.a@congty.vn"
-          extra="Không bắt buộc. Dùng để người dùng tự lấy lại mật khẩu khi quên."
-        />
-        <FormInput
-          control={control}
-          name="password"
-          label="Mật khẩu ban đầu"
-          type="password"
-          required
-          autoComplete="new-password"
-          extra="Tối thiểu 8 ký tự, có cả chữ và số. Gửi riêng cho người dùng."
-        />
-        <FormField
-          control={control}
-          name="roles"
-          label="Vai trò"
-          required
-          render={(field) => <RoleSelect value={field.value as string[]} onChange={field.onChange} />}
-        />
-        {assignment.canManage && (
-          <RestaurantAssignmentFields roles={roles} value={assignment.value} onChange={assignment.setValue} />
-        )}
-        <FormSwitch control={control} name="active" label="Đang hoạt động" />
-      </Form>
-    </Modal>
+      <SheetForm onSubmit={() => void onSubmit()}>
+        <FormSection title="Thông tin" hint="Email không bắt buộc, dùng để tự lấy lại mật khẩu khi quên.">
+          <FormInput control={control} name="fullName" label="Họ tên" required autoFocus maxLength={150} placeholder="VD: Nguyễn Văn A" />
+          <FormInput control={control} name="email" label="Email" type="email" maxLength={254} autoComplete="off" placeholder="VD: nguyen.van.a@congty.vn" />
+        </FormSection>
+        <FormSection title="Đăng nhập" hint="Mật khẩu tối thiểu 8 ký tự, có cả chữ và số. Gửi riêng cho người dùng.">
+          <FormInput control={control} name="username" label="Tên đăng nhập" required autoComplete="off" maxLength={50} placeholder="VD: nguyen.van.a" />
+          <FormInput control={control} name="password" label="Mật khẩu ban đầu" type="password" required autoComplete="new-password" />
+        </FormSection>
+        <FormSection title="Phân quyền">
+          <FormField
+            control={control}
+            name="roles"
+            label="Vai trò"
+            required
+            render={(field) => <RoleSelect value={field.value as string[]} onChange={field.onChange} />}
+          />
+          {assignment.canManage && (
+            <RestaurantAssignmentFields roles={roles} value={assignment.value} onChange={assignment.setValue} />
+          )}
+          <FormSwitch control={control} name="active" label="Đang hoạt động" />
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

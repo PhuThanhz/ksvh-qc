@@ -1,7 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Form, Modal } from 'antd'
 import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormSwitch } from '@/components/data-entry/FormSwitch'
 import { useNotify } from '@/components/feedback/useNotify'
@@ -62,24 +64,21 @@ export function CompanyFormModal({ open, company, onClose }: CompanyFormModalPro
   )
 
   return (
-    <Modal
+    <SheetModal
       open={open}
       title={company ? 'Sửa công ty' : 'Thêm công ty'}
       okText="Lưu"
-      cancelText="Huỷ"
-      centered
       confirmLoading={save.isPending}
       onOk={() => void onSubmit()}
       onCancel={onClose}
-      destroyOnHidden
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()}>
-        {/* Nút submit ẩn: nhấn Enter trong ô nhập sẽ lưu (nút Lưu nằm ở footer, ngoài form). */}
-        <button type="submit" hidden />
-        <FormInput control={control} name="name" label="Tên công ty" required autoFocus={!company} maxLength={200} placeholder="VD: Công ty Cổ phần Tập đoàn Lotus" />
-        <FormInput control={control} name="code" label="Mã công ty (Tự sinh theo tên)" required maxLength={30} placeholder="Tự động sinh" />
-        <FormSwitch control={control} name="active" label="Đang hoạt động" />
-      </Form>
-    </Modal>
+      <SheetForm onSubmit={() => void onSubmit()}>
+        <FormSection hint={company ? undefined : 'Mã tự sinh theo tên, có thể sửa lại.'}>
+          <FormInput control={control} name="name" label="Tên công ty" required autoFocus={!company} maxLength={200} placeholder="VD: Công ty Cổ phần Tập đoàn Lotus" />
+          <FormInput control={control} name="code" label="Mã công ty" required maxLength={30} placeholder="Tự động sinh" />
+          <FormSwitch control={control} name="active" label="Đang hoạt động" />
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

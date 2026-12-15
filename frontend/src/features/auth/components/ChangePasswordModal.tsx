@@ -1,7 +1,9 @@
-import { LockOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Form, Modal, Typography } from 'antd'
+import { Alert } from 'antd'
 import { useForm } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { useChangePassword } from '@/features/auth/hooks/useChangePassword'
 import {
@@ -43,53 +45,25 @@ export function ChangePasswordModal({ open, onClose }: ChangePasswordModalProps)
   )
 
   return (
-    <Modal
+    <SheetModal
       open={open}
       title="Đổi mật khẩu"
+      width={460}
       okText="Đổi mật khẩu"
-      cancelText="Huỷ"
+      confirmLoading={changePassword.isPending}
       onOk={() => void submit()}
       onCancel={close}
-      confirmLoading={changePassword.isPending}
-      okButtonProps={{ className: 'btn-solid-ios' }}
-      destroyOnHidden
-      centered
-      width={420}
     >
-      <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>
-        Mật khẩu mới tối thiểu 8 ký tự, có cả chữ và số. Sau khi đổi, các thiết bị khác sẽ bị đăng xuất.
-      </Typography.Paragraph>
-      {changePassword.isError && (
-        <Alert type="error" showIcon message={getErrorMessage(changePassword.error)} style={{ marginBottom: 16 }} />
-      )}
-      <Form layout="vertical" requiredMark={false} onFinish={() => void submit()}>
-        <FormInput
-          control={control}
-          name="currentPassword"
-          label="Mật khẩu hiện tại"
-          type="password"
-          prefix={<LockOutlined style={{ color: '#94a3b8' }} />}
-          autoComplete="current-password"
-        />
-        <FormInput
-          control={control}
-          name="newPassword"
-          label="Mật khẩu mới"
-          type="password"
-          prefix={<LockOutlined style={{ color: '#94a3b8' }} />}
-          autoComplete="new-password"
-        />
-        <FormInput
-          control={control}
-          name="confirmPassword"
-          label="Nhập lại mật khẩu mới"
-          type="password"
-          prefix={<LockOutlined style={{ color: '#94a3b8' }} />}
-          autoComplete="new-password"
-        />
-        {/* Cho phép nhấn Enter để gửi */}
-        <button type="submit" hidden aria-hidden />
-      </Form>
-    </Modal>
+      {changePassword.isError && <Alert type="error" showIcon message={getErrorMessage(changePassword.error)} />}
+      <SheetForm stacked onSubmit={() => void submit()}>
+        <FormSection>
+          <FormInput control={control} name="currentPassword" label="Mật khẩu hiện tại" type="password" autoComplete="current-password" />
+        </FormSection>
+        <FormSection hint="Tối thiểu 8 ký tự, có cả chữ và số. Sau khi đổi, các thiết bị khác sẽ bị đăng xuất.">
+          <FormInput control={control} name="newPassword" label="Mật khẩu mới" type="password" autoComplete="new-password" />
+          <FormInput control={control} name="confirmPassword" label="Nhập lại mật khẩu mới" type="password" autoComplete="new-password" />
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

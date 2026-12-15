@@ -1,4 +1,4 @@
-import { Alert, Empty, Flex, Spin, Table, Typography } from 'antd'
+import { Empty, Flex, Spin, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useMemo } from 'react'
 import { RiskLevelTag } from '@/components/data-display/RiskLevelTag'
@@ -8,19 +8,21 @@ import { formatDate } from '@/utils/format-date'
 
 interface Props {
   restaurantId?: number
+  /** undefined = chưa khởi tạo (tự chọn tất cả khi tải xong); [] = người dùng đã bỏ chọn hết. */
   value?: number[]
   onChange: (findingIds: number[]) => void
 }
 
-export function VerificationCandidateSelector({ restaurantId, value = [], onChange }: Props) {
+export function VerificationCandidateSelector({ restaurantId, value, onChange }: Props) {
   const { data: candidates, isLoading } = useVerificationCandidates(restaurantId)
+  const selected = value ?? []
 
   // Tự động chọn tất cả lỗi khi tải danh sách lần đầu
   useEffect(() => {
-    if (candidates && candidates.length > 0 && value.length === 0) {
+    if (candidates && candidates.length > 0 && value === undefined) {
       onChange(candidates.map((c) => c.id))
     }
-  }, [candidates, onChange, value.length])
+  }, [candidates, onChange, value])
 
   const columns: ColumnsType<CandidateFindingResponse> = useMemo(
     () => [
@@ -71,19 +73,14 @@ export function VerificationCandidateSelector({ restaurantId, value = [], onChan
 
   if (!restaurantId) {
     return (
-      <Alert
-        type="info"
-        showIcon
-        title="Vui lòng chọn nhà hàng ở trên để hệ thống tự động tải danh sách lỗi chờ nghiệm thu."
-        style={{ marginTop: 8 }}
-      />
+      <p className="sheet-note">Chọn nhà hàng để xem các lỗi chờ nghiệm thu.</p>
     )
   }
 
   if (isLoading) {
     return (
       <Flex justify="center" style={{ padding: 24 }}>
-        <Spin tip="Đang tải danh sách lỗi cần nghiệm thu..." />
+        <Spin description="Đang tải danh sách lỗi cần nghiệm thu..." />
       </Flex>
     )
   }
@@ -92,28 +89,28 @@ export function VerificationCandidateSelector({ restaurantId, value = [], onChan
     return (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description="Nhà hàng này hiện không có lỗi nào đang chờ nghiệm thu kết quả khắc phục"
+        description="Nhà hàng này không có lỗi nào chờ nghiệm thu"
         style={{ margin: '16px 0' }}
       />
     )
   }
 
   return (
-    <div style={{ marginTop: 8 }}>
-      <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
-        <Typography.Text strong>
-          Danh sách lỗi cần nghiệm thu ({value.length}/{candidates.length} lỗi được chọn):
-        </Typography.Text>
+    <div>
+      <Flex justify="space-between" align="center" className="sheet-row">
+        <span className="sheet-row__text">
+          Đã chọn {selected.length}/{candidates.length} lỗi
+        </span>
         <Typography.Link
           onClick={() => {
-            if (value.length === candidates.length) {
+            if (selected.length === candidates.length) {
               onChange([])
             } else {
               onChange(candidates.map((c) => c.id))
             }
           }}
         >
-          {value.length === candidates.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+          {selected.length === candidates.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
         </Typography.Link>
       </Flex>
 
@@ -124,10 +121,10 @@ export function VerificationCandidateSelector({ restaurantId, value = [], onChan
         dataSource={candidates}
         pagination={false}
         rowSelection={{
-          selectedRowKeys: value,
+          selectedRowKeys: selected,
           onChange: (keys) => onChange(keys.map(Number)),
         }}
-        bordered
+        scroll={{ x: 'max-content' }}
       />
     </div>
   )

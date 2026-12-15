@@ -37,9 +37,10 @@ export function GoogleMapsCoordsInput({ control, setValue }: GoogleMapsCoordsInp
   }
 
   return (
-    <Flex vertical gap={4} style={{ marginBottom: 12 }}>
+    <Flex vertical gap={4} className="sheet-block">
       <Flex gap={8}>
         <Input
+          variant="filled"
           allowClear
           prefix={<LinkOutlined />}
           placeholder="Dán link Google Maps của nhà hàng, hoặc toạ độ (VD: 10.7724, 106.6961)"

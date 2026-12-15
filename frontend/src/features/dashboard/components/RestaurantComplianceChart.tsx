@@ -85,8 +85,10 @@ export function RestaurantComplianceChart({ data, periodLabel, loading, onSelect
         {
           name: 'Điểm tuân thủ',
           type: 'bar',
-          barWidth: 14,
-          data: shown.map((r) => ({ value: r.complianceScore, itemStyle: { color: bandColor(r.complianceScore), borderRadius: [0, 4, 4, 0] } })),
+          barWidth: 12,
+          showBackground: true,
+          backgroundStyle: { color: CHART_COLORS.track, borderRadius: 6 },
+          data: shown.map((r) => ({ value: r.complianceScore, itemStyle: { color: bandColor(r.complianceScore), borderRadius: 6 } })),
           label: { show: true, position: 'right', formatter: '{c}%', color: CHART_COLORS.text, fontWeight: 600, fontSize: 12 },
           markLine: min < PASS_THRESHOLD
             ? {

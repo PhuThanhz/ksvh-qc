@@ -1,6 +1,10 @@
-import { AppstoreOutlined, DownOutlined, FileTextOutlined } from '@ant-design/icons'
-import { Alert, Flex, Modal, Segmented, Select } from 'antd'
+import { DownOutlined } from '@ant-design/icons'
+import { Form, Segmented, Select } from 'antd'
 import { useMemo, useState } from 'react'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { SheetModal } from '@/components/feedback/SheetModal'
+import { SURPRISE_SCOPE_OPTIONS } from '@/features/inspections/components/surpriseScope'
 import type { CriterionGroup, Template } from '@/features/criteria/criteria.types'
 import { SurpriseCriteriaPicker } from '@/features/inspections/components/SurpriseCriteriaPicker'
 
@@ -98,89 +102,47 @@ export function PlanSurpriseScopeCell({
         <DownOutlined />
       </button>
 
-      <Modal
+      <SheetModal
         open={open}
         width={760}
-        title={`Phạm vi kiểm tra đột xuất${restaurantName ? ` – ${restaurantName}` : ''}`}
+        title={`Phạm vi đột xuất${restaurantName ? ` – ${restaurantName}` : ''}`}
         okText="Áp dụng"
-        cancelText="Huỷ"
         okButtonProps={{ disabled: !canApply }}
         onOk={handleOk}
         onCancel={() => setOpen(false)}
-        destroyOnHidden
       >
-        <Flex vertical gap={16} style={{ marginTop: 8 }}>
-          <Segmented
-            block
-            size="large"
-            value={mode}
-            onChange={(val) => setMode(val as 'TEMPLATE' | 'TOPICS')}
-            options={[
-              {
-                value: 'TEMPLATE',
-                label: 'Chọn Mẫu phiếu có sẵn',
-                icon: <FileTextOutlined />,
-              },
-              {
-                value: 'TOPICS',
-                label: 'Tùy biến Chuyên đề & Tiêu chí',
-                icon: <AppstoreOutlined />,
-              },
-            ]}
-          />
-
-          {mode === 'TEMPLATE' ? (
-            <Flex vertical gap={12} style={{ padding: '8px 0' }}>
-              <Alert
-                type="info"
-                showIcon
-                message="Kiểm tra đột xuất theo mẫu phiếu chuẩn hóa"
-                description="Chọn một mẫu phiếu đã được xây dựng sẵn tiêu chí trọng tâm (ví dụ: Mẫu đột xuất ATTP, Mẫu đột xuất PCCC...)."
-              />
-              <div>
-                <label style={{ display: 'block', marginBottom: 6, fontWeight: 600, fontSize: 13 }}>
-                  Mẫu phiếu áp dụng <span style={{ color: '#ef4444' }}>*</span>
-                </label>
+        <SheetForm>
+          <FormSection
+            hint={
+              mode === 'TEMPLATE' && selectedTemplate
+                ? `${selectedTemplate.criterionCount} tiêu chí · ${selectedTemplate.companyName ?? 'Dùng chung'}`
+                : undefined
+            }
+          >
+            <Form.Item label="Chọn theo">
+              <Segmented<'TEMPLATE' | 'TOPICS'> value={mode} onChange={setMode} options={SURPRISE_SCOPE_OPTIONS} />
+            </Form.Item>
+            {mode === 'TEMPLATE' ? (
+              <Form.Item label="Mẫu phiếu" required>
                 <Select
-                  showSearch
-                  optionFilterProp="label"
-                  placeholder="Chọn mẫu phiếu kiểm tra đột xuất..."
-                  style={{ width: '100%' }}
+                  showSearch={{ optionFilterProp: 'label' }}
+                  placeholder="Chọn mẫu phiếu"
                   value={selectedTplId}
                   onChange={(val) => setSelectedTplId(val)}
                   options={templateOptions}
                 />
-              </div>
-
-              {selectedTemplate && (
-                <div
-                  style={{
-                    background: '#f8fafc',
-                    padding: 12,
-                    borderRadius: 8,
-                    border: '1px solid #e2e8f0',
-                  }}
-                >
-                  <div style={{ fontWeight: 600, color: '#0f172a' }}>
-                    {selectedTemplate.code} – {selectedTemplate.name}
-                  </div>
-                  <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
-                    Số lượng: <b>{selectedTemplate.criterionCount}</b> tiêu chí kiểm soát · Công ty:{' '}
-                    <b>{selectedTemplate.companyName ?? 'Dùng chung'}</b>
-                  </div>
-                </div>
-              )}
-            </Flex>
-          ) : (
-            <SurpriseCriteriaPicker
-              groups={groups}
-              selectedGroupIds={draft.topicGroupIds}
-              selectedCriterionIds={draft.criterionIds}
-              onChange={(cIds, gIds) => setDraft({ criterionIds: cIds, topicGroupIds: gIds })}
-            />
-          )}
-        </Flex>
-      </Modal>
+              </Form.Item>
+            ) : (
+              <SurpriseCriteriaPicker
+                groups={groups}
+                selectedGroupIds={draft.topicGroupIds}
+                selectedCriterionIds={draft.criterionIds}
+                onChange={(cIds, gIds) => setDraft({ criterionIds: cIds, topicGroupIds: gIds })}
+              />
+            )}
+          </FormSection>
+        </SheetForm>
+      </SheetModal>
     </>
   )
 }

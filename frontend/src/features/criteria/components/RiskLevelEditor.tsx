@@ -1,9 +1,9 @@
-import { PlusOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert, Button, Card, DatePicker, Flex, Space, Typography } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
+import { FormSection } from '@/components/data-entry/FormSection'
 import { useConfirm } from '@/components/feedback/useConfirm'
 import { useNotify } from '@/components/feedback/useNotify'
 import { RiskLevelTable } from '@/features/criteria/components/RiskLevelTable'
@@ -70,68 +70,56 @@ export function RiskLevelEditor({ source, effectiveFrom, isModal = false, onCanc
     if (await confirm({ title: `Xoá mức ${rows?.[i]?.code ?? ''} khỏi phiên bản này?`, okText: 'Xoá', danger: true })) remove(i)
   }
 
-  const content = (
-    <Flex vertical gap={12}>
-      <Flex
-        align="center"
-        justify="flex-start"
-        wrap
-        gap={12}
-        style={{
-          padding: '10px 14px',
-          background: '#f8fafc',
-          borderRadius: 8,
-          border: '1px solid #e2e8f0',
-        }}
-      >
-        <Space size={8}>
-          <Typography.Text strong style={{ fontSize: 13, color: '#334155' }}>
-            Áp dụng từ ngày:
-          </Typography.Text>
-          <DatePicker
-            allowClear={false}
-            format="DD/MM/YYYY"
-            value={date}
-            onChange={(d) => d && setDate(d)}
-            disabledDate={(d) => d.isBefore(dayjs(), 'day')}
-          />
-        </Space>
-      </Flex>
-      <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-        Nhập điểm “đến” cho từng mức; điểm “từ” tự lấy bằng điểm “đến” của mức trước. Mức cao nhất không giới hạn trên.
-      </Typography.Text>
-      {rootError && <Alert type="error" showIcon title={rootError} />}
-      <RiskLevelTable control={control} fields={fields} preview={preview} editable onRemove={(i) => void handleRemove(i)} />
-      <Flex justify="space-between" align="center" style={{ paddingTop: 10, borderTop: '1px solid #e2e8f0' }}>
-        <Button icon={<PlusOutlined />} onClick={() => append({ code: `M${fields.length + 1}`, name: '', maxScore: null, remediationDays: 7, action: '' })}>
+  const actions = (
+    <>
+      <Button onClick={onCancel}>Huỷ</Button>
+      <Button type="primary" loading={save.isPending} onClick={() => void onSubmit()}>
+        Lưu
+      </Button>
+    </>
+  )
+  const datePicker = (
+    <DatePicker allowClear={false} format="DD/MM/YYYY" value={date} onChange={(d) => d && setDate(d)}
+      disabledDate={(d) => d.isBefore(dayjs(), 'day')} />
+  )
+  const table = (
+    <FormSection
+      title="Các mức"
+      hint="Nhập điểm “đến” của từng mức; điểm “từ” tự lấy theo mức trước. Mức cao nhất không giới hạn."
+      extra={
+        <Button type="link" size="small" onClick={() => append({ code: `M${fields.length + 1}`, name: '', maxScore: null, remediationDays: 7, action: '' })}>
           Thêm mức
         </Button>
-        <Space>
-          <Button onClick={onCancel}>Huỷ</Button>
-          <Button type="primary" loading={save.isPending} onClick={() => void onSubmit()}>
-            Lưu phiên bản
-          </Button>
-        </Space>
-      </Flex>
-    </Flex>
+      }
+    >
+      <RiskLevelTable control={control} fields={fields} preview={preview} editable onRemove={(i) => void handleRemove(i)} />
+    </FormSection>
   )
 
   if (isModal) {
-    return content
+    return (
+      <>
+        {rootError && <Alert type="error" showIcon title={rootError} />}
+        <FormSection>
+          <div className="sheet-row">
+            <span className="sheet-row__text">Áp dụng từ ngày</span>
+            {datePicker}
+          </div>
+        </FormSection>
+        {table}
+        <div className="sheet-actions">{actions}</div>
+      </>
+    )
   }
 
   return (
     <Card
       title={effectiveFrom ? `Sửa phiên bản từ ${formatDate(effectiveFrom)}` : 'Phiên bản mới'}
-      extra={
-        <Space>
-          <Typography.Text type="secondary">Áp dụng từ</Typography.Text>
-          <DatePicker allowClear={false} format="DD/MM/YYYY" value={date} onChange={(d) => d && setDate(d)}
-            disabledDate={(d) => d.isBefore(dayjs(), 'day')} />
-        </Space>
-      }
+      extra={<Space><Typography.Text type="secondary">Áp dụng từ</Typography.Text>{datePicker}</Space>}
     >
-      {content}
+      {rootError && <Alert type="error" showIcon title={rootError} />}
+      {table}
+      <Flex justify="end" gap={8} style={{ marginTop: 16 }}>{actions}</Flex>
     </Card>
   )
 }

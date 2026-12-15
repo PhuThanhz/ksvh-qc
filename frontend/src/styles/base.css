@@ -6,7 +6,7 @@
    Khi zoom, vh/vw cũng bị phóng to theo → luôn viết calc(100vh / var(--app-zoom)) thay cho 100vh.
    (Viết vh trực tiếp ở chỗ dùng, KHÔNG gói vào biến: Chrome không tính lại vh trong biến khi đổi cỡ cửa sổ.)
    ========================================================================== */
-:root { --app-zoom: 1; }
+:root { --app-zoom: 1; --sidebar-gap: 12px; }
 @media (min-width: 1920px) { :root { --app-zoom: 1.1; } }
 @media (min-width: 2400px) { :root { --app-zoom: 1.25; } }
 @media (min-width: 2880px) { :root { --app-zoom: 1.5; } }

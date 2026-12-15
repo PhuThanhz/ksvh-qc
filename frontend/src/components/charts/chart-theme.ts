@@ -11,9 +11,12 @@ export const CHART_COLORS = {
   text: '#334155',
   textSecondary: '#475569',
   textMuted: '#94a3b8',
-  grid: '#f1f5f9',
+  grid: '#dedee3',
+  /** Thanh một đại lượng (không mang nghĩa phân loại): xám đậm trên rãnh xám nhạt. */
+  bar: '#6e6e73',
+  track: '#dcdce1',
   axis: '#cbd5e1',
-  surface: '#ffffff',
+  surface: '#f0f0f3',
 } as const
 
 export const CHART_FONT = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'

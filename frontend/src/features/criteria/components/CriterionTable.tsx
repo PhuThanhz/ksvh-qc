@@ -1,4 +1,5 @@
-import { Flex, Tag, Tooltip, Typography } from 'antd'
+import { Flex, Typography } from 'antd'
+import { ClampText } from '@/components/data-display/ClampText'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
 import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
@@ -75,23 +76,12 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           sorter: true,
           width: 220,
           render: (groupName: string, c: Criterion) => (
-            <Tooltip title={groupName}>
-              <Tag
-                style={{
-                  cursor: onFilterGroup ? 'pointer' : 'default',
-                  fontWeight: 500,
-                  maxWidth: '100%',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  display: 'inline-block',
-                  verticalAlign: 'middle',
-                }}
-                onClick={onFilterGroup ? () => onFilterGroup(c.groupId) : undefined}
-              >
-                {groupName}
-              </Tag>
-            </Tooltip>
+            <ClampText
+              className={onFilterGroup ? 'cell-filter-link' : undefined}
+              minWidth={190}
+              text={groupName}
+              onClick={onFilterGroup ? () => onFilterGroup(c.groupId) : undefined}
+            />
           ),
         },
         {

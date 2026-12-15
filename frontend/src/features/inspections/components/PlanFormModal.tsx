@@ -1,4 +1,3 @@
-import { CalendarOutlined, SendOutlined } from '@ant-design/icons'
 import { Button, Form, Spin } from 'antd'
 import dayjs from 'dayjs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -146,8 +145,8 @@ export function PlanFormModal({ open, plan, onClose }: Props) {
       afterClose={() => setSelectedRestaurants([])}
       maskClosable={false}
       closeText="Huỷ"
-      icon={<CalendarOutlined />}
-      title={isEdit ? `Chỉnh sửa kế hoạch ${plan.planCode}` : 'Lập kế hoạch kiểm tra'}
+      form="wide"
+      title={isEdit ? `Sửa kế hoạch ${plan.planCode}` : 'Lập kế hoạch kiểm tra'}
       subtitle={KIND_HINT[kind]}
       footerNote={
         <span className="plan-summary">
@@ -160,7 +159,7 @@ export function PlanFormModal({ open, plan, onClose }: Props) {
           <Button disabled={busy && pendingSend} loading={busy && !pendingSend} onClick={() => void onSubmit(false)}>
             {isEdit ? 'Lưu thay đổi' : 'Lưu nháp'}
           </Button>
-          <Button type="primary" icon={<SendOutlined />} disabled={busy && !pendingSend} loading={busy && pendingSend} onClick={() => void onSubmit(true)}>
+          <Button type="primary" disabled={busy && !pendingSend} loading={busy && pendingSend} onClick={() => void onSubmit(true)}>
             {isEdit ? 'Lưu & gửi duyệt' : 'Gửi duyệt'}
           </Button>
         </>

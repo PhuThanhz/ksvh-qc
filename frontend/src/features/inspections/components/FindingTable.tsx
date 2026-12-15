@@ -1,6 +1,7 @@
 import { Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
+import { ClampText } from '@/components/data-display/ClampText'
 import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
 import { RiskLevelTag } from '@/components/data-display/RiskLevelTag'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
@@ -82,34 +83,29 @@ export function FindingTable({
     {
       title: 'Cơ sở & Biên bản',
       key: 'res',
-      width: 200,
+      width: 250,
       render: (_, r) => (
         <div>
-          <div style={{ fontWeight: 600 }}>{r.restaurantName}</div>
-          <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 3, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span>Biên bản:</span>
-            <Tag className="code-tag--blue">
-              {r.inspectionCode}
-            </Tag>
-          </div>
+          <div style={{ fontWeight: 550 }}>{r.restaurantName}</div>
+          <span className="cell-sub cell-nowrap">{r.inspectionCode}</span>
         </div>
       ),
+    },
+    // Đứng trước các cột phụ để không bị cột "Thao tác" ghim phải che trên màn hình hẹp
+    {
+      title: 'Trạng thái',
+      dataIndex: 'status',
+      key: 'status',
+      width: 160,
+      render: (st: FindingStatus) => <StatusBadge status={st} meta={FINDING_STATUS_META} />,
     },
     {
       title: 'Tiêu chí vi phạm',
       key: 'crit',
-      width: 320,
+      width: 400,
       render: (_, r) => (
-        <div>
-          <div style={{ fontWeight: 500 }}>{r.criterionName}</div>
-          <div style={{ fontSize: 12, color: 'var(--app-text-body)' }}>{r.description}</div>
-          {r.appealReason && (
-            <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>Khiếu nại: {r.appealReason}</div>
-          )}
-          {r.remediationPlan && (
-            <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>Biện pháp khắc phục: {r.remediationPlan}</div>
-          )}
-        </div>
+        // Chỉ tên tiêu chí cho dễ đọc; mô tả lỗi, khiếu nại, biện pháp khắc phục xem ở trang chi tiết
+        <ClampText text={r.criterionName} />
       ),
     },
     {
@@ -155,13 +151,6 @@ export function FindingTable({
       },
     },
     {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      width: 160,
-      render: (st: FindingStatus) => <StatusBadge status={st} meta={FINDING_STATUS_META} />,
-    },
-    {
       title: 'Thao tác',
       key: 'actions',
       width: actionColumnWidth(4),
@@ -188,7 +177,7 @@ export function FindingTable({
       dataSource={data}
       rowKey="id"
       loading={loading}
-      scroll={{ x: 1350 }}
+      scroll={{ x: 1450 }}
       rowSelection={
         onSelectRowKeys
           ? {

@@ -1,5 +1,5 @@
-import { CheckOutlined, CloseOutlined, SearchOutlined } from '@ant-design/icons'
-import { Button, Empty, Flex, Input, Spin, Tag } from 'antd'
+import { SearchOutlined } from '@ant-design/icons'
+import { Button, Checkbox, Empty, Flex, Input, Spin } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import type { Criterion, CriterionGroup } from '@/features/criteria/criteria.types'
 import { useCriteriaList } from '@/features/criteria/hooks/useCriteria'
@@ -119,74 +119,39 @@ export function SurpriseCriteriaPicker({
   }
 
   return (
-    <div
-      style={{
-        borderRadius: 14,
-        border: '1px solid rgba(15, 23, 42, 0.12)',
-        background: '#ffffff',
-        overflow: 'hidden',
-        boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.05)',
-      }}
-    >
-      <div
-        style={{
-          padding: '12px 16px',
-          background: '#f8fafc',
-          borderBottom: '1px solid rgba(15, 23, 42, 0.08)',
-        }}
-      >
-        <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
-          <Input
-            className="responsive-picker-search"
-            prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
-            placeholder="Tìm theo mã hoặc tên tiêu chí kiểm soát..."
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            allowClear
-            style={{ width: 280, borderRadius: 8 }}
-          />
-          <Flex align="center" gap={8} wrap="wrap">
-            <Button
-              size="small"
-              htmlType="button"
-              onClick={() => onChange(allCriteria.map((c) => c.id), activeGroups.map((g) => g.id))}
-              icon={<CheckOutlined />}
-            >
-              Chọn tất cả ({allCriteria.length})
-            </Button>
-            <Button size="small" htmlType="button" onClick={() => onChange([], [])} icon={<CloseOutlined />}>
-              Bỏ chọn tất cả
-            </Button>
-            <Button size="small" type="text" htmlType="button" onClick={() => expandAll(!anyExpanded)}>
-              {anyExpanded ? 'Thu gọn' : 'Mở rộng tất cả'}
-            </Button>
-            <Tag
-              style={{
-                margin: 0,
-                padding: '2px 8px',
-                borderRadius: 999,
-                fontWeight: 600,
-                fontSize: 12,
-                color: selectedSet.size > 0 ? '#0f172a' : '#64748b',
-                background: selectedSet.size > 0 ? '#e2e8f0' : '#f1f5f9',
-                border: 'none',
-              }}
-            >
-              Đã chọn: {selectedSet.size} / {allCriteria.length} tiêu chí
-            </Tag>
-          </Flex>
-        </Flex>
+    <div className="surprise-picker">
+      <div className="sheet-tools template-pane__tools">
+        <Checkbox
+          checked={allCriteria.length > 0 && selectedSet.size === allCriteria.length}
+          indeterminate={selectedSet.size > 0 && selectedSet.size < allCriteria.length}
+          onChange={(e) =>
+            e.target.checked ? onChange(allCriteria.map((c) => c.id), activeGroups.map((g) => g.id)) : onChange([], [])
+          }
+        >
+          {selectedSet.size}/{allCriteria.length}
+        </Checkbox>
+        <Input
+          allowClear
+          className="sheet-tools__search"
+          prefix={<SearchOutlined />}
+          placeholder="Tìm tiêu chí"
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+        />
+        <Button type="link" onClick={() => expandAll(!anyExpanded)}>
+          {anyExpanded ? 'Thu gọn' : 'Mở tất cả'}
+        </Button>
       </div>
 
-      <div style={{ maxHeight: 420, overflowY: 'auto', padding: '10px 14px' }}>
+      <div className="surprise-picker__list">
         {isLoading ? (
           <Flex justify="center" align="center" style={{ padding: 40 }}>
-            <Spin tip="Đang tải danh mục tiêu chí..." />
+            <Spin description="Đang tải danh mục tiêu chí..." />
           </Flex>
         ) : activeGroups.length === 0 ? (
           <Empty description="Không có nhóm tiêu chí nào" />
         ) : (
-          <Flex vertical gap={10}>
+          <>
             {activeGroups.map((group) => {
               const allGroupCriteria = criteriaByGroup.get(group.id) ?? []
               if (allGroupCriteria.length === 0 && hasKeyword) return null
@@ -208,7 +173,7 @@ export function SurpriseCriteriaPicker({
                 />
               )
             })}
-          </Flex>
+          </>
         )}
       </div>
     </div>

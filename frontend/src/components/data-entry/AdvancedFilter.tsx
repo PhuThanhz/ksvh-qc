@@ -1,6 +1,6 @@
-import { CloseCircleOutlined, FilterOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Badge, Button, Flex, Tag, Typography } from 'antd'
-import { useState, type ReactNode } from 'react'
+import { CloseOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Flex, Tag } from 'antd'
+import { useId, useState, type ReactNode } from 'react'
 import { SearchInput, type SearchInputProps } from '@/components/data-entry/SearchInput'
 import { usePageActionsSlot } from '@/components/layout/pageActions'
 
@@ -40,10 +40,9 @@ export interface AdvancedFilterProps {
 }
 
 /**
- * Component bộ lọc nâng cao dùng chung toàn hệ thống:
- * - Hàng 1: Ô tìm kiếm kéo dài full-width bên trái · Nút Thêm mới (pageActions) nằm ngay góc phải cùng hàng.
- * - Hàng 2: Nút [Bộ lọc] (và [Đặt lại]) nằm gọn ở bên trái ngay dưới ô tìm kiếm.
- * - Hàng 3 (khi bấm "Bộ lọc"): Các ô điều kiện lọc nằm thẳng hàng.
+ * Bộ lọc dùng chung toàn hệ thống:
+ * - Một thanh liền: ô tìm kiếm và nút "Bộ lọc" nằm chung khung; nút Thêm mới (pageActions) ở góc phải cùng hàng.
+ * - Bấm "Bộ lọc": thẻ điều kiện mở ra ngay bên dưới, có nút "Đặt lại".
  */
 export function AdvancedFilter({
   search,
@@ -57,104 +56,80 @@ export function AdvancedFilter({
   top,
 }: AdvancedFilterProps) {
   const [expanded, setExpanded] = useState(defaultExpanded || activeCount > 0)
+  const panelId = useId()
   const pageActions = usePageActionsSlot()
   const showReset = Boolean(onReset && activeCount > 0)
   const hasFilters = Boolean(children || advancedFilters)
+  const open = hasFilters && expanded
+
+  const resetButton = (
+    <button type="button" className="filter-reset" onClick={onReset}>
+      <ReloadOutlined /> Đặt lại
+    </button>
+  )
 
   return (
     <div className="advanced-filter">
-      <Flex vertical gap={10}>
-        {top}
-        {/* Hàng 1: Ô tìm kiếm kéo dài bên trái · Nút Thêm mới (pageActions) nằm ngay góc phải cùng hàng */}
-        <Flex align="center" gap={10} wrap style={{ width: '100%' }}>
-          {search ? (
-            <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-              <SearchInput {...search} maxWidth="none" />
-            </div>
-          ) : (
-            hasFilters && (
-              <Badge count={activeCount} size="small" offset={[-4, 4]}>
-                <Button
-                  icon={<FilterOutlined />}
-                  className={expanded ? 'filter-toggle filter-toggle--open' : 'filter-toggle'}
-                  onClick={() => setExpanded((prev) => !prev)}
-                  aria-expanded={expanded}
-                >
-                  Bộ lọc
-                </Button>
-              </Badge>
-            )
-          )}
-          {!search && showReset && (
-            <Button className="filter-reset" icon={<ReloadOutlined />} onClick={onReset}>
-              Đặt lại
-            </Button>
-          )}
-          {(extra || pageActions) && (
-            <Flex align="center" gap={8} wrap className="page-actions" style={{ marginInlineStart: 'auto', flexShrink: 0 }}>
-              {extra}
-              {pageActions}
-            </Flex>
-          )}
-        </Flex>
-
-        {/* Hàng 2: Nút [Bộ lọc] + [Đặt lại] nằm bên trái ngay dưới ô tìm kiếm */}
-        {search && (hasFilters || showReset) && (
-          <Flex align="center" gap={8} wrap>
+      {top}
+      <div className="advanced-filter__row">
+        {(search || hasFilters) && (
+          <div className={search ? 'filter-capsule' : 'filter-capsule filter-capsule--compact'}>
+            {search && (
+              <div className="filter-capsule__search">
+                <SearchInput {...search} maxWidth="none" />
+              </div>
+            )}
+            {showReset && !open && resetButton}
             {hasFilters && (
-              <Badge count={activeCount} size="small" offset={[-4, 4]}>
-                <Button
-                  icon={<FilterOutlined />}
-                  className={expanded ? 'filter-toggle filter-toggle--open' : 'filter-toggle'}
-                  onClick={() => setExpanded((prev) => !prev)}
-                  aria-expanded={expanded}
-                >
-                  Bộ lọc
-                </Button>
-              </Badge>
+              <button
+                type="button"
+                className={open ? 'filter-toggle filter-toggle--open' : 'filter-toggle'}
+                onClick={() => setExpanded((prev) => !prev)}
+                aria-expanded={open}
+                aria-controls={panelId}
+              >
+                {/* Ba vạch ngắn dần: biểu tượng lọc, nét mảnh đồng bộ với chữ */}
+                <svg className="filter-toggle__icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M2 4.5h12M4.5 8h7M6.75 11.5h2.5" />
+                </svg>
+                <span>Bộ lọc</span>
+                {activeCount > 0 && <span className="filter-toggle__count">{activeCount}</span>}
+              </button>
             )}
-            {showReset && (
-              <Button className="filter-reset" icon={<ReloadOutlined />} onClick={onReset}>
-                Đặt lại
-              </Button>
-            )}
+          </div>
+        )}
+        {(extra || pageActions) && (
+          <Flex align="center" gap={8} wrap className="page-actions" style={{ marginInlineStart: 'auto', flexShrink: 0 }}>
+            {extra}
+            {pageActions}
           </Flex>
         )}
+      </div>
 
-        {/* Hàng 3 (khi mở Bộ lọc): Các ô lọc nằm thẳng hàng */}
-        {hasFilters && expanded && (
-          <Flex align="center" gap={8} wrap className="advanced-filter__panel">
+      {open && (
+        <div className="filter-panel" id={panelId}>
+          <div className="filter-panel__head">
+            <span className="filter-panel__title">Lọc theo</span>
+            {showReset && resetButton}
+          </div>
+          <div className="advanced-filter__panel">
             {children}
             {advancedFilters}
-          </Flex>
-        )}
+          </div>
+        </div>
+      )}
 
-        {/* Danh sách chip/tag các điều kiện đang lọc */}
-        {activeTags.length > 0 && (
-          <Flex align="center" gap={6} wrap style={{ paddingTop: 2 }}>
-            <Typography.Text type="secondary" style={{ fontSize: 12, marginRight: 4 }}>
-              Đang lọc theo:
-            </Typography.Text>
-            {activeTags.map((tag) => (
-              <Tag
-                key={tag.key}
-                closable
-                onClose={tag.onClose}
-                closeIcon={<CloseCircleOutlined />}
-                style={{ borderRadius: 12, padding: '2px 8px' }}
-              >
-                {tag.label}
-              </Tag>
-            ))}
-            {showReset && (
-              <Button type="link" size="small" onClick={onReset} style={{ fontSize: 12, padding: 0 }}>
-                Xoá tất cả
-              </Button>
-            )}
-          </Flex>
-        )}
-      </Flex>
+      {/* Các điều kiện đang lọc, bấm x để bỏ từng cái */}
+      {activeTags.length > 0 && (
+        <div className="filter-tags">
+          <span className="filter-tags__label">Đang lọc:</span>
+          {activeTags.map((tag) => (
+            <Tag key={tag.key} closable onClose={tag.onClose} closeIcon={<CloseOutlined />} className="filter-tags__item">
+              {tag.label}
+            </Tag>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
-

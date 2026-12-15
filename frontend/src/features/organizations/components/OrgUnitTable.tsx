@@ -1,5 +1,6 @@
 import { EnvironmentOutlined } from '@ant-design/icons'
 import { Flex, Space, Tooltip, Typography } from 'antd'
+import { ClampText } from '@/components/data-display/ClampText'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
 import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { TableActions } from '@/components/data-display/TableActions'
@@ -84,11 +85,7 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, fixedUnit
       title: 'Công ty',
       dataIndex: 'companyName',
       width: 240,
-      render: (v: string) => (
-        <span className="cell-clamp-2" title={v}>
-          {v}
-        </span>
-      ),
+      render: (v: string) => <ClampText text={v} minWidth={250} />,
     },
     ...(!isDepartment
       ? [
@@ -118,8 +115,8 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, fixedUnit
           {
             title: 'Ngưỡng nâng mức',
             key: 'escalation',
-            width: 230,
-            render: (_: unknown, u: OrgUnit) => <EscalationCell unit={u} />,
+            width: 170,
+            render: (_: unknown, u: OrgUnit) => <EscalationCell unit={u} compact />,
           },
         ]
       : []),
@@ -164,7 +161,7 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, fixedUnit
                     label: 'Bán kính GPS',
                     value: row.checkinRadiusM ? `${row.checkinRadiusM} m` : 'Chưa cấu hình',
                   },
-                  { label: 'Ngưỡng nâng mức', value: <EscalationCell unit={row} /> },
+                  { label: 'Ngưỡng nâng mức', value: <EscalationCell unit={row} compact /> },
                 ]
               : []),
           ]}

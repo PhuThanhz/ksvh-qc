@@ -1,5 +1,5 @@
 import { EditOutlined, RiseOutlined } from '@ant-design/icons'
-import { Badge, Button, Flex, Select, Tag } from 'antd'
+import { Button, Flex, Select, Tag } from 'antd'
 import { useMemo, useState, type ReactNode } from 'react'
 import { AdvancedFilter } from '@/components/data-entry/AdvancedFilter'
 import { DetailModal } from '@/components/feedback/DetailModal'
@@ -119,7 +119,7 @@ export function EscalationCard({ createOpen = false, onCreateClose, tabs }: Esca
           </span>
           {scheduledCount > 0 && (
             <span className="app-stat-chip">
-              <Badge status="processing" /> <strong style={{ color: 'var(--app-text)' }}>{scheduledCount}</strong> sắp áp dụng
+              <strong style={{ color: 'var(--app-text)' }}>{scheduledCount}</strong> sắp áp dụng
             </span>
           )}
         </Flex>

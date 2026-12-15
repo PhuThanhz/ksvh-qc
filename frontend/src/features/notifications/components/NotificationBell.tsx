@@ -1,6 +1,7 @@
 import { BellOutlined } from '@ant-design/icons'
-import { Badge, Button, Drawer, Popover } from 'antd'
+import { Button, Drawer, Popover } from 'antd'
 import { useState } from 'react'
+import { CountBadge } from '@/components/data-display/CountBadge'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { useUnreadCount } from '@/features/notifications/hooks/useNotifications'
 import { NotificationList } from '@/features/notifications/components/NotificationList'
@@ -18,31 +19,28 @@ export function NotificationBell({ isMobile }: NotificationBellProps) {
   const unreadCount = data?.unreadCount ?? 0
 
   const bellButton = (
-    <Badge count={unreadCount} overflowCount={99} size="small" offset={[-2, 4]}>
+    <CountBadge count={unreadCount}>
       <Button
         type="text"
         shape="circle"
+        className={isMobile ? undefined : 'topbar-bell'}
         icon={
           <BellOutlined
             style={{
               fontSize: isMobile ? 18 : 17,
-              color: isMobile ? 'var(--app-text, #1f1f1f)' : 'var(--app-on-dark, #fff)',
+              color: isMobile ? 'var(--app-text, #1f1f1f)' : 'inherit',
             }}
           />
         }
         onClick={() => setOpen(!open)}
         aria-label="Thông báo"
-        style={{
-          width: 32,
-          height: 32,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: isMobile ? 'transparent' : 'var(--app-on-dark-glass, rgba(255, 255, 255, 0.08))',
-          border: isMobile ? 'none' : '1px solid var(--app-on-dark-glass-border, rgba(255, 255, 255, 0.12))',
-        }}
+        style={
+          isMobile
+            ? { width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none' }
+            : undefined
+        }
       />
-    </Badge>
+    </CountBadge>
   )
 
   if (isPhone) {

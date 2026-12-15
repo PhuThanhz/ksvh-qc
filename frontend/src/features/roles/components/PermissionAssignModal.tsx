@@ -1,6 +1,7 @@
-import { LockOutlined } from '@ant-design/icons'
-import { Checkbox, Flex, Modal, Space, Tag, Tooltip, Typography } from 'antd'
+import { Switch, Tooltip } from 'antd'
 import { useState } from 'react'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { useNotify } from '@/components/feedback/useNotify'
 import { rolesApi } from '@/features/roles/api/roles.api'
 import { roleKeys } from '@/features/roles/api/roles.keys'
@@ -86,73 +87,34 @@ export function PermissionAssignModal({
   }
 
   return (
-    <Modal
+    <SheetModal
       open={open}
-      title={`Sửa phân quyền: ${permission.description}`}
-      okText="Lưu phân quyền"
-      cancelText="Huỷ"
-      width={620}
-      centered
+      title={permission.description}
+      okText="Lưu"
       confirmLoading={saving}
       onOk={() => void handleSave()}
       onCancel={handleClose}
-      destroyOnHidden
     >
-      <Flex vertical gap={14} style={{ paddingBottom: 12 }}>
-        <Flex align="center" gap={8} wrap>
-          <span className="code-tag--blue">{permission.code}</span>
-          <Tag>{moduleLabel(permission.module)}</Tag>
-        </Flex>
-
-        <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-          Chọn các vai trò được phép thực hiện quyền hạn này:
-        </Typography.Text>
-
-        <Flex vertical gap={8}>
-          {roles.map((role) => {
-            const locked = lockReason(role, permission)
-            const checked = selectedRoleIds.includes(role.id)
-            return (
-              <div
-                key={role.id}
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: 8,
-                  border: `1px solid ${checked ? '#bfdbfe' : '#e2e8f0'}`,
-                  background: checked ? '#f8fafc' : '#ffffff',
-                }}
-              >
-                <Checkbox
-                  checked={checked}
+      <FormSection title="Vai trò được phép" hint={`${moduleLabel(permission.module)} · ${permission.code}`}>
+        {roles.map((role) => {
+          const locked = lockReason(role, permission)
+          return (
+            <Tooltip key={role.id} title={locked || undefined}>
+              <label className="sheet-row">
+                <span className="sheet-row__text">
+                  {role.name}
+                  {(locked || role.description) && <small>{locked ? 'Bắt buộc, không tắt được' : role.description}</small>}
+                </span>
+                <Switch
+                  checked={selectedRoleIds.includes(role.id)}
                   disabled={Boolean(locked)}
-                  onChange={(e) => toggleRole(role.id, e.target.checked)}
-                  style={{ width: '100%' }}
-                >
-                  <Space size={8} wrap>
-                    <Typography.Text strong>{role.name}</Typography.Text>
-                    <Typography.Text type="secondary" code>
-                      {role.code}
-                    </Typography.Text>
-                    {role.systemRole && <Tag style={{ margin: 0 }}>Gốc</Tag>}
-                    {locked && (
-                      <Tooltip title={locked}>
-                        <Tag color="warning" icon={<LockOutlined />} style={{ margin: 0 }}>
-                          Bắt buộc
-                        </Tag>
-                      </Tooltip>
-                    )}
-                  </Space>
-                  {role.description && (
-                    <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>
-                      {role.description}
-                    </div>
-                  )}
-                </Checkbox>
-              </div>
-            )
-          })}
-        </Flex>
-      </Flex>
-    </Modal>
+                  onChange={(checked) => toggleRole(role.id, checked)}
+                />
+              </label>
+            </Tooltip>
+          )
+        })}
+      </FormSection>
+    </SheetModal>
   )
 }

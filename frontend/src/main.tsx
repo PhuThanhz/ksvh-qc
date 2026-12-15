@@ -9,8 +9,14 @@ import { initPwa } from '@/lib/pwa/pwa'
 import { createQueryClient } from '@/lib/query-client'
 import '@/styles/global.css'
 import '@/styles/theme-ambient.css'
+import '@/styles/filter-bar.css'
+import '@/styles/overlay.css'
+import '@/styles/sheet-form.css'
+import '@/styles/template-form.css'
 import '@/styles/responsive.css'
 import '@/styles/qc-workspace.css'
+import '@/styles/qc-execution.css'
+import '@/styles/qc-ios.css'
 
 dayjs.locale('vi')
 

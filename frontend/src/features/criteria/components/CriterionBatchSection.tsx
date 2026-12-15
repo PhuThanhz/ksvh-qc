@@ -26,15 +26,7 @@ export function CriterionBatchSection({
 
   return (
     <div>
-      <div
-        style={{
-          padding: '12px 16px',
-          borderRadius: 12,
-          border: '1px solid #e2e8f0',
-          background: '#f8fafc',
-          marginBottom: 14,
-        }}
-      >
+      <div className="batch-group">
         <Row gutter={12} align="middle">
           <Col xs={24} md={14}>
             <div style={{ fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
@@ -86,7 +78,7 @@ export function CriterionBatchSection({
           items={batchEditor.items}
           onUpdateItem={batchEditor.update}
           onRemoveItem={batchEditor.remove}
-          onEnterNext={batchEditor.focusRow}
+          onEnterNext={(i) => batchEditor.focusRow(i + 1)}
           onAddRow={() => batchEditor.focusRow(batchEditor.items.length)}
         />
       </div>

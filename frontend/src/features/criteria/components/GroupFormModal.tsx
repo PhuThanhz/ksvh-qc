@@ -1,7 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Form, Modal } from 'antd'
 import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormSelect } from '@/components/data-entry/FormSelect'
 import { FormSwitch } from '@/components/data-entry/FormSwitch'
@@ -87,35 +89,31 @@ export function GroupFormModal({ open, group, nextOrder, onClose, onCreated }: G
   )
 
   return (
-    <Modal
+    <SheetModal
       open={open}
       title={group ? 'Sửa nhóm tiêu chí' : 'Thêm nhóm tiêu chí'}
       okText="Lưu"
-      cancelText="Huỷ"
-      centered
       confirmLoading={save.isPending}
       onOk={() => void onSubmit()}
       onCancel={onClose}
-      destroyOnHidden
     >
-      <Form layout="vertical" onFinish={() => void onSubmit()}>
-        {/* Nút submit ẩn: nhấn Enter trong ô nhập sẽ lưu (nút Lưu nằm ở footer, ngoài form). */}
-        <button type="submit" hidden />
-        <FormInput control={control} name="name" label="Tên nhóm" required autoFocus={!group} maxLength={200} placeholder="VD: Vệ sinh khu bếp" />
-        <FormInput control={control} name="code" label="Mã nhóm (Tự sinh theo tên)" required maxLength={30} placeholder="Tự động sinh" />
-        <FormSelect
-          control={control}
-          name="companyId"
-          label="Công ty áp dụng"
-          placeholder="Dùng chung toàn hệ thống (mọi công ty)"
-          allowClear
-          showSearch={{ optionFilterProp: 'label' }}
-          options={companyOptions}
-          loading={companies.isLoading}
-          extra="Để trống nếu nhóm này dùng chung cho toàn bộ các công ty trong hệ thống"
-        />
-        <FormSwitch control={control} name="active" label="Đang hoạt động" />
-      </Form>
-    </Modal>
+      <SheetForm onSubmit={() => void onSubmit()}>
+        <FormSection hint={`Để trống công ty nếu nhóm dùng chung cho mọi công ty.${group ? '' : ' Mã tự sinh theo tên, có thể sửa lại.'}`}>
+          <FormInput control={control} name="name" label="Tên nhóm" required autoFocus={!group} maxLength={200} placeholder="VD: Vệ sinh khu bếp" />
+          <FormInput control={control} name="code" label="Mã nhóm" required maxLength={30} placeholder="Tự động sinh" />
+          <FormSelect
+            control={control}
+            name="companyId"
+            label="Công ty áp dụng"
+            placeholder="Dùng chung"
+            allowClear
+            showSearch={{ optionFilterProp: 'label' }}
+            options={companyOptions}
+            loading={companies.isLoading}
+          />
+          <FormSwitch control={control} name="active" label="Đang hoạt động" />
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

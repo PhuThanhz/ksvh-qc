@@ -1,4 +1,4 @@
-import { BgColorsOutlined, DownOutlined, IdcardOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons'
+import { BgColorsOutlined, UpOutlined, IdcardOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons'
 import { Avatar, Dropdown, Flex, Tooltip } from 'antd'
 import React, { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -6,6 +6,7 @@ import type { LayoutUser } from '@/components/layout/menu.types'
 import { SidebarProfileItem as FlyoutItem } from '@/components/layout/SidebarProfileItem'
 import { ROUTES } from '@/constants/routes'
 import { roleLabel } from '@/permissions'
+import { cleanDisplayName } from '@/utils/greeting'
 
 const ThemeModal = lazy(() => import('@/features/theme').then((m) => ({ default: m.ThemeModal })))
 const ChangePasswordModal = lazy(() => import('@/features/auth').then((m) => ({ default: m.ChangePasswordModal })))
@@ -15,11 +16,6 @@ export interface SidebarProfileProps {
   onLogout: () => void
   loggingOut?: boolean
   collapsed: boolean
-}
-
-function cleanDisplayName(fullName?: string): string {
-  if (!fullName) return 'Người dùng'
-  return fullName.replace(/\s*\([^)]*\)/g, '').trim() || fullName
 }
 
 function initialsOf(fullName?: string): string {
@@ -72,19 +68,6 @@ export const SidebarProfile = React.memo(function SidebarProfile({
       >
         {initialsOf(user?.fullName)}
       </Avatar>
-      <span
-        style={{
-          position: 'absolute',
-          right: -1,
-          bottom: -1,
-          width: 9,
-          height: 9,
-          borderRadius: '50%',
-          background: '#10b981',
-          border: '2px solid rgba(15, 23, 42, 0.8)',
-        }}
-        aria-label="Đang trực tuyến"
-      />
     </div>
   )
 
@@ -92,7 +75,6 @@ export const SidebarProfile = React.memo(function SidebarProfile({
     <div
       style={{
         padding: collapsed ? '10px 8px 12px' : '10px 10px 12px',
-        borderTop: '1px solid rgba(255, 255, 255, 0.12)',
         marginTop: 'auto',
         background: 'transparent',
       }}
@@ -114,7 +96,6 @@ export const SidebarProfile = React.memo(function SidebarProfile({
                   {cleanDisplayName(user?.fullName)}
                 </div>
                 <div className="sidebar-profile-flyout__role-badge">
-                  <span className="sidebar-profile-flyout__status-dot" />
                   <span>{getPrimaryRoleLabel(user?.roles)}</span>
                 </div>
               </div>
@@ -170,11 +151,10 @@ export const SidebarProfile = React.memo(function SidebarProfile({
               display: 'flex',
               alignItems: 'center',
               gap: 10,
-              padding: '8px 10px',
-              borderRadius: 12,
+              padding: '10px 12px',
+              borderRadius: 16,
               border: '1px solid rgba(255, 255, 255, 0.18)',
-              background: 'rgba(255, 255, 255, 0.14)',
-              boxShadow: '0 4px 16px -2px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25)',
+              background: 'rgba(255, 255, 255, 0.1)',
               backdropFilter: 'blur(14px)',
               WebkitBackdropFilter: 'blur(14px)',
               cursor: 'pointer',
@@ -184,41 +164,22 @@ export const SidebarProfile = React.memo(function SidebarProfile({
           >
             {avatar}
             <Flex vertical style={{ flex: 1, minWidth: 0, lineHeight: 1.25, gap: 2 }}>
-              <Flex align="center" gap={6}>
-                <span
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 650,
-                    color: '#ffffff',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    textShadow: '0 1px 2px rgba(0, 0, 0, 0.35)',
-                  }}
-                  title={cleanDisplayName(user?.fullName)}
-                >
-                  {cleanDisplayName(user?.fullName)}
-                </span>
-                <span
-                  style={{
-                    fontSize: 9.5,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    padding: '1px 6px',
-                    borderRadius: 999,
-                    background: 'rgba(255, 255, 255, 0.22)',
-                    color: '#ffffff',
-                    lineHeight: 1.2,
-                    flexShrink: 0,
-                  }}
-                >
-                  {user?.roles?.includes('SYSTEM_ADMIN') ? 'Admin' : 'QC'}
-                </span>
-              </Flex>
+              {/* Họ tên hiện đủ: dài thì xuống dòng, không cắt "…" */}
               <span
                 style={{
-                  fontSize: 11.5,
+                  fontSize: 14,
+                  fontWeight: 650,
+                  color: '#ffffff',
+                  lineHeight: 1.3,
+                  overflowWrap: 'anywhere',
+                  textShadow: '0 1px 2px rgba(0, 0, 0, 0.35)',
+                }}
+              >
+                {cleanDisplayName(user?.fullName)}
+              </span>
+              <span
+                style={{
+                  fontSize: 12.5,
                   color: 'rgba(255, 255, 255, 0.78)',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
@@ -228,7 +189,7 @@ export const SidebarProfile = React.memo(function SidebarProfile({
                 {getPrimaryRoleLabel(user?.roles)}
               </span>
             </Flex>
-            <DownOutlined style={{ fontSize: 10, color: 'rgba(255, 255, 255, 0.65)', flexShrink: 0 }} />
+            <UpOutlined style={{ fontSize: 10, color: 'rgba(255, 255, 255, 0.65)', flexShrink: 0 }} />
           </button>
         )}
       </Dropdown>

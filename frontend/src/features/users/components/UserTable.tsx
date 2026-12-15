@@ -1,5 +1,5 @@
 import { KeyOutlined } from '@ant-design/icons'
-import { Badge, Space, Tag, Typography } from 'antd'
+import { Space, Tag, Typography } from 'antd'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
 import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { StatusBadge, type BadgeTone } from '@/components/data-display/StatusBadge'
@@ -131,7 +131,7 @@ export function UserTable({ roleName, onView, onEdit, onDelete, onResetPassword,
             if (u.online) {
               return (
                 <div>
-                  <Badge status="processing" color="#10b981" text={<span style={{ fontWeight: 600, color: '#059669' }}>Đang trực tuyến</span>} />
+                  <span style={{ fontWeight: 600, color: '#17803a' }}>Đang trực tuyến</span>
                   {u.lastLoginAt && (
                     <div style={{ fontSize: 11, color: 'var(--app-text-secondary)', marginTop: 2 }}>
                       {formatDateTime(u.lastLoginAt)}

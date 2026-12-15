@@ -1,6 +1,6 @@
 import { EllipsisOutlined, SnippetsOutlined } from '@ant-design/icons'
 import { Button, Dropdown, Flex, Typography } from 'antd'
-import { IMPACT_DOT } from './batchCriterion.types'
+import { IMPACT_COLOR } from './batchCriterion.types'
 
 export interface BatchToolbarProps {
   count: number
@@ -31,7 +31,7 @@ export function BatchToolbar({ count, pasteOpen, onTogglePaste, onApplyImpact, o
                 children: [1, 2, 3, 4, 5].map((v) => ({
                   key: `impact-${v}`,
                   label: (
-                    <span className="impact-pill"><i style={{ background: IMPACT_DOT[v] }} />Mức {v}</span>
+                    <span className="impact-pill"><b style={{ color: IMPACT_COLOR[v] }}>Mức {v}</b></span>
                   ),
                   onClick: () => onApplyImpact(v),
                 })),

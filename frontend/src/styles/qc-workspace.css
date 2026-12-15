@@ -1243,12 +1243,6 @@
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
-.qc-task-chip__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
 .qc-task-chip__count {
   min-width: 20px;
   height: 20px;

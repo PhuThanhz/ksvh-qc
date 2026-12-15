@@ -26,7 +26,7 @@
 
 .ant-table-wrapper .ant-table-tbody > tr:not(.ant-table-measure-row) {
   content-visibility: auto;
-  contain-intrinsic-size: auto 49px;
+  contain-intrinsic-size: auto 64px;
 }
 
 .ant-table-wrapper .ant-table-tbody > tr > td {
@@ -109,7 +109,7 @@
 .action-btn-neutral:hover:not(:disabled) { color: #0f172a !important; background: #f1f5f9 !important; border-color: #e2e8f0 !important; }
 .action-btn:disabled { opacity: 0.35; }
 
-/* Nút phụ góc trên (Xuất/Nhập Excel, Mẫu, Gợi ý đột xuất): trắng đặc kiểu iOS – không kính xuyên thấu,
+/* Nút phụ góc trên (Xuất/Nhập Excel, Mẫu, Cơ sở rủi ro cao): trắng đặc kiểu iOS – không kính xuyên thấu,
    đọc rõ trên mọi hình nền. Chữ tối, icon mang màu riêng từng loại. */
 .btn-tint-excel,
 .btn-tint-import,
@@ -152,224 +152,6 @@
   transform: scale(0.98);
 }
 
-/* ==========================================================================
-   Segmented Action Pill (1 capsule button with 2 subtle colored tabs inside)
-   ========================================================================== */
-.segmented-action-pill {
-  display: inline-flex;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 1);
-  padding: 3px;
-  gap: 2px;
-  height: 38px;
-  box-sizing: border-box;
-}
-
-.segmented-action-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 12px;
-  height: 30px;
-  border-radius: 9px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: #0f172a;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  transition: background-color 0.15s ease, transform 0.12s ease;
-  user-select: none;
-  line-height: 1;
-}
-
-.segmented-action-tab:hover {
-  background: rgba(15, 23, 42, 0.05);
-}
-
-.segmented-action-tab:active {
-  background: rgba(15, 23, 42, 0.09);
-  transform: scale(0.98);
-}
-
-.segmented-action-icon {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12.5px;
-  flex-shrink: 0;
-  transition: transform 0.15s ease;
-}
-
-.segmented-action-tab:hover .segmented-action-icon {
-  transform: scale(1.08);
-}
-
-.segmented-action-icon--blue {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.segmented-action-icon--purple {
-  background: #f5f3ff;
-  color: #7c3aed;
-}
-
-.segmented-action-separator {
-  width: 1px;
-  height: 18px;
-  background: rgba(15, 23, 42, 0.12);
-  flex-shrink: 0;
-  margin: 0 1px;
-}
-
-/* ==========================================================================
-   Criterion Mode Switcher Tabs (Inside Modal - Premium Apple Glass Bento)
-   ========================================================================== */
-.criterion-mode-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 18px;
-  background: #f1f5f9;
-  padding: 6px;
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.04);
-}
-
-.criterion-mode-tab {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  border: 1.5px solid transparent;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  user-select: none;
-  position: relative;
-}
-
-.criterion-mode-tab:hover:not(.criterion-mode-tab--active-single):not(.criterion-mode-tab--active-batch) {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(203, 213, 225, 0.8);
-}
-
-/* Tab 1: Single Mode Active */
-.criterion-mode-tab--active-single {
-  background: #ffffff !important;
-  border-color: #3b82f6 !important;
-  box-shadow: 0 4px 16px -2px rgba(37, 99, 235, 0.16), 0 1px 3px rgba(0, 0, 0, 0.04) !important;
-}
-
-.criterion-mode-tab--active-single .criterion-mode-tab__title {
-  color: #1d4ed8;
-  font-weight: 700;
-}
-
-.criterion-mode-tab--active-single .criterion-mode-tab__icon--single {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
-}
-
-/* Tab 2: Batch Mode Active */
-.criterion-mode-tab--active-batch {
-  background: #ffffff !important;
-  border-color: #8b5cf6 !important;
-  box-shadow: 0 4px 16px -2px rgba(139, 92, 246, 0.16), 0 1px 3px rgba(0, 0, 0, 0.04) !important;
-}
-
-.criterion-mode-tab--active-batch .criterion-mode-tab__title {
-  color: #6d28d9;
-  font-weight: 700;
-}
-
-.criterion-mode-tab--active-batch .criterion-mode-tab__icon--batch {
-  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
-}
-
-.criterion-mode-tab__icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  flex-shrink: 0;
-  transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
-}
-
-.criterion-mode-tab__icon--single {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.criterion-mode-tab__icon--batch {
-  background: #f5f3ff;
-  color: #7c3aed;
-}
-
-.criterion-mode-tab__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.criterion-mode-tab__title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #1e293b;
-  letter-spacing: -0.01em;
-}
-
-.criterion-mode-tab__subtitle {
-  font-size: 12px;
-  color: #64748b;
-  line-height: 1.3;
-}
-
-.criterion-mode-tab:hover .criterion-mode-tab__icon {
-  transform: scale(1.08);
-}
-
-.criterion-mode-tab__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.criterion-mode-tab__title {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #334155;
-  letter-spacing: -0.01em;
-  transition: color 0.15s ease;
-}
-
-.criterion-mode-tab__subtitle {
-  font-size: 11.5px;
-  color: #64748b;
-  line-height: 1.2;
-}
-
 /* Khung TableCard */
 .table-card .ant-table { border-radius: 0 !important; background: transparent !important; }
 .table-card .ant-table-container { border-radius: 0 !important; }
@@ -379,27 +161,30 @@
 .table-card > :not(.ant-table-wrapper):not(.ant-spin-nested-loading) { padding: 12px 16px; }
 
 /* ==========================================================================
-   TAG CHUẨN CHUNG TOÀN HỆ THỐNG
-   Mọi tag (trạng thái, loại đơn vị, mã, mức rủi ro, tag antd) dùng MỘT hình dạng:
-   chữ nhật bo 6px, cao 22px, chữ 12px đậm vừa, nền nhạt + viền mảnh cùng tông. Chỉ khác màu.
+   TAG CHUẨN CHUNG TOÀN HỆ THỐNG – 3 kiểu, không viền:
+   1. Phân loại / mức độ: viên thuốc nền nhạt ĐẶC cùng tông (đọc được trên thẻ xám, nền trắng lẫn hình nền tối).
+   2. Trạng thái (.status-tag): biểu tượng màu + chữ thường, không nền.
+   3. Mã (.code-tag--blue): chữ đậm vừa, không nền.
    ========================================================================== */
 .ant-tag,
-.status-tag,
 .unit-tag,
-.code-tag--blue,
 .risk-tag {
+  --tag-bg: #e0e0e5;
+  --tag-fg: #3a3a3c;
   display: inline-flex !important;
   align-items: center;
-  gap: 4px;
-  height: 22px !important;
-  padding: 0 8px !important;
-  border-radius: 6px !important;
-  border: 1px solid #e2e8f0;
+  gap: 5px;
+  height: 24px !important;
+  padding: 0 9px !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: var(--tag-bg) !important;
+  color: var(--tag-fg) !important;
   box-shadow: none !important;
   font-family: inherit !important;
   font-size: 12px !important;
   font-weight: 600 !important;
-  line-height: 20px !important;
+  line-height: 24px !important;
   letter-spacing: normal !important;
   font-variant-numeric: tabular-nums;
   white-space: nowrap !important;
@@ -407,31 +192,73 @@
   margin-inline: 0 !important;
 }
 
-/* Màu trạng thái */
-.status-tag--success, .ant-tag.ant-tag-success { background: #f0fdf4 !important; color: #15803d !important; border-color: #bbf7d0 !important; }
-.status-tag--processing, .ant-tag.ant-tag-processing { background: #eff6ff !important; color: #1d4ed8 !important; border-color: #dbeafe !important; }
-.status-tag--warning, .ant-tag.ant-tag-warning { background: #fffbeb !important; color: #b45309 !important; border-color: #fde68a !important; }
-.status-tag--error, .ant-tag.ant-tag-error { background: #fef2f2 !important; color: #b91c1c !important; border-color: #fecaca !important; }
-.status-tag--default { background: #f8fafc !important; color: #475569 !important; border-color: #e2e8f0 !important; }
-
-/* Màu loại đơn vị */
-.unit-tag { transition: background 0.15s ease; }
-.unit-tag--restaurant { background: #fff7ed !important; color: #c2410c !important; border-color: #fed7aa !important; }
-.unit-tag--restaurant:hover { background: #ffedd5 !important; }
-.unit-tag--department { background: #f5f3ff !important; color: #6d28d9 !important; border-color: #ddd6fe !important; }
-.unit-tag--department:hover { background: #ede9fe !important; }
-
-/* Màu mã hệ thống (mã đơn vị, mã biên bản, MSNV…) */
-.code-tag--blue, .ant-tag.code-tag--blue { background: #eff6ff !important; color: #1d4ed8 !important; border-color: #dbeafe !important; }
-
-/* Màu mức độ rủi ro M1–M5 */
+/* Tông màu dùng chung cho tag antd, loại đơn vị và mức rủi ro */
+.ant-tag:is(.ant-tag-success, .ant-tag-green), .risk-tag.risk-tag--m1 { --tag-bg: #d2ebd9; --tag-fg: #17692f; }
+.ant-tag:is(.ant-tag-processing, .ant-tag-blue, .ant-tag-cyan, .ant-tag-geekblue), .risk-tag.risk-tag--m2 { --tag-bg: #d5e3f5; --tag-fg: #0a53ad; }
+.ant-tag.ant-tag-gold { --tag-bg: #f0e5b8; --tag-fg: #6f5200; }
+.ant-tag:is(.ant-tag-warning, .ant-tag-orange), .unit-tag.unit-tag--restaurant, .risk-tag.risk-tag--m3 { --tag-bg: #f5dfc5; --tag-fg: #8f4300; }
+.ant-tag.ant-tag-volcano { --tag-bg: #f4d7cd; --tag-fg: #a13410; }
+.ant-tag:is(.ant-tag-error, .ant-tag-red), .risk-tag.risk-tag--m4 { --tag-bg: #f4d4d3; --tag-fg: #ab1f17; }
+.ant-tag:is(.ant-tag-purple, .ant-tag-magenta), .unit-tag.unit-tag--department { --tag-bg: #e0d9f0; --tag-fg: #5a34b0; }
 .risk-tag { justify-content: center; }
-.risk-tag--m1 { background: #f0fdf4 !important; border-color: #bbf7d0 !important; color: #15803d !important; }
-.risk-tag--m2 { background: #eff6ff !important; border-color: #dbeafe !important; color: #1d4ed8 !important; }
-.risk-tag--m3 { background: #fff7ed !important; border-color: #fed7aa !important; color: #c2410c !important; }
-.risk-tag--m4 { background: #fef2f2 !important; border-color: #fecaca !important; color: #b91c1c !important; }
-.risk-tag--m5 { background: #fdf2f8 !important; border-color: #fbcfe8 !important; color: #be185d !important; }
-.risk-tag--default { background: #f8fafc !important; border-color: #e2e8f0 !important; color: #475569 !important; }
+.risk-tag.risk-tag--m5 { --tag-bg: #eed2df; --tag-fg: #a0155a; }
+
+/* Trạng thái: biểu tượng màu + chữ thường, không nền. Chỉ biểu tượng mang màu nên cả cột nhìn nhẹ. */
+.ant-tag.status-tag {
+  --tag-bg: transparent;
+  --tag-fg: #3a3a3c;
+  --tag-solid: #a1a1a8;
+  gap: 6px;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+}
+.status-tag__icon { flex: none; display: inline-flex; color: var(--tag-solid); font-size: 14px; }
+.ant-tag.status-tag--success { --tag-solid: #34a853; }
+.ant-tag.status-tag--processing { --tag-solid: #3b7fe6; }
+.ant-tag.status-tag--warning { --tag-solid: #e08a1e; }
+.ant-tag.status-tag--error { --tag-solid: #dc4a40; }
+
+/* Số đếm (components/data-display/CountBadge): góc trên bên phải của tab, nút, chuông */
+.count-badge-anchor { position: relative; display: inline-flex; }
+.count-badge {
+  position: absolute; top: -6px; right: -6px; z-index: 1; pointer-events: none;
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #e5342b;
+  color: #ffffff !important; font-size: 10.5px !important; font-weight: 600 !important; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums;
+}
+
+/* Mã hệ thống (mã đơn vị, mã biên bản, MSNV…) */
+.code-tag--blue,
+.ant-tag.code-tag--blue {
+  --tag-bg: transparent;
+  --tag-fg: #3a3a3c;
+  padding: 0 !important;
+  color: #3a3a3c;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Trong bảng: mã quá dài (vd tên đăng nhập là email) thì xuống dòng, không đè cột bên cạnh */
+.ant-table-cell .code-tag--blue {
+  display: inline !important; height: auto !important; line-height: 1.45 !important;
+  white-space: normal !important; overflow-wrap: anywhere;
+}
+/* Cột mã: luôn một dòng để các mã thẳng hàng */
+.ant-table-cell.col-code .code-tag--blue { white-space: nowrap !important; }
+/* Mã bấm được (là <Tag onClick>) đổi màu khi rê chuột */
+.ant-tag.code-tag--blue { cursor: pointer; }
+.ant-tag.code-tag--blue:hover { --tag-fg: #0a53ad; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Số lượng bấm được trong bảng, vd "18 tiêu chí ›" */
+.count-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0; border: none; background: none; cursor: pointer;
+  color: #3a3a3c; font: inherit; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.count-link .anticon { font-size: 10px; color: #8e8e93; transition: transform 0.15s ease; }
+.count-link:hover { color: #0a53ad; }
+.count-link:hover .anticon { color: inherit; transform: translateX(2px); }
+.count-link:focus-visible { outline: 2px solid rgba(0, 112, 243, 0.5); outline-offset: 3px; border-radius: 4px; }
 
 /* Search bar & links */
 .search-input--transparent.ant-input-affix-wrapper {
@@ -449,7 +276,7 @@
 .cell-nowrap { white-space: nowrap; }
 .cell-num { font-variant-numeric: tabular-nums; }
 .cell-sub { display: block; font-size: 12.5px; color: #64748b; }
-.cell-title-link { font-weight: 600; color: #0f172a !important; cursor: pointer; text-decoration: none !important; }
+.cell-title-link { font-weight: 550; color: #0f172a !important; cursor: pointer; text-decoration: none !important; }
 .cell-title-link:hover { color: #2563eb !important; }
 
 .ant-table-wrapper a:not(.ant-btn):not(.cell-force-color),
@@ -476,9 +303,9 @@
    ========================================================================== */
 .prior-warn-tag {
   display: inline-flex; align-items: center; gap: 5px; margin-top: 4px;
-  padding: 1px 8px; border-radius: 6px; cursor: default;
-  font-size: 12px; font-weight: 600; line-height: 20px;
-  color: #b45309; background: #fffbeb; border: 1px solid #fde68a;
+  padding: 0 10px; border-radius: 999px; cursor: default;
+  font-size: 12.5px; font-weight: 600; line-height: 24px;
+  color: #8f4300; background: #f5dfc5;
 }
 .prior-warn { width: 360px; max-width: calc(80vw / var(--app-zoom)); }
 .prior-warn__head {
@@ -498,3 +325,16 @@
 .prior-warn__meta > span + span::before { content: '·'; margin-right: 10px; color: #c7c7cc; }
 .prior-warn__late { color: #d70015; font-weight: 600; }
 .prior-warn__empty { margin: 0; padding: 12px 14px; font-size: 13px; color: #3a3a3c; }
+
+/* ---------- Hàng chờ xử lý (trang Tổng quan) ---------- */
+.queue-card__title { font-size: 16.5px; font-weight: 600; letter-spacing: -0.01em; color: #1d1d1f; }
+.queue-card__count { margin-inline-start: 4px; font-weight: 500; color: #8e8e93; font-variant-numeric: tabular-nums; }
+.queue-row { display: flex; align-items: center; gap: 12px; padding: 13px 0; }
+.queue-row + .queue-row { border-top: 1px solid rgba(60, 60, 67, 0.12); }
+.queue-row__main { flex: 1; min-width: 0; }
+.queue-row__title, .queue-row__note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-row__title { font-size: 14px; font-weight: 600; color: #1d1d1f; }
+.queue-row__note { margin-top: 3px; font-size: 13px; color: #6b6b70; }
+/* Chữ thường bấm để lọc theo giá trị của ô */
+.cell-filter-link { cursor: pointer; }
+.cell-filter-link:hover { color: #2563eb; }

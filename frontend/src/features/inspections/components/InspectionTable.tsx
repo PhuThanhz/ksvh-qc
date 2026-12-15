@@ -60,7 +60,7 @@ export function InspectionTable({
     {
       title: '#',
       key: 'index',
-      width: 60,
+      width: 48,
       align: 'center',
       render: (_, __, i) => currentPage * pageSize + i + 1,
     },
@@ -68,7 +68,8 @@ export function InspectionTable({
       title: 'Mã biên bản',
       dataIndex: 'code',
       key: 'code',
-      width: 150,
+      className: 'col-code',
+      width: 180,
       render: (v: string, r: InspectionResponse) => (
         <Tooltip title="Nhấp để xem chi tiết biên bản kiểm tra">
           <Tag className="code-tag--blue" onClick={() => onView(r)}>
@@ -81,13 +82,21 @@ export function InspectionTable({
       title: 'Nhà hàng',
       dataIndex: 'restaurantName',
       key: 'restaurantName',
-      width: 220,
+      width: 170,
       render: (v, r) => (
         <div>
           <div style={{ fontWeight: 500 }}>{v || '—'}</div>
           <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>{r.templateName ?? 'Theo chuyên đề'}</div>
         </div>
       ),
+    },
+    // Đứng trước các cột phụ để không bị cột "Thao tác" ghim phải che trên màn hình hẹp
+    {
+      title: 'Trạng thái',
+      dataIndex: 'status',
+      key: 'status',
+      width: 160,
+      render: (st: InspectionStatus) => <StatusBadge status={st} meta={INSPECTION_STATUS_META} />,
     },
     {
       title: 'Loại',
@@ -149,13 +158,6 @@ export function InspectionTable({
       },
     },
     {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      width: 160,
-      render: (st: InspectionStatus) => <StatusBadge status={st} meta={INSPECTION_STATUS_META} />,
-    },
-    {
       title: 'Thời gian',
       dataIndex: 'createdAt',
       key: 'createdAt',
@@ -199,7 +201,7 @@ export function InspectionTable({
       dataSource={data}
       rowKey="id"
       loading={loading}
-      scroll={{ x: 1820 }}
+      scroll={{ x: 1540 }}
       onRow={(r) => ({
         onDoubleClick: () => onView(r),
         style: { cursor: 'pointer' },

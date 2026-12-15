@@ -1,6 +1,7 @@
-import { AppstoreOutlined, FileTextOutlined } from '@ant-design/icons'
 import { Form, Segmented, Select } from 'antd'
 import { useState } from 'react'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SURPRISE_SCOPE_OPTIONS } from './surpriseScope'
 import { SurpriseCriteriaPicker } from './SurpriseCriteriaPicker'
 import { VerificationCandidateSelector } from './VerificationCandidateSelector'
 import type { CriterionGroup, Template } from '@/features/criteria/criteria.types'
@@ -34,93 +35,56 @@ export function InspectionScopeSelector({
 }: InspectionScopeSelectorProps) {
   const [surpriseMode, setSurpriseMode] = useState<'TEMPLATE' | 'TOPICS'>('TOPICS')
 
-  if (kind === 'PERIODIC') {
-    return (
-      <Form.Item
-        name="templateId"
-        label="Mẫu phiếu kiểm tra"
-        rules={[{ required: true, message: 'Vui lòng chọn mẫu phiếu kiểm tra' }]}
-        extra={selectedRestaurant?.companyName ? `Lọc mẫu áp dụng cho: ${selectedRestaurant.companyName}` : undefined}
-      >
-        <Select
-          showSearch
-          placeholder={selectedRestaurant ? 'Chọn mẫu phiếu đánh giá...' : 'Chọn cơ sở trước để lọc mẫu phù hợp'}
-          filterOption={(input, opt) => (opt?.label as string)?.toLowerCase().includes(input.toLowerCase())}
-          options={filteredTemplates.map((t) => ({
-            value: t.id,
-            label: `${t.code} - ${t.name} (${t.criterionCount} tiêu chí)`,
-          }))}
-        />
-      </Form.Item>
-    )
-  }
-
-  if (kind === 'SURPRISE') {
-    return (
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ marginBottom: 12 }}>
-          <label style={{ display: 'block', marginBottom: 6, fontWeight: 500, fontSize: 14 }}>
-            Hình thức kiểm tra đột xuất
-          </label>
-          <Segmented
-            value={surpriseMode}
-            onChange={(val) => setSurpriseMode(val as 'TEMPLATE' | 'TOPICS')}
-            options={[
-              { value: 'TOPICS', label: 'Tùy biến Chuyên đề & Tiêu chí', icon: <AppstoreOutlined /> },
-              { value: 'TEMPLATE', label: 'Dùng Mẫu phiếu có sẵn', icon: <FileTextOutlined /> },
-            ]}
-          />
-        </div>
-
-        {surpriseMode === 'TEMPLATE' ? (
-          <Form.Item
-            name="templateId"
-            label="Mẫu phiếu kiểm tra áp dụng"
-            rules={[{ required: true, message: 'Vui lòng chọn mẫu phiếu kiểm tra đột xuất' }]}
-            extra="Áp dụng toàn bộ tiêu chí của mẫu phiếu đã chọn cho đợt kiểm tra đột xuất này."
-          >
-            <Select
-              showSearch
-              placeholder="Chọn mẫu phiếu kiểm tra..."
-              filterOption={(input, opt) => (opt?.label as string)?.toLowerCase().includes(input.toLowerCase())}
-              options={filteredTemplates.map((t) => {
-                const isSurprise = t.inspectionType === 'SURPRISE' || t.inspectionType?.toLowerCase().includes('đột')
-                return {
-                  value: t.id,
-                  label: `${isSurprise ? '[Đột xuất] ' : ''}${t.code} - ${t.name} (${t.criterionCount} tiêu chí)`,
-                }
-              })}
-            />
-          </Form.Item>
-        ) : (
-          <Form.Item
-            label="Phạm vi kiểm tra đột xuất (Nhóm chuyên đề & Từng tiêu chí nhỏ)"
-            required
-            extra="Bạn có thể tích chọn cả nhóm hoặc tích chọn chi tiết từng tiêu chí nhỏ cần soi đột xuất."
-          >
-            <SurpriseCriteriaPicker
-              groups={filteredGroups}
-              selectedGroupIds={topicGroupIds}
-              selectedCriterionIds={criterionIds}
-              onChange={(cIds, gIds) => onChangeSurpriseScope?.(cIds, gIds)}
-            />
-          </Form.Item>
-        )}
-      </div>
-    )
+  const changeSurpriseMode = (mode: 'TEMPLATE' | 'TOPICS') => {
+    setSurpriseMode(mode)
+    // Server ưu tiên tiêu chí lẻ hơn mẫu phiếu → chuyển sang mẫu thì phải bỏ các tiêu chí đã tick
+    if (mode === 'TEMPLATE') onChangeSurpriseScope?.([], [])
   }
 
   if (kind === 'VERIFICATION') {
     return (
-      <Form.Item name="findingIds">
-        <VerificationCandidateSelector
-          restaurantId={restaurantId}
-          value={findingIds}
-          onChange={onChangeFindingIds}
-        />
-      </Form.Item>
+      <FormSection title="Lỗi cần nghiệm thu">
+        <Form.Item name="findingIds" noStyle>
+          <VerificationCandidateSelector restaurantId={restaurantId} value={findingIds} onChange={onChangeFindingIds} />
+        </Form.Item>
+      </FormSection>
     )
   }
 
-  return null
+  const isPeriodic = kind === 'PERIODIC'
+  const byTemplate = isPeriodic || surpriseMode === 'TEMPLATE'
+  return (
+    <FormSection
+      title="Nội dung kiểm tra"
+      hint={byTemplate && selectedRestaurant?.companyName ? `Chỉ hiện mẫu áp dụng cho ${selectedRestaurant.companyName}.` : undefined}
+    >
+      {!isPeriodic && (
+        <Form.Item label="Chọn theo">
+          <Segmented<'TEMPLATE' | 'TOPICS'> value={surpriseMode} onChange={changeSurpriseMode} options={SURPRISE_SCOPE_OPTIONS} />
+        </Form.Item>
+      )}
+      {byTemplate ? (
+        <Form.Item name="templateId" label="Mẫu phiếu" rules={[{ required: true, message: 'Vui lòng chọn mẫu phiếu kiểm tra' }]}>
+          <Select
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder={selectedRestaurant || !isPeriodic ? 'Chọn mẫu phiếu' : 'Chọn nhà hàng trước'}
+            options={filteredTemplates.map((t) => {
+              const isSurprise = t.inspectionType === 'SURPRISE' || t.inspectionType?.toLowerCase().includes('đột')
+              return {
+                value: t.id,
+                label: `${!isPeriodic && isSurprise ? '[Đột xuất] ' : ''}${t.code} - ${t.name} (${t.criterionCount} tiêu chí)`,
+              }
+            })}
+          />
+        </Form.Item>
+      ) : (
+        <SurpriseCriteriaPicker
+          groups={filteredGroups}
+          selectedGroupIds={topicGroupIds}
+          selectedCriterionIds={criterionIds}
+          onChange={(cIds, gIds) => onChangeSurpriseScope?.(cIds, gIds)}
+        />
+      )}
+    </FormSection>
+  )
 }

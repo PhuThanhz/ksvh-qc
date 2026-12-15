@@ -1,5 +1,5 @@
-import { DownOutlined, SearchOutlined } from '@ant-design/icons'
-import { Button, Dropdown, Flex, Input, Select } from 'antd'
+import { MoreOutlined, SearchOutlined } from '@ant-design/icons'
+import { Button, Dropdown, Empty, Input, Select } from 'antd'
 import { useMemo, useState } from 'react'
 import { groupByModule, MODULE_LABEL, moduleLabel, type PermissionInfo } from '@/features/roles/roles.types'
 import { getPermissionMethodMeta } from '@/features/roles/utils/permission-meta'
@@ -51,95 +51,76 @@ export function RolePermissionMatrix({
 
   const groupedModules = useMemo(() => groupByModule(filteredPerms), [filteredPerms])
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', background: '#ffffff' }}>
-      <div style={{ padding: '16px 20px 12px', borderBottom: '1px solid #eef2f6' }}>
-        <Flex align="center" gap={8} style={{ marginBottom: 12 }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#2563eb' }} />
-          <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', color: '#1e293b' }}>PHÂN QUYỀN</span>
-          <span style={{ fontSize: 12.5, color: '#64748b' }}>Bật / tắt từng quyền hoặc toàn bộ module</span>
-        </Flex>
+  const setAll = (turnOn: boolean) => onToggleCodes(filteredPerms.map((p) => p.code), turnOn)
 
-        <Flex gap={8} wrap="wrap" align="center">
-          <Input
-            allowClear
-            prefix={<SearchOutlined style={{ color: '#64748b' }} />}
-            placeholder="Tìm theo tên quyền, mã code, API path, module..."
-            value={permKeyword}
-            onChange={(e) => setPermKeyword(e.target.value)}
-            style={{ flex: 1, minWidth: 220 }}
-          />
-          <Select
-            value={moduleFilter}
-            onChange={setModuleFilter}
-            style={{ width: 170 }}
-            options={[
-              { value: 'ALL', label: 'Tất cả lĩnh vực' },
-              ...allModules.map((m) => ({ value: m, label: MODULE_LABEL[m] ?? m })),
-            ]}
-          />
-          <Select
-            value={statusFilter}
-            onChange={setStatusFilter}
-            style={{ width: 145 }}
-            options={[
-              { value: 'ALL', label: 'Tất cả trạng thái' },
-              { value: 'SELECTED', label: 'Đã bật' },
-              { value: 'UNSELECTED', label: 'Chưa bật' },
-            ]}
-          />
-          <Select
-            value={actionFilter}
-            onChange={setActionFilter}
-            style={{ width: 140 }}
-            options={[
-              { value: 'ALL', label: 'Tất cả thao tác' },
-              { value: 'GET', label: 'GET (Xem)' },
-              { value: 'POST', label: 'POST (Tạo)' },
-              { value: 'PUT', label: 'PUT (Cập nhật)' },
-              { value: 'DELETE', label: 'DELETE (Xoá)' },
-            ]}
-          />
-          <Dropdown
-            trigger={['click']}
-            menu={{
-              items: [
-                {
-                  key: 'select-all',
-                  label: 'Bật tất cả quyền đang hiển thị',
-                  onClick: () => onToggleCodes(filteredPerms.map((p) => p.code), true),
-                },
-                {
-                  key: 'clear-all',
-                  label: 'Tắt tất cả quyền đang hiển thị',
-                  onClick: () => onToggleCodes(filteredPerms.map((p) => p.code), false),
-                },
-              ],
-            }}
-          >
-            <Button>
-              Thao tác <DownOutlined style={{ fontSize: 11 }} />
-            </Button>
-          </Dropdown>
-        </Flex>
+  return (
+    <div className="sheet-split__main">
+      <div className="sheet-tools">
+        <Input
+          allowClear
+          className="sheet-tools__search"
+          prefix={<SearchOutlined />}
+          placeholder="Tìm quyền"
+          value={permKeyword}
+          onChange={(e) => setPermKeyword(e.target.value)}
+        />
+        <Select
+          value={moduleFilter}
+          onChange={setModuleFilter}
+          popupMatchSelectWidth={false}
+          options={[
+            { value: 'ALL', label: 'Mọi lĩnh vực' },
+            ...allModules.map((m) => ({ value: m, label: MODULE_LABEL[m] ?? m })),
+          ]}
+        />
+        <Select
+          value={statusFilter}
+          onChange={setStatusFilter}
+          popupMatchSelectWidth={false}
+          options={[
+            { value: 'ALL', label: 'Mọi trạng thái' },
+            { value: 'SELECTED', label: 'Đã bật' },
+            { value: 'UNSELECTED', label: 'Chưa bật' },
+          ]}
+        />
+        <Select
+          value={actionFilter}
+          onChange={setActionFilter}
+          popupMatchSelectWidth={false}
+          options={[
+            { value: 'ALL', label: 'Mọi thao tác' },
+            { value: 'GET', label: 'Xem' },
+            { value: 'POST', label: 'Tạo' },
+            { value: 'PUT', label: 'Cập nhật' },
+            { value: 'DELETE', label: 'Xoá' },
+          ]}
+        />
+        <Dropdown
+          trigger={['click']}
+          menu={{
+            items: [
+              { key: 'on', label: 'Bật tất cả quyền đang hiện', onClick: () => setAll(true) },
+              { key: 'off', label: 'Tắt tất cả quyền đang hiện', onClick: () => setAll(false) },
+            ],
+          }}
+        >
+          <Button aria-label="Thao tác khác" icon={<MoreOutlined />} />
+        </Dropdown>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px' }}>
-        <Flex vertical gap={16}>
-          {groupedModules.map(({ module, items }) => (
-            <RolePermissionModuleCard
-              key={module}
-              module={module}
-              items={items}
-              selectedSet={selectedSet}
-              isCollapsed={Boolean(collapsedModules[module])}
-              onToggleCollapse={() =>
-                setCollapsedModules((prev) => ({ ...prev, [module]: !prev[module] }))
-              }
-              onToggleCodes={onToggleCodes}
-            />
-          ))}
-        </Flex>
+      <div className="sheet-split__scroll">
+        {groupedModules.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có quyền nào khớp" />}
+        {groupedModules.map(({ module, items }) => (
+          <RolePermissionModuleCard
+            key={module}
+            module={module}
+            items={items}
+            selectedSet={selectedSet}
+            isCollapsed={Boolean(collapsedModules[module])}
+            onToggleCollapse={() => setCollapsedModules((prev) => ({ ...prev, [module]: !prev[module] }))}
+            onToggleCodes={onToggleCodes}
+          />
+        ))}
       </div>
     </div>
   )

@@ -1,46 +1,86 @@
-import { ArrowRightOutlined, CalendarOutlined, ExclamationCircleOutlined } from '@ant-design/icons'
-import { Badge, Button, Card, Col, Empty, Flex, Row, Space, Tag, Typography } from 'antd'
+import { CheckCircleOutlined, RightOutlined } from '@ant-design/icons'
+import { Button, Card, Col, Empty, Flex, Row } from 'antd'
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { RiskLevelTag } from '@/components/data-display/RiskLevelTag'
+import { ROUTES } from '@/constants/routes'
 import { useApprovalQueue } from '@/features/dashboard/hooks/useDashboard'
 import { PERMISSIONS, usePermission } from '@/permissions'
 import { formatDate } from '@/utils/format-date'
 
+const MAX_ROWS = 3
+
+interface QueueRow {
+  id: number
+  tag?: ReactNode
+  title: string
+  note: string
+}
+
+interface QueueCardProps {
+  title: string
+  rows: readonly QueueRow[]
+  loading: boolean
+  emptyText: string
+  actionLabel: string
+  onOpen: () => void
+}
+
+/** Một hàng chờ: tiêu đề kèm số việc, tối đa 3 dòng mới nhất ngăn bằng kẻ mảnh, mỗi dòng một nút xử lý. */
+function QueueCard({ title, rows, loading, emptyText, actionLabel, onOpen }: QueueCardProps) {
+  return (
+    <Card loading={loading} style={{ height: '100%' }} styles={{ body: { padding: '20px 22px 10px' } }}>
+      <Flex align="center" justify="space-between" gap={12} style={{ marginBottom: 6 }}>
+        <span className="queue-card__title">
+          {title} <span className="queue-card__count">{rows.length}</span>
+        </span>
+        <button type="button" className="count-link" onClick={onOpen}>
+          Tất cả
+          <RightOutlined />
+        </button>
+      </Flex>
+      {rows.length === 0 ? (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
+      ) : (
+        rows.slice(0, MAX_ROWS).map((r) => (
+          <div key={r.id} className="queue-row">
+            {r.tag}
+            <div className="queue-row__main">
+              <div className="queue-row__title" title={r.title}>{r.title}</div>
+              <div className="queue-row__note" title={r.note}>{r.note}</div>
+            </div>
+            <Button shape="round" onClick={onOpen}>{actionLabel}</Button>
+          </div>
+        ))
+      )}
+    </Card>
+  )
+}
+
+/** Việc chờ người quản lý xử lý: kế hoạch chờ duyệt và khiếu nại cần họp kết luận (theo quyền). */
 export function ApprovalQueueSection() {
   const navigate = useNavigate()
-  const { can, canAny } = usePermission()
+  const { can } = usePermission()
   const canApprovePlan = can(PERMISSIONS.PLAN.APPROVE)
   const canConcludeAppeal = can(PERMISSIONS.FINDING.CONCLUDE_APPEAL)
-  const isManager = canAny([PERMISSIONS.PLAN.APPROVE, PERMISSIONS.FINDING.CONCLUDE_APPEAL])
-
+  const isManager = canApprovePlan || canConcludeAppeal
   const { data, isLoading } = useApprovalQueue(isManager)
 
   if (!isManager) return null
 
   const pendingPlans = data?.pendingPlans ?? []
   const appealMeetings = data?.appealMeetings ?? []
-  const totalWaiting = pendingPlans.length + appealMeetings.length
 
-  if (!isLoading && totalWaiting === 0) {
+  if (!isLoading && pendingPlans.length + appealMeetings.length === 0) {
     return (
-      <Card
-        size="small"
-        style={{
-          background: 'var(--app-surface)',
-          borderColor: 'var(--app-border)',
-          borderRadius: 8,
-        }}
-      >
-        <Flex align="center" justify="space-between">
-          <Space>
-            <Tag color="success">✓ Không có công việc chờ duyệt</Tag>
-            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              Tất cả kế hoạch kiểm tra và khiếu nại đã được xử lý xong.
-            </Typography.Text>
-          </Space>
-          <Button type="link" size="small" onClick={() => navigate('/admin/plans')}>
-            Xem danh sách kế hoạch
-          </Button>
+      <Card styles={{ body: { padding: '18px 22px' } }}>
+        <Flex align="center" gap={10}>
+          <CheckCircleOutlined style={{ color: 'var(--app-success)', fontSize: 18 }} />
+          <span style={{ flex: 1 }}>Không có việc chờ duyệt. Mọi kế hoạch và khiếu nại đã được xử lý.</span>
+          <button type="button" className="count-link" onClick={() => navigate(ROUTES.admin.plans)}>
+            Xem kế hoạch
+            <RightOutlined />
+          </button>
         </Flex>
       </Card>
     )
@@ -50,124 +90,35 @@ export function ApprovalQueueSection() {
     <Row gutter={[16, 16]}>
       {canApprovePlan && (
         <Col xs={24} lg={12}>
-          <Card
-            title={
-              <Flex align="center" justify="space-between">
-                <Space>
-                  <CalendarOutlined style={{ color: 'var(--app-primary)' }} />
-                  <span>Kế hoạch chờ duyệt</span>
-                </Space>
-                <Badge count={pendingPlans.length} overflowCount={99} color="#1677ff" />
-              </Flex>
-            }
-            size="small"
+          <QueueCard
+            title="Kế hoạch chờ duyệt"
             loading={isLoading}
-            extra={
-              <Button type="link" size="small" onClick={() => navigate('/admin/plans')}>
-                Tất cả <ArrowRightOutlined />
-              </Button>
-            }
-          >
-            {pendingPlans.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có kế hoạch chờ duyệt" />
-            ) : (
-              <Flex vertical gap={8}>
-                {pendingPlans.slice(0, 3).map((p) => (
-                  <Flex
-                    key={p.id}
-                    justify="space-between"
-                    align="center"
-                    style={{
-                      padding: '8px 12px',
-                      background: 'var(--app-surface-sunken)',
-                      borderRadius: 6,
-                    }}
-                  >
-                    <div>
-                      <Typography.Text strong style={{ fontSize: 13 }}>
-                        {p.planCode} - {p.title}
-                      </Typography.Text>
-                      <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>
-                        Hạn {formatDate(p.endDate)} · {p.restaurantCount} nhà hàng
-                      </div>
-                    </div>
-                    <Button size="small" type="primary" ghost onClick={() => navigate('/admin/plans')}>
-                      Duyệt
-                    </Button>
-                  </Flex>
-                ))}
-              </Flex>
-            )}
-          </Card>
+            emptyText="Không có kế hoạch chờ duyệt"
+            actionLabel="Duyệt"
+            onOpen={() => navigate(ROUTES.admin.plans)}
+            rows={pendingPlans.map((p) => ({
+              id: p.id,
+              title: p.title,
+              note: `${p.planCode} · Hạn ${formatDate(p.endDate)} · ${p.restaurantCount} nhà hàng`,
+            }))}
+          />
         </Col>
       )}
-
       {canConcludeAppeal && (
         <Col xs={24} lg={12}>
-          <Card
-            title={
-              <Flex align="center" justify="space-between">
-                <Space>
-                  <ExclamationCircleOutlined style={{ color: '#faad14' }} />
-                  <span>Họp kết luận khiếu nại</span>
-                </Space>
-                <Badge count={appealMeetings.length} overflowCount={99} color="#faad14" />
-              </Flex>
-            }
-            size="small"
+          <QueueCard
+            title="Họp kết luận khiếu nại"
             loading={isLoading}
-            extra={
-              <Button
-                type="link"
-                size="small"
-                onClick={() => navigate('/admin/findings?status=APPEAL_MEETING')}
-              >
-                Tất cả <ArrowRightOutlined />
-              </Button>
-            }
-          >
-            {appealMeetings.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không có khiếu nại cần họp chốt" />
-            ) : (
-              <Flex vertical gap={8}>
-                {appealMeetings.slice(0, 3).map((f) => (
-                  <Flex
-                    key={f.id}
-                    justify="space-between"
-                    align="center"
-                    style={{
-                      padding: '8px 12px',
-                      background: 'var(--app-surface-sunken)',
-                      borderRadius: 6,
-                    }}
-                  >
-                    <div style={{ maxWidth: '75%' }}>
-                      <Flex align="center" orientation="horizontal" gap={6}>
-                        <RiskLevelTag code={f.riskLevelCode} />
-                        <Typography.Text strong style={{ fontSize: 13 }}>
-                          #{f.id} · {f.restaurantName}
-                        </Typography.Text>
-                      </Flex>
-                      <Typography.Paragraph
-                        ellipsis={{ rows: 1 }}
-                        style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--app-text-secondary)' }}
-                      >
-                        {f.appealReason || 'Chờ kết luận sau họp'}
-                      </Typography.Paragraph>
-                    </div>
-                    <Button
-                      size="small"
-                      type="primary"
-                      ghost
-                      onClick={() => navigate('/admin/findings?status=APPEAL_MEETING')}
-                    >
-                      Kết luận
-                    </Button>
-                  </Flex>
-                ))}
-              </Flex>
-            )}
-          </Card>
+            emptyText="Không có khiếu nại cần họp chốt"
+            actionLabel="Kết luận"
+            onOpen={() => navigate(`${ROUTES.admin.findings}?status=APPEAL_MEETING`)}
+            rows={appealMeetings.map((f) => ({
+              id: f.id,
+              tag: <RiskLevelTag code={f.riskLevelCode} />,
+              title: f.restaurantName,
+              note: `#${f.id} · ${f.appealReason || 'Chờ kết luận sau họp'}`,
+            }))}
+          />
         </Col>
       )}
     </Row>

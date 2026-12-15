@@ -1,8 +1,9 @@
 import { DownloadOutlined, ThunderboltOutlined } from '@ant-design/icons'
-import { Badge, Button, Flex, Space } from 'antd'
+import { Button, Flex, Space } from 'antd'
 import dayjs from 'dayjs'
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { CountBadge } from '@/components/data-display/CountBadge'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { ViewTabs } from '@/components/layout/ViewTabs'
 import { CancelInspectionModal } from '@/features/inspections/components/CancelInspectionModal'
@@ -113,11 +114,11 @@ export function InspectionListPage() {
             Xuất CSV
           </Button>
           <ProtectedAction access={canCreateRule}>
-            <Button className="btn-tint-surprise" icon={<ThunderboltOutlined />} onClick={() => setSurpriseModal(true)}>
-              <Badge count={suggestions.data?.length ?? 0} offset={[8, -2]} size="small">
-                Gợi ý đột xuất
-              </Badge>
-            </Button>
+            <CountBadge count={suggestions.data?.length}>
+              <Button className="btn-tint-surprise" icon={<ThunderboltOutlined />} onClick={() => setSurpriseModal(true)}>
+                Cơ sở rủi ro cao
+              </Button>
+            </CountBadge>
           </ProtectedAction>
         </Space>
       }
@@ -130,7 +131,7 @@ export function InspectionListPage() {
               setCreateModal(true)
             }}
           >
-            Tạo đợt kiểm tra
+            Tạo phiếu kiểm tra
           </Button>
         </ProtectedAction>
       }
@@ -149,7 +150,7 @@ export function InspectionListPage() {
         />
 
         <ViewTabs
-          items={INSPECTION_STATUS_TABS.map((t) => ({ key: t.value, label: t.label, color: t.color }))}
+          items={INSPECTION_STATUS_TABS.map((t) => ({ key: t.value, label: t.label }))}
           activeKey={activeTab}
           onChange={(val) => setFilter('status', val === 'ALL' ? undefined : (val as InspectionStatus))}
         />

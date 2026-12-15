@@ -1,10 +1,11 @@
 import { EditOutlined, PlusCircleOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, Flex, Segmented, Tag } from 'antd'
+import { Button, Flex, Tag } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { DetailDrawer } from '@/components/feedback/detail'
 import { useNotify } from '@/components/feedback/useNotify'
+import { CriteriaBulkMenu } from '@/features/criteria/components/CriteriaBulkMenu'
 import { CriterionBatchSection } from '@/features/criteria/components/CriterionBatchSection'
 import { CriterionSingleFields } from '@/features/criteria/components/CriterionSingleFields'
 import type { Criterion, CriterionGroup } from '@/features/criteria/criteria.types'
@@ -150,30 +151,36 @@ export function CriterionFormModal({
     <DetailDrawer
       open={open}
       onClose={handleClose}
-      fit={false}
+      fit
+      form
       maskClosable={false}
       closeText="Huỷ"
       icon={criterion ? <EditOutlined /> : mode === 'batch' ? <UnorderedListOutlined /> : <PlusCircleOutlined />}
       title={
         criterion ? (
-          <Flex align="center" gap={8}>
+          <Flex align="center" justify="center" gap={8}>
             <span>Chỉnh sửa tiêu chí</span>
             <Tag color="blue" style={{ fontWeight: 600 }}>
               {criterion.code}
             </Tag>
           </Flex>
         ) : mode === 'batch' ? (
-          'Thêm tiêu chí hàng loạt'
+          'Thêm nhiều tiêu chí'
         ) : (
-          'Thêm tiêu chí kiểm soát'
+          'Thêm tiêu chí'
         )
       }
-      subtitle={
-        criterion
-          ? `Cập nhật nội dung đánh giá và mức độ ảnh hưởng của tiêu chí ${criterion.code}`
-          : mode === 'batch'
-            ? 'Nhập nhanh danh sách tiêu chí, hỗ trợ dán từ Excel (Ctrl+V) và áp dụng mức độ rủi ro hàng loạt'
-            : 'Nhập thông tin tiêu chí, phương pháp đánh giá và mức độ ảnh hưởng rủi ro cơ sở'
+      headerExtra={
+        // Nhập từng tiêu chí là chính; nhập nhiều là lối phụ. Dữ liệu đang nhập vẫn giữ khi đổi qua lại.
+        criterion ? undefined : mode === 'single' ? (
+          <CriteriaBulkMenu
+            onManyRows={() => setModeOverride('batch')}
+            // Nhập file xong thì đóng form, trừ khi đang gõ dở một tiêu chí
+            onImportFinished={() => { if (!watchedName?.trim()) handleClose() }}
+          />
+        ) : (
+          <Button onClick={() => setModeOverride('single')}>Nhập từng cái</Button>
+        )
       }
       audit={criterion ? { updatedAt: formatDateTime(criterion.updatedAt) } : undefined}
       footerNote={mode === 'batch' ? <span className="batch-drawer__code">{batchEditor.codeNote}</span> : undefined}
@@ -194,21 +201,6 @@ export function CriterionFormModal({
         )
       }
     >
-      {!criterion && (
-        <div style={{ marginBottom: 16 }}>
-          <Segmented
-            value={mode}
-            onChange={(v) => setModeOverride(v as 'single' | 'batch')}
-            options={[
-              { label: 'Thêm từng tiêu chí (Chi tiết)', value: 'single', icon: <PlusCircleOutlined /> },
-              { label: 'Thêm nhiều tiêu chí (Hàng loạt / Excel)', value: 'batch', icon: <UnorderedListOutlined /> },
-            ]}
-            block
-            size="large"
-          />
-        </div>
-      )}
-
       {mode === 'single' ? (
         <CriterionSingleFields
           control={control}

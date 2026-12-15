@@ -93,7 +93,7 @@ export function TemplateListPage() {
       extra={
         <ProtectedAction access={PERMISSIONS.CRITERIA.MANAGE}>
           <Button type="primary" onClick={() => setModal({ open: true })}>
-            Tạo mẫu phiếu kiểm tra
+            Thêm mẫu phiếu
           </Button>
         </ProtectedAction>
       }

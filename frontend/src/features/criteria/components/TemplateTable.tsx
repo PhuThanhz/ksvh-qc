@@ -1,4 +1,5 @@
 import { Tag } from 'antd'
+import { ClampText } from '@/components/data-display/ClampText'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
 import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
@@ -66,10 +67,11 @@ export function TemplateTable({ onView, onEdit, onDelete, ...props }: TemplateTa
         },
         {
           title: 'Mã mẫu',
+          className: 'col-code',
           dataIndex: 'code',
           key: 'code',
           sorter: true,
-          width: 130,
+          width: 190,
           render: (code: string, t: Template) => (
             <Tag className="code-tag--blue" onClick={() => onView(t)}>
               {code}
@@ -81,12 +83,8 @@ export function TemplateTable({ onView, onEdit, onDelete, ...props }: TemplateTa
           dataIndex: 'name',
           key: 'name',
           sorter: true,
-          width: 240,
-          render: (name: string, t: Template) => (
-            <span className="cell-title-link" onClick={() => onView(t)}>
-              {name}
-            </span>
-          ),
+          width: 340,
+          render: (name: string, t: Template) => <ClampText className="cell-title-link" text={name} onClick={() => onView(t)} />,
         },
         {
           title: 'Loại mẫu',
@@ -110,20 +108,15 @@ export function TemplateTable({ onView, onEdit, onDelete, ...props }: TemplateTa
           title: 'Công ty áp dụng',
           dataIndex: 'companyName',
           key: 'companyName',
-          width: 190,
-          render: (companyName: string | null | undefined) =>
-            companyName ? (
-              <Tag>{companyName}</Tag>
-            ) : (
-              <Tag color="default">Dùng chung toàn hệ thống</Tag>
-            ),
+          width: 280,
+          render: (companyName: string | null | undefined) => <ClampText text={companyName ?? 'Dùng chung toàn hệ thống'} />,
         },
         {
           title: 'Số lượng tiêu chí',
           dataIndex: 'criterionCount',
           align: 'center',
           width: 130,
-          render: (cnt: number) => <Tag color={cnt > 0 ? 'cyan' : 'default'} style={{ fontWeight: 500 }}>{cnt} tiêu chí</Tag>,
+          render: (cnt: number) => `${cnt} tiêu chí`,
         },
         {
           title: 'Trạng thái',

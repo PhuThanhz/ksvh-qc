@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Col, Form, Modal, Row } from 'antd'
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { FormSection } from '@/components/data-entry/FormSection'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormSelect } from '@/components/data-entry/FormSelect'
 import { useNotify } from '@/components/feedback/useNotify'
@@ -99,62 +101,21 @@ export function PermissionFormModal({
   }
 
   return (
-    <Modal
+    <SheetModal
       open={open}
-      title={permission ? 'Chỉnh sửa Permission' : 'Tạo mới Permission'}
-      okText={permission ? 'Lưu thay đổi' : 'Tạo mới'}
-      cancelText="Huỷ"
-      width={680}
-      centered
+      title={permission ? 'Sửa quyền' : 'Thêm quyền'}
+      okText="Lưu"
       onOk={submitForm}
       onCancel={onClose}
-      destroyOnHidden
     >
-      <Form layout="vertical" onFinish={submitForm}>
-        <button type="submit" hidden />
-        <Row gutter={16}>
-          <Col xs={24} sm={12}>
-            <FormInput
-              control={control}
-              name="description"
-              label="Tên Permission"
-              required
-              placeholder="Nhập tên quyền hạn..."
-              maxLength={150}
-            />
-          </Col>
-          <Col xs={24} sm={12}>
-            <FormInput
-              control={control}
-              name="apiPath"
-              label="API Path"
-              required
-              placeholder="Nhập path (VD: /api/v1/inspections)"
-              maxLength={150}
-            />
-          </Col>
-          <Col xs={24} sm={12}>
-            <FormSelect
-              control={control}
-              name="method"
-              label="Method"
-              required
-              placeholder="Chọn method"
-              options={METHOD_OPTIONS}
-            />
-          </Col>
-          <Col xs={24} sm={12}>
-            <FormSelect
-              control={control}
-              name="module"
-              label="Thuộc Module"
-              required
-              placeholder="Chọn module"
-              options={MODULE_OPTIONS}
-            />
-          </Col>
-        </Row>
-      </Form>
-    </Modal>
+      <SheetForm onSubmit={submitForm}>
+        <FormSection>
+          <FormInput control={control} name="description" label="Tên quyền" required autoFocus={!permission} placeholder="VD: Xem danh sách phiếu chấm" maxLength={150} />
+          <FormSelect control={control} name="module" label="Thuộc module" required placeholder="Chọn module" options={MODULE_OPTIONS} />
+          <FormSelect control={control} name="method" label="Thao tác" required placeholder="Chọn thao tác" options={METHOD_OPTIONS} />
+          <FormInput control={control} name="apiPath" label="Đường dẫn API" required placeholder="VD: /api/v1/inspections" maxLength={150} />
+        </FormSection>
+      </SheetForm>
+    </SheetModal>
   )
 }

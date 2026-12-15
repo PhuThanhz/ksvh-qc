@@ -1,8 +1,9 @@
-import { CloseOutlined, FileDoneOutlined } from '@ant-design/icons'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, Drawer, Flex, Form, Spin, Tag, Typography } from 'antd'
+import { Button, Spin, Typography } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { SheetForm } from '@/components/data-entry/SheetForm'
+import { DetailDrawer } from '@/components/feedback/detail/DetailDrawer'
 import { useNotify } from '@/components/feedback/useNotify'
 import { TemplateCriteriaListPanel } from '@/features/criteria/components/TemplateCriteriaListPanel'
 import { TemplateGroupSidebar, type TemplateGroupStat } from '@/features/criteria/components/TemplateGroupSidebar'
@@ -119,9 +120,9 @@ export function TemplateFormModal({ open, templateId, onClose }: TemplateFormMod
     return Array.from(map.values())
   }, [all, selectedSet])
 
-  const activeGroupId: number | 'ALL' = selectedGroupId ?? groupStats[0]?.id ?? 'ALL'
-  const currentGroup = useMemo(
-    () => (activeGroupId === 'ALL' ? undefined : groupStats.find((g) => g.id === activeGroupId)),
+  const activeGroupId: number | 'ALL' = groupStats.some((g) => g.id === selectedGroupId) ? (selectedGroupId ?? 'ALL') : 'ALL'
+  const visibleGroups = useMemo(
+    () => (activeGroupId === 'ALL' ? groupStats : groupStats.filter((g) => g.id === activeGroupId)),
     [activeGroupId, groupStats],
   )
 
@@ -159,109 +160,52 @@ export function TemplateFormModal({ open, templateId, onClose }: TemplateFormMod
 
   const loading = (editing && detail.isLoading) || options.isLoading
 
+  const usedGroups = groupStats.filter((g) => g.selectedCount > 0).length
+
   return (
-    <Drawer
+    <DetailDrawer
       open={open}
       onClose={handleClose}
-      placement="bottom"
-      size="calc(100vh / var(--app-zoom) - 24px)"
-      closable={false}
-      destroyOnHidden
-      rootClassName="detail-drawer"
-      styles={{ body: { padding: '20px 28px', overflow: 'hidden', background: 'transparent' } }}
-      title={
-        <Flex align="center" justify="space-between" wrap gap={10}>
-          <Flex align="center" gap={10} style={{ flex: '1 1 200px', minWidth: 0 }}>
-            <span className="detail-drawer__icon" style={{ background: '#eff6ff', color: '#2563eb', flexShrink: 0 }}>
-              <FileDoneOutlined />
-            </span>
-            <div style={{ minWidth: 0 }}>
-              <Typography.Title level={5} className="detail-drawer__title" style={{ margin: 0 }}>
-                {editing ? `Chỉnh sửa mẫu phiếu: ${detail.data?.name ?? ''}` : 'Tạo mẫu phiếu kiểm tra'}
-              </Typography.Title>
-              <div className="detail-drawer__subtitle responsive-hide-mobile">
-                Bước 1: Chọn nhóm tiêu chí bên trái → Bước 2: Tích chọn tiêu chí (hoặc chọn tất cả) bên phải
-              </div>
-            </div>
-          </Flex>
-          <Flex align="center" gap={8} wrap>
-            <Tag
-              color={selectedSet.size > 0 ? 'blue' : 'default'}
-              style={{ margin: 0, padding: '3px 10px', borderRadius: 999, fontSize: 12.5, fontWeight: 600 }}
-            >
-              Đã chọn: {selectedSet.size} / {all.length}
-            </Tag>
-            {selectedSet.size < all.length && (
-              <Button size="small" onClick={() => toggleIds(all.map((c) => c.id), true)}>
-                Chọn hết ({all.length})
-              </Button>
-            )}
-            {selectedSet.size > 0 && (
-              <Button size="small" danger type="text" onClick={() => toggleIds(all.map((c) => c.id), false)}>
-                Bỏ chọn
-              </Button>
-            )}
-          </Flex>
-        </Flex>
+      maskClosable={false}
+      form="wide"
+      closeText="Huỷ"
+      title={editing ? 'Sửa mẫu phiếu' : 'Thêm mẫu phiếu'}
+      footerNote={
+        errors.criterionIds?.message ? (
+          <Typography.Text type="danger">{errors.criterionIds.message}</Typography.Text>
+        ) : (
+          <span className="plan-summary">
+            {selectedSet.size > 0 ? <>Đã chọn <b>{selectedSet.size}</b> tiêu chí trong <b>{usedGroups}</b> nhóm</> : 'Chưa chọn tiêu chí'}
+          </span>
+        )
       }
-      drawerRender={(node) => (
-        <>
-          <button type="button" className="detail-drawer__close" aria-label="Đóng" onClick={handleClose}>
-            <CloseOutlined />
-          </button>
-          {node}
-        </>
-      )}
-      footer={
-        <Flex align="center" justify="space-between" gap={12} wrap>
-          <div>
-            {errors.criterionIds?.message ? (
-              <Typography.Text type="danger" style={{ fontSize: 13, fontWeight: 600 }}>
-                {errors.criterionIds.message}
-              </Typography.Text>
-            ) : (
-              <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                {selectedSet.size === 0
-                  ? 'Chưa chọn tiêu chí nào cho mẫu phiếu'
-                  : `Đã chọn ${selectedSet.size} tiêu chí thuộc ${groupStats.filter((g) => g.selectedCount > 0).length}/${groupStats.length} nhóm tiêu chí`}
-              </Typography.Text>
-            )}
-          </div>
-          <Flex gap={8}>
-            <Button onClick={handleClose}>Huỷ</Button>
-            <Button type="primary" loading={save.isPending} disabled={loading} onClick={() => void onSubmit()}>
-              {editing ? 'Lưu thay đổi' : 'Tạo mẫu phiếu'}
-            </Button>
-          </Flex>
-        </Flex>
+      actions={
+        <Button type="primary" loading={save.isPending} disabled={loading} onClick={() => void onSubmit()}>
+          Lưu
+        </Button>
       }
     >
       <Spin spinning={loading}>
-        <Form layout="vertical" onFinish={() => void onSubmit()}>
-          <button type="submit" hidden />
-          <Flex vertical gap={16} className="responsive-template-shell">
-            <TemplateInfoBar control={control} editing={editing} companyOptions={companyOptions} companiesLoading={companies.isLoading} />
-            <div className="responsive-split">
-              <TemplateGroupSidebar
-                allCriteria={all}
-                groupStats={groupStats}
-                activeGroupId={activeGroupId}
-                selectedCount={selectedSet.size}
-                onSelectGroup={setSelectedGroupId}
-                onToggleIds={toggleIds}
-              />
-              <TemplateCriteriaListPanel
-                allCriteria={all}
-                activeGroupId={activeGroupId}
-                currentGroup={currentGroup}
-                companyId={companyId}
-                selectedSet={selectedSet}
-                onToggleIds={toggleIds}
-              />
-            </div>
-          </Flex>
-        </Form>
+        <SheetForm stacked className="template-sheet" onSubmit={() => void onSubmit()}>
+          <TemplateInfoBar control={control} editing={editing} companyOptions={companyOptions} companiesLoading={companies.isLoading} />
+          <div className="template-split">
+            <TemplateGroupSidebar
+              allCriteria={all}
+              groupStats={groupStats}
+              activeGroupId={activeGroupId}
+              selectedCount={selectedSet.size}
+              onSelectGroup={setSelectedGroupId}
+              onToggleIds={toggleIds}
+            />
+            <TemplateCriteriaListPanel
+              groups={visibleGroups}
+              companyId={companyId}
+              selectedSet={selectedSet}
+              onToggleIds={toggleIds}
+            />
+          </div>
+        </SheetForm>
       </Spin>
-    </Drawer>
+    </DetailDrawer>
   )
 }

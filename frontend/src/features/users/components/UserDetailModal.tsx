@@ -1,5 +1,5 @@
 import { EditOutlined, IdcardOutlined, KeyOutlined, SafetyOutlined, UserOutlined } from '@ant-design/icons'
-import { Badge, Button, Space, Tag } from 'antd'
+import { Button, Space, Tag } from 'antd'
 import { StatusBadge, type BadgeTone } from '@/components/data-display/StatusBadge'
 import { DetailModal, type DetailField } from '@/components/feedback/DetailModal'
 import type { User } from '@/features/users/users.types'
@@ -45,7 +45,7 @@ export function UserDetailModal({ open, user, roleName, onClose, onEdit, onReset
       label: 'Đăng nhập gần nhất',
       value: user.lastLoginAt ? (
         <Space size={8}>
-          <Badge status={user.online ? 'processing' : 'default'} color={user.online ? '#10b981' : undefined} text={user.online ? 'Đang trực tuyến' : 'Ngoại tuyến'} />
+          <span style={{ color: user.online ? '#17803a' : undefined }}>{user.online ? 'Đang trực tuyến' : 'Ngoại tuyến'}</span>
           <span style={{ color: 'var(--app-text-secondary)', fontSize: 13 }}>({formatDateTime(user.lastLoginAt)})</span>
         </Space>
       ) : (

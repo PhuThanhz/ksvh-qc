@@ -1,0 +1,74 @@
+/* ==========================================================================
+   Form mẫu phiếu: thông tin ở trên; nhóm (trái) và tiêu chí (phải) ở dưới.
+   ========================================================================== */
+.template-sheet { display: flex; flex-direction: column; height: calc(100vh / var(--app-zoom) - 222px); min-height: 480px; }
+.template-sheet .form-section { margin-bottom: 18px; }
+.template-split { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 18px; }
+@media (min-width: 1100px) {
+  .template-sheet .form-section__card--grid { grid-template-columns: 1.9fr 0.9fr 0.9fr 1.4fr 1.5fr 1fr; }
+}
+.template-sheet .form-section__card--grid > .ant-form-item:has(.ant-switch) { display: flex; flex-direction: column; justify-content: center; }
+
+/* Ô tick tròn: viền đủ rõ khi chưa chọn, xanh đặc khi đã chọn */
+.template-sheet .ant-checkbox { width: 20px; height: 20px; border: 1.5px solid #c2c2c8 !important; border-radius: 50% !important; background: #ffffff !important; }
+.template-sheet .ant-checkbox-wrapper:hover .ant-checkbox { border-color: #8e8e93 !important; }
+.template-sheet .ant-checkbox:is(.ant-checkbox-checked, .ant-checkbox-indeterminate) { border-color: var(--ov-blue) !important; background: var(--ov-blue) !important; }
+.template-sheet .ant-checkbox-indeterminate::after { width: 9px !important; height: 2px !important; border-radius: 1px; background: #ffffff !important; }
+
+/* Cột nhóm: như thanh bên của macOS, không khung, mục đang xem bo tròn */
+.template-groups { min-height: 0; padding-right: 4px; overflow: hidden auto; display: flex; flex-direction: column; gap: 2px; }
+.template-group { flex: none; display: flex; align-items: center; padding-left: 12px; border-radius: 12px; transition: background 0.12s; }
+.template-group:hover { background: rgba(118, 118, 128, 0.08); }
+.template-group.is-active { background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06); }
+.template-group__btn { flex: 1; min-width: 0; min-height: 42px; display: flex; align-items: center; gap: 10px; padding: 7px 12px 7px 10px; border: 0; border-radius: 12px; background: none; font: inherit; font-size: 14px; line-height: 1.35; text-align: left; color: #1d1d1f; cursor: pointer; }
+.template-group.is-active .template-group__btn { font-weight: 600; }
+.template-group__name { flex: 1; min-width: 0; }
+.template-group__count { font-size: 12.5px; font-weight: 400; color: #6e6e73; font-variant-numeric: tabular-nums; }
+.template-group__count.has-value { color: var(--ov-blue); font-weight: 500; }
+
+/* Cột tiêu chí */
+.template-pane { min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: #ffffff; }
+.template-pane__scroll { flex: 1; min-height: 0; overflow: hidden auto; }
+.template-pane__tools { padding: 10px 16px; gap: 10px; border-bottom: 1px solid rgba(60, 60, 67, 0.1); }
+.template-pane__tools.sheet-tools :is(.ant-input-affix-wrapper, .ant-select.ant-select) { background: #f2f2f7 !important; }
+.template-pane__tools .ant-segmented { margin: 0 !important; }
+.template-pane__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; padding: 0 16px; background: #f7f7fa; font-size: 12.5px; font-weight: 600; color: #6e6e73; }
+.template-pane__head button { flex: none; height: 34px; padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: var(--ov-blue); cursor: pointer; }
+:is(.template-group__btn, .template-pane__head button):focus-visible { outline: 2px solid var(--ov-blue); outline-offset: -2px; border-radius: 10px; }
+
+.template-crit.ant-checkbox-wrapper { position: relative; width: 100%; min-height: 54px; display: flex; align-items: center; margin: 0; padding: 8px 16px; cursor: pointer; }
+.template-crit.ant-checkbox-wrapper::after { content: ''; position: absolute; left: 48px; right: 0; bottom: 0; width: auto; height: 1px; background: rgba(60, 60, 67, 0.1); }
+.template-crit.ant-checkbox-wrapper:last-child::after { display: none; }
+.template-crit.ant-checkbox-wrapper:hover { background: rgba(118, 118, 128, 0.05); }
+.template-crit .ant-checkbox { align-self: center; flex: none; top: 0; }
+.template-crit .ant-checkbox-label { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-inline: 12px 0; }
+.template-crit .ant-tag { flex: none; margin: 0; }
+.template-crit__main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.template-crit__name { font-size: 14px; line-height: 1.4; color: #1d1d1f; }
+.template-crit__meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 1.4; color: #6e6e73; }
+.template-crit__meta em { font-style: normal; color: #c93400; }
+
+/* iPad ngang: thu cột nhóm và ô tìm để thanh lọc nằm gọn một dòng */
+@media (max-width: 1100px) {
+  .template-split { grid-template-columns: 250px minmax(0, 1fr); }
+  .template-pane__tools .sheet-tools__search.ant-input-affix-wrapper { flex-basis: 110px; }
+}
+
+/* iPad dọc và điện thoại: nhóm thành dải cuộn ngang, cả form cuộn chung */
+@media (max-width: 900px) {
+  .template-sheet { height: auto; min-height: 0; }
+  .template-split { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .template-groups { flex-direction: row; gap: 8px; margin: 0 -24px; padding: 2px 24px; overflow: auto hidden; scrollbar-width: none; }
+  .template-groups::-webkit-scrollbar { display: none; }
+  .template-group { padding-left: 0; border-radius: 999px; background: rgba(118, 118, 128, 0.1); }
+  .template-group .ant-checkbox-wrapper { display: none; }
+  .template-group__btn { min-height: 36px; padding: 0 14px; gap: 6px; font-size: 13.5px; white-space: nowrap; }
+  .template-group__name .cell-clamp-2 { display: inline; }
+  .template-pane__scroll { overflow: visible; }
+}
+@media (max-width: 640px) {
+  .template-groups { margin: 0 -16px; padding: 2px 16px; }
+  .template-sheet .template-pane__tools { gap: 8px; padding: 10px 12px; }
+  .template-pane__tools .sheet-tools__search.ant-input-affix-wrapper { flex-basis: 200px; }
+  .ant-drawer .ant-form.sheet-form.template-sheet .template-pane__tools .ant-select.ant-select { flex: 1; min-width: 0; padding-inline: 10px 6px !important; font-size: 12.5px !important; }
+}

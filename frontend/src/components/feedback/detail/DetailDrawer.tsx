@@ -25,6 +25,8 @@ export interface DetailDrawerProps {
   icon?: ReactNode
   title: ReactNode
   subtitle?: ReactNode
+  /** Nút phụ ở góc phải đầu trang (điện thoại: xuống dòng dưới tiêu đề). */
+  headerExtra?: ReactNode
   hero?: DetailHeroProps
   /** Dải chỉ số nhanh ngay dưới hero. */
   stats?: DetailStat[]
@@ -36,6 +38,8 @@ export interface DetailDrawerProps {
   audit?: DetailAudit
   /** Co chiều cao theo nội dung (trang ít thông tin) thay vì phủ gần hết màn hình. */
   fit?: boolean
+  /** Ngăn kéo nhập liệu: tấm nổi hẹp, tiêu đề ở giữa, nút đóng nằm trong khung (xem sheet-form.css). 'wide' = giữ bề ngang lớn (bảng phân công…). */
+  form?: boolean | 'wide'
   /** Ghi chú ở chân bên trái, thay cho dòng người tạo / cập nhật (vd drawer nhập liệu). */
   footerNote?: ReactNode
   /** Chữ của nút đóng ở chân (mặc định "Đóng"; drawer nhập liệu dùng "Huỷ"). */
@@ -68,14 +72,15 @@ export function DetailDrawer(props: DetailDrawerProps) {
         if (!visible) afterClose?.()
       }}
       destroyOnHidden
-      rootClassName={props.fit ? 'detail-drawer detail-drawer--fit' : 'detail-drawer'}
+      rootClassName={['detail-drawer', props.fit && 'detail-drawer--fit', props.form && 'detail-drawer--form', props.form === 'wide' && 'detail-drawer--wide'].filter(Boolean).join(' ')}
       title={
-        <Flex align="center" gap={12}>
+        <Flex align="center" gap={12} className="detail-drawer__head">
           {icon && <span className="detail-drawer__icon">{icon}</span>}
-          <div style={{ minWidth: 0 }}>
+          <div className="detail-drawer__heading">
             <Typography.Title level={5} className="detail-drawer__title">{title}</Typography.Title>
             {subtitle && <div className="detail-drawer__subtitle">{subtitle}</div>}
           </div>
+          {props.headerExtra && <div className="detail-drawer__extra">{props.headerExtra}</div>}
         </Flex>
       }
       drawerRender={(node) => (
@@ -103,8 +108,10 @@ export function DetailDrawer(props: DetailDrawerProps) {
             )}
           </span>
           <Flex gap={8}>
-            {actions}
+            {/* Ngăn kéo nhập liệu: nút chính ở ngoài cùng bên phải */}
+            {!props.form && actions}
             <Button onClick={onClose}>{props.closeText ?? 'Đóng'}</Button>
+            {props.form && actions}
           </Flex>
         </Flex>
       }
