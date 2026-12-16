@@ -1,4 +1,4 @@
-import { BgColorsOutlined, UpOutlined, IdcardOutlined, KeyOutlined, LogoutOutlined } from '@ant-design/icons'
+import { BgColorsOutlined, UpOutlined, IdcardOutlined, KeyOutlined, LogoutOutlined, MobileOutlined } from '@ant-design/icons'
 import { Avatar, Dropdown, Flex, Tooltip } from 'antd'
 import React, { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -16,6 +16,8 @@ export interface SidebarProfileProps {
   onLogout: () => void
   loggingOut?: boolean
   collapsed: boolean
+  /** Có khi người dùng được vào giao diện chấm /qc. */
+  onOpenQc?: () => void
 }
 
 function initialsOf(fullName?: string): string {
@@ -42,6 +44,7 @@ export const SidebarProfile = React.memo(function SidebarProfile({
   onLogout,
   loggingOut,
   collapsed,
+  onOpenQc,
 }: SidebarProfileProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
@@ -123,6 +126,15 @@ export const SidebarProfile = React.memo(function SidebarProfile({
                 desc="Bảo vệ tài khoản của bạn"
                 onClick={() => pick(() => setPasswordOpen(true))}
               />
+              {onOpenQc && (
+                <FlyoutItem
+                  tone="switch"
+                  icon={<MobileOutlined />}
+                  title="Giao diện chấm"
+                  desc="Chấm phiếu, xác nhận và nghiệm thu lỗi"
+                  onClick={() => pick(onOpenQc)}
+                />
+              )}
               <FlyoutItem
                 tone="logout"
                 danger

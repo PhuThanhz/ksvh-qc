@@ -1,4 +1,4 @@
-import { BgColorsOutlined, DownloadOutlined, IdcardOutlined, KeyOutlined, LogoutOutlined, RightOutlined } from '@ant-design/icons'
+import { BgColorsOutlined, DashboardOutlined, DownloadOutlined, IdcardOutlined, KeyOutlined, LogoutOutlined, RightOutlined } from '@ant-design/icons'
 import { Popup } from 'antd-mobile'
 import type { ReactNode } from 'react'
 
@@ -14,6 +14,8 @@ interface Props {
   onTheme: () => void
   onChangePassword: () => void
   onInstall: () => void
+  /** Có khi người dùng được vào dashboard /admin. */
+  onOpenAdmin?: () => void
   onLogout: () => void
 }
 
@@ -39,6 +41,7 @@ export function QcAccountSheet({
   onTheme,
   onChangePassword,
   onInstall,
+  onOpenAdmin,
   onLogout,
 }: Props) {
   return (
@@ -66,6 +69,12 @@ export function QcAccountSheet({
         <Row icon={<KeyOutlined />} tone="gray" label="Đổi mật khẩu" onClick={onChangePassword} />
         {showInstall && <Row icon={<DownloadOutlined />} tone="blue" label="Cài ứng dụng lên máy" onClick={onInstall} />}
       </div>
+
+      {onOpenAdmin && (
+        <div className="qc-account__group">
+          <Row icon={<DashboardOutlined />} tone="indigo" label="Dashboard quản trị" onClick={onOpenAdmin} />
+        </div>
+      )}
 
       <button type="button" className="qc-account__logout" onClick={onLogout}>
         <LogoutOutlined /> Đăng xuất

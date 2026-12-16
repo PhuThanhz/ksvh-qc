@@ -17,6 +17,8 @@ export interface AdminLayoutProps {
   user: LayoutUser | null
   onLogout: () => void
   loggingOut?: boolean
+  /** Có khi người dùng được vào giao diện chấm /qc. */
+  onOpenQc?: () => void
 }
 
 function BrandHeader({
@@ -83,7 +85,7 @@ function BrandHeader({
 }
 
 /** Khung dashboard: sidebar kính bo tròn nổi trên hình nền, thanh đầu trang trong suốt, thẻ nội dung xám sáng. */
-export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutProps) {
+export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: AdminLayoutProps) {
   const screens = Grid.useBreakpoint()
   const isDesktop = screens.lg ?? true
   const { pathname } = useLocation()
@@ -129,6 +131,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutPro
               user={user}
               onLogout={onLogout}
               loggingOut={loggingOut}
+              onOpenQc={onOpenQc}
               collapsed={collapsed}
             />
           </Flex>
@@ -154,6 +157,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut }: AdminLayoutPro
               user={user}
               onLogout={onLogout}
               loggingOut={loggingOut}
+              onOpenQc={onOpenQc}
               collapsed={false}
             />
           </Flex>

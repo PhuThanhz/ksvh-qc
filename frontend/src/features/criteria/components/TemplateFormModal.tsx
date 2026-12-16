@@ -7,6 +7,7 @@ import { DetailDrawer } from '@/components/feedback/detail/DetailDrawer'
 import { useNotify } from '@/components/feedback/useNotify'
 import { TemplateCriteriaListPanel } from '@/features/criteria/components/TemplateCriteriaListPanel'
 import { TemplateGroupSidebar, type TemplateGroupStat } from '@/features/criteria/components/TemplateGroupSidebar'
+import type { CompanyOption } from '@/features/criteria/components/TemplateInfoBar'
 import { TemplateInfoBar } from '@/features/criteria/components/TemplateInfoBar'
 import type { Criterion } from '@/features/criteria/criteria.types'
 import { useCriterionOptions } from '@/features/criteria/hooks/useCriteria'
@@ -82,11 +83,11 @@ export function TemplateFormModal({ open, templateId, onClose }: TemplateFormMod
   }, [open, editing, detail.data, autoCode, reset])
 
   const companyOptions = useMemo(() => {
-    const list = (companies.data?.items ?? []).map((c) => ({ value: c.id, label: `${c.code} – ${c.name}` }))
+    const list: CompanyOption[] = (companies.data?.items ?? []).map((c) => ({ value: c.id, label: `${c.code} – ${c.name}`, code: c.code, name: c.name }))
     const curCompanyId = detail.data?.companyId
     const curCompanyName = detail.data?.companyName
     if (curCompanyId && curCompanyName && !list.some((o) => o.value === curCompanyId)) {
-      list.unshift({ value: curCompanyId, label: curCompanyName })
+      list.unshift({ value: curCompanyId, label: curCompanyName, name: curCompanyName })
     }
     return list
   }, [companies.data, detail.data])

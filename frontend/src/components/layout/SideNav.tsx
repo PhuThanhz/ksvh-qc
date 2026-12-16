@@ -7,6 +7,8 @@ export interface SideNavItem<K extends string> {
   shortLabel?: string
   icon: ReactNode
   badge?: number
+  /** Tách khỏi nhóm phía trên bằng một vạch mảnh (vd. lối chuyển sang khu vực khác). */
+  separated?: boolean
 }
 
 interface Props<K extends string> {
@@ -32,7 +34,13 @@ export function SideNav<K extends string>({ items, activeKey, onChange, ariaLabe
           <button
             key={item.key}
             type="button"
-            className={active ? 'side-nav__item side-nav__item--active' : 'side-nav__item'}
+            className={[
+              'side-nav__item',
+              active && 'side-nav__item--active',
+              item.separated && 'side-nav__item--separated',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             aria-current={active ? 'page' : undefined}
             title={item.label}
             onClick={() => onChange(item.key)}

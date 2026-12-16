@@ -3,6 +3,7 @@ import {
   HomeFilled,
   CalendarOutlined,
   CheckSquareOutlined,
+  DashboardOutlined,
   UserOutlined,
 } from '@ant-design/icons'
 import { ConfigProvider as MobileConfig, unstableSetRender } from 'antd-mobile'
@@ -23,6 +24,7 @@ import { NotificationBell, PushInvite, unregisterPushDevice, usePushSync } from 
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
 import { usePwa } from '@/hooks/usePwa'
+import { AREA_ACCESS, satisfies } from '@/permissions'
 import { requestInstall } from '@/lib/pwa/pwa'
 import { QcAccountSheet } from './QcAccountSheet'
 
@@ -119,13 +121,23 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
     { key: 'findings', label: 'Lỗi & Nghiệm thu', shortLabel: 'Vi phạm', icon: <AlertOutlined />, badge: urgentFindingCount },
   ]
 
+  // Người có quyền vào cả dashboard (vd. Quản trị) cần lối quay về /admin.
+  const canOpenAdmin = satisfies(user, AREA_ACCESS.admin)
+  const openAdmin = () => void navigate(ROUTES.admin.root)
+
   // iPad/PC: sidebar trái; màn hình chấm điểm ẩn để có tối đa chỗ làm việc.
+  const sidebarItems = canOpenAdmin
+    ? [
+        ...navItems,
+        { key: 'admin' as const, label: 'Dashboard quản trị', shortLabel: 'Quản trị', icon: <DashboardOutlined />, separated: true },
+      ]
+    : navItems
   const sidebar = isExecuteScreen ? null : (
     <SideNav
       ariaLabel="Điều hướng KSVH"
-      items={navItems}
+      items={sidebarItems}
       activeKey={currentTab}
-      onChange={(key) => navigate(`/qc?tab=${key}`)}
+      onChange={(key) => (key === 'admin' ? openAdmin() : navigate(`/qc?tab=${key}`))}
     />
   )
 
@@ -203,6 +215,14 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
               roleLabel={roleLabel}
               initial={userInitial}
               showInstall={!isStandalone}
+              onOpenAdmin={
+                canOpenAdmin
+                  ? () => {
+                      setUserMenuOpen(false)
+                      openAdmin()
+                    }
+                  : undefined
+              }
               onProfile={() => {
                 setUserMenuOpen(false)
                 void navigate(ROUTES.qc.profile)

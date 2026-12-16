@@ -65,7 +65,7 @@ export function FrequencyFormModal({ open, currentMonths, onClose }: FrequencyFo
       <SheetForm onSubmit={() => void onSubmit()}>
         <FormSection
           title="Kỳ đếm"
-          hint="Số tháng tính lùi từ ngày phát sinh lỗi."
+          hint={`Nhập từ ${FREQUENCY_PERIOD_MIN} đến ${FREQUENCY_PERIOD_MAX} tháng, hoặc bấm chọn nhanh ${FREQUENCY_PERIOD_PRESETS.join(' / ')}. Số tháng tính lùi từ ngày phát sinh lỗi.`}
           extra={
             <Space size={0} wrap>
               {FREQUENCY_PERIOD_PRESETS.map((m) => (

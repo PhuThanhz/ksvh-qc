@@ -429,6 +429,10 @@ tr:hover .perm-cell__plus { opacity: 0.6; }
   color: #475569;
 }
 
+.sidebar-profile-flyout__icon--switch {
+  color: #0b4fd8;
+}
+
 .sidebar-profile-flyout__icon--logout {
   color: #ef4444;
 }

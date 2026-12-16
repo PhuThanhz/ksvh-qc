@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { TemplateCriterionRow } from '@/features/criteria/components/TemplateCriterionRow'
 import type { TemplateGroupStat } from '@/features/criteria/components/TemplateGroupSidebar'
 import { IMPACT_LEVELS, type Criterion } from '@/features/criteria/criteria.types'
+import { foldSearchText, matchesSearch } from '@/utils/search-text'
 
 type StatusFilter = 'ALL' | 'SELECTED' | 'UNSELECTED'
 
@@ -21,8 +22,8 @@ interface TemplateCriteriaListPanelProps {
   onToggleIds: (ids: readonly number[], turnOn: boolean) => void
 }
 
-const matches = (c: Criterion, q: string) =>
-  [c.code, c.name, c.groupName, c.checkMethod].some((text) => text?.toLowerCase().includes(q))
+/** Tìm không phân biệt dấu: gõ "nhiet do" vẫn ra "Nhiệt độ". */
+const matches = (c: Criterion, q: string) => matchesSearch(q, c.code, c.name, c.groupName, c.checkMethod)
 
 export function TemplateCriteriaListPanel({ groups, companyId, selectedSet, onToggleIds }: TemplateCriteriaListPanelProps) {
   const [keyword, setKeyword] = useState('')
@@ -30,7 +31,7 @@ export function TemplateCriteriaListPanel({ groups, companyId, selectedSet, onTo
   const [impact, setImpact] = useState<number | 'ALL'>('ALL')
 
   const sections = useMemo(() => {
-    const q = keyword.trim().toLowerCase()
+    const q = foldSearchText(keyword)
     return groups
       .map((g) => {
         const items = g.items.filter(

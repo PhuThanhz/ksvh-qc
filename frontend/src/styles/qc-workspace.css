@@ -1394,6 +1394,7 @@
 .qc-account__row-icon--blue { background: #007aff; }
 .qc-account__row-icon--gray { background: #8e8e93; }
 .qc-account__row-icon--green { background: #34c759; }
+.qc-account__row-icon--indigo { background: #5856d6; }
 
 .qc-account__row-label {
   flex: 1;

@@ -1,12 +1,14 @@
 import { useEffect } from 'react'
-import type { RouteObject } from 'react-router'
+import { useNavigate, type RouteObject } from 'react-router'
 import { prefetchRouteChunks } from '@/app/router/prefetch'
 import { AdminLayout } from '@/components/layout/AdminLayout'
+import { ROUTES } from '@/constants/routes'
 import type { MenuEntry } from '@/components/layout/menu.types'
 import { useLogout, useSession } from '@/features/auth'
 import { unregisterPushDevice, usePushSync } from '@/features/notifications'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
+import { AREA_ACCESS, satisfies } from '@/permissions'
 
 /** Ghép layout quản trị với dữ liệu phiên + đăng xuất (nạp lười riêng cho khu vực /admin). */
 export function AdminShell({ menu, routes }: { menu: readonly MenuEntry[]; routes: readonly RouteObject[] }) {
@@ -15,7 +17,11 @@ export function AdminShell({ menu, routes }: { menu: readonly MenuEntry[]; route
   const logout = useLogout()
   const confirm = useConfirm()
   const notify = useNotify()
+  const navigate = useNavigate()
   usePushSync()
+
+  // Người có quyền chấm/xác nhận (vd. Quản trị) có lối sang giao diện /qc.
+  const openQc = satisfies(user, AREA_ACCESS.qc) ? () => void navigate(ROUTES.qc.root) : undefined
 
   const handleLogout = async () => {
     const ok = await confirm({
@@ -31,5 +37,5 @@ export function AdminShell({ menu, routes }: { menu: readonly MenuEntry[]; route
     })
   }
 
-  return <AdminLayout menu={menu} user={user} onLogout={handleLogout} loggingOut={logout.isPending} />
+  return <AdminLayout menu={menu} user={user} onLogout={handleLogout} loggingOut={logout.isPending} onOpenQc={openQc} />
 }
