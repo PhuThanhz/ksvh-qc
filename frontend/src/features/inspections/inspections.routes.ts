@@ -48,7 +48,7 @@ export const inspectionsAdminRoutes: AppRoute[] = [
 export const inspectionsMobileRoutes: AppRoute[] = [
   {
     path: ROUTES.qc.root,
-    handle: { menu: { label: 'Việc chấm', icon: 'home' } },
+    handle: { menu: { label: 'Kiểm tra', icon: 'home' } },
     lazy: () =>
       import('@/features/inspections/pages/mobile/InspectionHomePage').then((m) => ({
         Component: m.InspectionHomePage,

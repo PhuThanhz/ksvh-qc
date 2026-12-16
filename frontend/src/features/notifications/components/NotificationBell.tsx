@@ -9,10 +9,18 @@ import { NotificationList } from '@/features/notifications/components/Notificati
 export interface NotificationBellProps {
   /** Kiểu nút chuông cho thanh đầu nền sáng (biểu tượng tối, không viền). */
   isMobile?: boolean
+  /** Điều khiển đóng/mở từ bên ngoài (vd. nút Thông báo trên thanh tab dưới). */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function NotificationBell({ isMobile }: NotificationBellProps) {
-  const [open, setOpen] = useState(false)
+export function NotificationBell({ isMobile, open: controlledOpen, onOpenChange }: NotificationBellProps) {
+  const [innerOpen, setInnerOpen] = useState(false)
+  const open = controlledOpen ?? innerOpen
+  const setOpen = (next: boolean) => {
+    setInnerOpen(next)
+    onOpenChange?.(next)
+  }
   // Điện thoại: luôn mở dạng bảng trượt từ dưới lên (popover bị tràn khỏi màn hình hẹp).
   const isPhone = useIsMobile()
   const { data } = useUnreadCount()

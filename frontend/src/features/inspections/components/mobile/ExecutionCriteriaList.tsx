@@ -97,56 +97,109 @@ export function ExecutionCriteriaList({
       return next
     })
 
+  const groupEntries = [...groups.entries()]
+
+  const jumpToGroup = (name: string, idx: number) => {
+    if (collapsed.has(name)) {
+      setCollapsed((prev) => {
+        const next = new Set(prev)
+        next.delete(name)
+        return next
+      })
+    }
+    if (filterMode !== 'all') setFilterMode('all')
+    window.setTimeout(() => {
+      document.getElementById(`qc-exec-group-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 40)
+  }
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      {!readOnly && items.length > 5 && (
-        <div role="tablist" aria-label="Lọc tiêu chí" className="ios-segmented">
-          {filters.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              role="tab"
-              aria-selected={filterMode === f.value}
-              onClick={() => setFilterMode(f.value)}
-              className="ios-segmented__item"
-            >
-              {f.label}
-            </button>
-          ))}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {((!readOnly && items.length > 5) || groupEntries.length >= 2) && (
+        <div className="qc-task-filter qc-task-filter--compact" style={{ marginBottom: 4 }}>
+          {!readOnly && items.length > 5 && (
+            <div role="tablist" className="qc-task-chips">
+              {filters.map((f) => {
+                const active = filterMode === f.value
+                const alert = f.value === 'fail' && failTotal > 0
+                return (
+                  <button
+                    key={f.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setFilterMode(f.value)}
+                    className={[
+                      'qc-task-chip',
+                      active ? 'qc-task-chip--active' : '',
+                      alert ? 'qc-task-chip--alert' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    <span>{f.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {groupEntries.length >= 2 && (
+            <div className="qc-group-jumps" aria-label="Nhảy nhanh tới nhóm tiêu chí">
+              {groupEntries.map(([name, entries], idx) => {
+                const rated = entries.filter((e) => e.rating.result !== 'UNRATED').length
+                const done = rated === entries.length
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className={done ? 'qc-group-jump qc-group-jump--done' : 'qc-group-jump'}
+                    onClick={() => jumpToGroup(name, idx)}
+                  >
+                    <span className="qc-group-jump__name">{name}</span>
+                    <span className="qc-group-jump__count">
+                      {rated}/{entries.length}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {[...groups.entries()].map(([name, entries]) => {
+      {groupEntries.map(([name, entries], idx) => {
         const visible = entries.filter((e) => matchesFilter(filterMode, e.rating.result))
         if (visible.length === 0) return null
         return (
-          <ExecutionCriteriaGroup
-            key={name}
-            name={name}
-            ratedCount={entries.filter((e) => e.rating.result !== 'UNRATED').length}
-            totalCount={entries.length}
-            failCount={entries.filter((e) => e.rating.result === 'FAIL').length}
-            collapsed={collapsed.has(name)}
-            onToggle={() => toggleGroup(name)}
-          >
-            {visible.map(({ item, index, rating }) => (
-              <InspectionCriterionCard
-                key={item.id}
-                index={index}
-                item={item}
-                rating={rating}
-                onSetResult={onSetResult}
-                onSetComment={onSetComment}
-                onSetEvidence={onSetEvidence}
-                inspectionId={insId}
-                inspectorName={inspectorName}
-                restaurantName={restaurantName}
-                gpsCoords={gpsCoords}
-                readOnly={readOnly}
-                highlighted={highlightId === item.criterionId}
-              />
-            ))}
-          </ExecutionCriteriaGroup>
+          <div key={name} id={`qc-exec-group-${idx}`} style={{ scrollMarginTop: 84 }}>
+            <ExecutionCriteriaGroup
+              name={name}
+              ratedCount={entries.filter((e) => e.rating.result !== 'UNRATED').length}
+              totalCount={entries.length}
+              failCount={entries.filter((e) => e.rating.result === 'FAIL').length}
+              collapsed={collapsed.has(name)}
+              onToggle={() => toggleGroup(name)}
+            >
+              {visible.map(({ item, index, rating }) => (
+                <InspectionCriterionCard
+                  key={item.id}
+                  index={index}
+                  item={item}
+                  rating={rating}
+                  onSetResult={onSetResult}
+                  onSetComment={onSetComment}
+                  onSetEvidence={onSetEvidence}
+                  inspectionId={insId}
+                  inspectorName={inspectorName}
+                  restaurantName={restaurantName}
+                  gpsCoords={gpsCoords}
+                  readOnly={readOnly}
+                  highlighted={highlightId === item.criterionId}
+                />
+              ))}
+            </ExecutionCriteriaGroup>
+          </div>
         )
       })}
 

@@ -1,12 +1,13 @@
 import {
   AlertOutlined,
-  HomeFilled,
+  BellOutlined,
   CalendarOutlined,
   CheckSquareOutlined,
   DashboardOutlined,
+  HomeFilled,
   UserOutlined,
 } from '@ant-design/icons'
-import { ConfigProvider as MobileConfig, unstableSetRender } from 'antd-mobile'
+import { ConfigProvider as MobileConfig, setDefaultConfig, unstableSetRender } from 'antd-mobile'
 import mobileVi from 'antd-mobile/es/locales/vi-VN'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -20,7 +21,7 @@ import { SideNav } from '@/components/layout/SideNav'
 import { ROUTES } from '@/constants/routes'
 import { useLogout, useSession } from '@/features/auth'
 import { useFindings, useMyTasks } from '@/features/inspections/hooks/useInspectionData'
-import { NotificationBell, PushInvite, unregisterPushDevice, usePushSync } from '@/features/notifications'
+import { NotificationBell, PushInvite, unregisterPushDevice, usePushSync, useUnreadCount } from '@/features/notifications'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
 import { usePwa } from '@/hooks/usePwa'
@@ -32,7 +33,10 @@ import { QcAccountSheet } from './QcAccountSheet'
 const mobileLocale = {
   ...mobileVi,
   Calendar: { ...mobileVi.Calendar, markItems: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] },
+  Dialog: { ...mobileVi.Dialog, ok: 'Đã hiểu', confirm: 'Xác nhận', cancel: 'Huỷ' },
 }
+
+setDefaultConfig({ locale: mobileLocale })
 
 const ThemeModal = lazy(() => import('@/features/theme').then((m) => ({ default: m.ThemeModal })))
 const ChangePasswordModal = lazy(() => import('@/features/auth').then((m) => ({ default: m.ChangePasswordModal })))
@@ -69,6 +73,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const [searchParams] = useSearchParams()
 
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const { isStandalone } = usePwa()
@@ -76,6 +81,8 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
 
   const { data: myTasks } = useMyTasks()
   const { data: findingsPage } = useFindings({ page: 0, size: 50 })
+  const { data: unreadData } = useUnreadCount()
+  const unreadCount = unreadData?.unreadCount ?? 0
 
   const activeTaskCount = myTasks?.length ?? 0
   const urgentFindingCount = (findingsPage?.items ?? []).filter(
@@ -116,7 +123,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
 
   const navItems: { key: QcTabKey; label: string; shortLabel: string; icon: ReactNode; badge?: number }[] = [
     { key: 'overview', label: 'Tổng quan', shortLabel: 'Tổng quan', icon: <HomeFilled /> },
-    { key: 'tasks', label: 'Việc chấm', shortLabel: 'Việc chấm', icon: <CheckSquareOutlined />, badge: activeTaskCount },
+    { key: 'tasks', label: 'Phiếu kiểm tra', shortLabel: 'Kiểm tra', icon: <CheckSquareOutlined />, badge: activeTaskCount },
     { key: 'schedule', label: 'Lịch công việc', shortLabel: 'Lịch việc', icon: <CalendarOutlined /> },
     { key: 'findings', label: 'Lỗi & Nghiệm thu', shortLabel: 'Vi phạm', icon: <AlertOutlined />, badge: urgentFindingCount },
   ]
@@ -141,19 +148,23 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
     />
   )
 
-  // Điện thoại: Tổng quan ở giữa (nút nổi), thêm "Tài khoản" mở menu cá nhân để thanh đủ 5 ô cân đối.
+  // Điện thoại: 6 tab đều nhau kiểu Apple dock, Thông báo nằm ngay cạnh Tài khoản.
   const byKey = (k: QcTabKey) => navItems.find((i) => i.key === k)!
   const tabBarItems = [
-    ...(['tasks', 'schedule', 'overview', 'findings'] as const).map((k) => ({ ...byKey(k), label: byKey(k).shortLabel })),
+    ...(['overview', 'tasks', 'schedule', 'findings'] as const).map((k) => ({ ...byKey(k), label: byKey(k).shortLabel })),
+    { key: 'notifications' as const, label: 'Thông báo', icon: <BellOutlined />, badge: unreadCount },
     { key: 'account' as const, label: 'Tài khoản', icon: <UserOutlined /> },
   ]
   const mobileFooter = isExecuteScreen ? null : (
     <FloatingTabBar
       ariaLabel="Điều hướng KSVH"
       items={tabBarItems}
-      activeKey={userMenuOpen ? 'account' : currentTab}
-      featuredKey="overview"
-      onChange={(key) => (key === 'account' ? setUserMenuOpen(true) : navigate(`/qc?tab=${key}`))}
+      activeKey={userMenuOpen ? 'account' : notifOpen ? 'notifications' : currentTab}
+      onChange={(key) => {
+        if (key === 'account') setUserMenuOpen(true)
+        else if (key === 'notifications') setNotifOpen(true)
+        else navigate(`/qc?tab=${key}`)
+      }}
     />
   )
 
@@ -188,7 +199,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="qc-shell__date-chip">{todayLabel}</span>
             {/* Đổi chủ đề / hình nền nằm trong menu tài khoản (bấm vào tên) để thanh đầu gọn hơn. */}
-            <NotificationBell />
+            <NotificationBell open={notifOpen} onOpenChange={setNotifOpen} />
             <div
               role="button"
               tabIndex={0}

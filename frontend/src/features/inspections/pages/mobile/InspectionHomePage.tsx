@@ -1,5 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons'
-import { Button, ErrorBlock, PullToRefresh, Segmented } from 'antd-mobile'
+import { Button, PullToRefresh } from 'antd-mobile'
 import dayjs from 'dayjs'
 import { lazy, Suspense, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -8,8 +8,8 @@ import { useSession } from '@/features/auth'
 import type { FindingActionType } from '@/features/inspections/components/FindingActionModal'
 import { AckInspectionList } from '@/features/inspections/components/mobile/AckInspectionList'
 import { InspectionTaskList } from '@/features/inspections/components/mobile/InspectionTaskList'
-import { MobileFindingCard } from '@/features/inspections/components/mobile/MobileFindingCard'
 import { PendingReviewsCard } from '@/features/inspections/components/mobile/PendingReviewsCard'
+import { QcFindingList } from '@/features/inspections/components/mobile/QcFindingList'
 import { QcOverviewTab } from '@/features/inspections/components/mobile/QcOverviewTab'
 import { QcScheduleTab } from '@/features/inspections/components/mobile/QcScheduleTab'
 import {
@@ -19,7 +19,6 @@ import {
   useMyTasks,
   usePendingReviews,
 } from '@/features/inspections/hooks/useInspectionData'
-import { SegLabel } from '@/features/inspections/components/mobile/SegLabel'
 import type { FindingResponse } from '@/features/inspections/inspection.types'
 import { PERMISSIONS, usePermission } from '@/permissions'
 
@@ -57,8 +56,6 @@ export function InspectionHomePage() {
       { replace: true },
     )
   }
-
-  const [findingFilter, setFindingFilter] = useState<'urgent' | 'pending' | 'all'>('urgent')
 
   const scheduleFrom = dayjs().subtract(45, 'day').format('YYYY-MM-DD')
   const scheduleTo = dayjs().add(75, 'day').format('YYYY-MM-DD')
@@ -117,7 +114,7 @@ export function InspectionHomePage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <div>
                 <div style={{ fontSize: 20, fontWeight: 800, color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
-                  Biên bản & Việc chấm điểm
+                  Phiếu & Biên bản kiểm tra
                 </div>
                 <div style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.84)' }}>
                   Quản lý toàn bộ phiếu kiểm tra được giao, đang thực hiện và đã hoàn thành
@@ -164,81 +161,36 @@ export function InspectionHomePage() {
           </div>
         )}
 
-        {tab === 'findings' && (() => {
-          const urgentItems = allFindings.filter((f) =>
-            canVerify
-              ? f.status === 'PENDING_VERIFICATION' || f.status === 'OPEN' || f.status === 'CONFIRMED' || f.status === 'REMEDIATING'
-              : f.status === 'OPEN' || f.status === 'CONFIRMED' || f.status === 'REMEDIATING',
-          )
-          const pendingItems = allFindings.filter(
-            (f) => f.status === 'APPEALED' || f.status === 'APPEAL_MEETING' || f.status === 'PENDING_VERIFICATION',
-          )
-          const displayed = findingFilter === 'urgent' ? urgentItems : findingFilter === 'pending' ? pendingItems : allFindings
-
-          return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
-                  Lỗi vi phạm & Nghiệm thu khắc phục
-                </div>
-                <div style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.84)' }}>
-                  Xử lý điểm không phù hợp, thẩm định khiếu nại và nghiệm thu khắc phục tại nhà hàng
-                </div>
+        {tab === 'findings' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
+                Lỗi vi phạm & Nghiệm thu khắc phục
               </div>
-
-              <PendingReviewsCard pendingReviews={pendingReviews} onOpenAction={onOpenAction} />
-              {canRespond && <AckInspectionList />}
-
-              <div className="qc-filter-bar">
-                <Segmented
-                  className="qc-touch-seg"
-                  value={findingFilter}
-                  onChange={(v) => setFindingFilter(v as 'urgent' | 'pending' | 'all')}
-                  options={[
-                    { label: <SegLabel text="Cần xử lý" count={urgentItems.length} />, value: 'urgent' },
-                    { label: <SegLabel text="Chờ kết quả" count={pendingItems.length} />, value: 'pending' },
-                    { label: <SegLabel text="Tất cả" count={allFindings.length} />, value: 'all' },
-                  ]}
-                />
+              <div style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.84)' }}>
+                Xử lý điểm không phù hợp, thẩm định khiếu nại và nghiệm thu khắc phục tại nhà hàng
               </div>
-
-              {displayed.length > 0 ? (
-                <div className="qc-card-grid">
-                  {displayed.map((f) => (
-                    <MobileFindingCard
-                      key={f.id}
-                      finding={f}
-                      canRespond={canRespond}
-                      canRemediate={canRemediate}
-                      canVerify={canVerify}
-                      onAction={onOpenAction}
-                    />
-                  ))}
-                </div>
-              ) : (
-                !loadingFindings && (
-                  <div className="qc-surface-card" style={{ padding: '28px 16px' }}>
-                    <ErrorBlock
-                      status="empty"
-                      style={{ '--image-height': '72px' }}
-                      title="Không có mục vi phạm nào"
-                      description={
-                        findingFilter === 'urgent'
-                          ? 'Hiện không có lỗi nào cần xử lý hoặc nghiệm thu ngay.'
-                          : 'Kéo xuống để làm mới danh sách.'
-                      }
-                    />
-                  </div>
-                )
-              )}
             </div>
-          )
-        })()}
+
+            <PendingReviewsCard pendingReviews={pendingReviews} onOpenAction={onOpenAction} />
+            {canRespond && <AckInspectionList />}
+
+            <QcFindingList
+              findings={allFindings}
+              loading={loadingFindings}
+              canRespond={canRespond}
+              canRemediate={canRemediate}
+              canVerify={canVerify}
+              onAction={onOpenAction}
+            />
+          </div>
+        )}
 
         {createModal && (
           <Suspense fallback={null}>
             <InspectionFormModal
               open={createModal}
+              allowBatch={false}
               onClose={() => {
                 setCreateModal(false)
                 void refetchTasks()

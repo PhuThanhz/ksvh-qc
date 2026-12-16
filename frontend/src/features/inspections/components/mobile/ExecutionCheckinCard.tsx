@@ -1,56 +1,190 @@
-import { Button } from 'antd-mobile'
+import {
+  CheckCircleFilled,
+  CompassOutlined,
+  EnvironmentFilled,
+  ExclamationCircleFilled,
+  LockOutlined,
+  PlayCircleFilled,
+  ReloadOutlined,
+  WifiOutlined,
+} from '@ant-design/icons'
 import type { GeoFix, GeoStatus } from '@/hooks/useGeolocation'
+import { CheckinTileMap } from './CheckinTileMap'
+import { formatDistance, haversineMeters } from './geo.utils'
 
 interface Props {
   isRemote: boolean
+  canExecute: boolean
+  inspectorName?: string
+  restaurantName?: string
+  restaurantLat?: number | null
+  restaurantLng?: number | null
+  checkinRadiusM?: number | null
   geoFix: GeoFix | null
   geoStatus: GeoStatus
   isPending: boolean
   onCheckin: () => void
+  onRetryGeo?: () => void
 }
 
-/** Thẻ bắt đầu kiểm tra: mô tả ngắn, dòng vị trí GPS và nút chính kiểu iOS. */
-export function ExecutionCheckinCard({ isRemote, geoFix, geoStatus, isPending, onCheckin }: Props) {
-  const geoFailed = geoStatus === 'denied' || geoStatus === 'unavailable' || geoStatus === 'insecure'
+/** Thẻ check-in GPS 2 điểm kiểu Apple Maps: hiển thị vị trí bạn + nhà hàng, vòng Geofence & quyền thực hiện. */
+export function ExecutionCheckinCard({
+  isRemote,
+  canExecute,
+  inspectorName,
+  restaurantName,
+  restaurantLat,
+  restaurantLng,
+  checkinRadiusM,
+  geoFix,
+  geoStatus,
+  isPending,
+  onCheckin,
+  onRetryGeo,
+}: Props) {
+  const isBlocked = geoStatus === 'denied' || geoStatus === 'unavailable' || geoStatus === 'insecure'
+  const accuracy = geoFix ? Math.round(geoFix.accuracy) : null
+  const hasTarget = restaurantLat != null && restaurantLng != null
+  const showMap = !isRemote && (geoFix != null || hasTarget)
+
+  const radiusM = checkinRadiusM ?? 200
+  const distanceM =
+    geoFix && hasTarget ? haversineMeters(geoFix.lat, geoFix.lng, restaurantLat, restaurantLng) : null
+  const inRadius = distanceM != null ? distanceM <= radiusM : null
 
   return (
-    <div className="ios-card" style={{ padding: 16 }}>
-      <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: -0.2 }}>Bắt đầu kiểm tra</div>
-      <div style={{ marginTop: 4, fontSize: 15, lineHeight: 1.4, color: 'var(--ios-label-2)' }}>
-        {isRemote
-          ? 'Phiếu kiểm tra từ xa: bấm Bắt đầu để mở bảng chấm.'
-          : 'Hệ thống ghi nhận vị trí của bạn khi bắt đầu (không bắt buộc có GPS).'}
+    <div className="qc-checkin-card">
+      <div className="qc-checkin-card__head">
+        <div>
+          <div className="qc-checkin-card__title">
+            {isRemote ? 'Kiểm tra từ xa' : 'Xác minh vị trí & Bắt đầu'}
+          </div>
+          <div className="qc-checkin-card__sub">
+            {isRemote
+              ? 'Không yêu cầu định vị GPS tại nhà hàng'
+              : 'Đối chiếu vị trí hiện tại với toạ độ mục tiêu của nhà hàng'}
+          </div>
+        </div>
+        {!isRemote && (
+          <span
+            className={[
+              'qc-checkin-status',
+              geoFix
+                ? 'qc-checkin-status--ok'
+                : isBlocked
+                  ? 'qc-checkin-status--warn'
+                  : 'qc-checkin-status--loading',
+            ].join(' ')}
+          >
+            {geoFix ? (
+              <>
+                <CheckCircleFilled /> ±{accuracy}m
+              </>
+            ) : isBlocked ? (
+              <>
+                <ExclamationCircleFilled /> Chưa có GPS
+              </>
+            ) : (
+              <>
+                <CompassOutlined spin /> Đang định vị
+              </>
+            )}
+          </span>
+        )}
       </div>
-      {!isRemote && (
-        <div
-          style={{
-            marginTop: 12,
-            padding: '10px 12px',
-            borderRadius: 10,
-            background: 'var(--ios-fill-2)',
-            fontSize: 13,
-            lineHeight: 1.45,
-          }}
-        >
-          {geoFix ? (
-            <>
-              <div style={{ color: 'var(--ios-green)', fontWeight: 600 }}>● Đã lấy vị trí · sai số ±{Math.round(geoFix.accuracy)} m</div>
-              <div style={{ color: 'var(--ios-label-2)' }}>
-                {geoFix.lat.toFixed(6)}, {geoFix.lng.toFixed(6)}
-              </div>
-            </>
-          ) : (
-            <div style={{ color: geoFailed ? 'var(--ios-orange)' : 'var(--ios-label-2)' }}>
-              {geoFailed
-                ? 'Không lấy được vị trí – vẫn có thể bắt đầu, phiếu sẽ ghi "chưa xác minh vị trí".'
-                : 'Đang lấy vị trí…'}
-            </div>
+
+      {isRemote ? (
+        <div className="qc-checkin-placeholder qc-checkin-placeholder--remote">
+          <span className="qc-checkin-radar__icon">
+            <WifiOutlined />
+          </span>
+          <div className="qc-checkin-placeholder__title">Chế độ kiểm tra từ xa</div>
+          <div className="qc-checkin-placeholder__desc">
+            Bấm nút bên dưới để mở bảng tiêu chí chấm điểm ngay lập tức.
+          </div>
+        </div>
+      ) : showMap ? (
+        <CheckinTileMap
+          userLat={geoFix?.lat}
+          userLng={geoFix?.lng}
+          accuracy={accuracy}
+          targetLat={restaurantLat}
+          targetLng={restaurantLng}
+          targetName={restaurantName}
+          checkinRadiusM={checkinRadiusM}
+          onRefreshGeo={onRetryGeo}
+        />
+      ) : (
+        <div className={isBlocked ? 'qc-checkin-placeholder qc-checkin-placeholder--warn' : 'qc-checkin-placeholder'}>
+          <div className="qc-checkin-radar">
+            {!isBlocked && <span className="qc-checkin-radar__ring" />}
+            <span className="qc-checkin-radar__icon">
+              {isBlocked ? <ExclamationCircleFilled /> : <EnvironmentFilled />}
+            </span>
+          </div>
+          <div className="qc-checkin-placeholder__title">
+            {isBlocked ? 'Chưa lấy được vị trí GPS' : 'Đang dò tín hiệu GPS...'}
+          </div>
+          <div className="qc-checkin-placeholder__desc">
+            {isBlocked
+              ? 'Bạn vẫn có thể bắt đầu chấm điểm; biên bản sẽ được gắn nhãn "Chưa xác minh vị trí".'
+              : 'Vui lòng cho phép trình duyệt truy cập vị trí để xác minh khoảng cách tại nhà hàng.'}
+          </div>
+          {isBlocked && onRetryGeo && (
+            <button type="button" className="qc-checkin-retry-btn" onClick={onRetryGeo}>
+              <ReloadOutlined /> Thử lấy lại GPS
+            </button>
           )}
         </div>
       )}
-      <Button block className="qc-btn qc-btn--filled" style={{ marginTop: 16 }} loading={isPending} onClick={onCheckin}>
-        Bắt đầu kiểm tra
-      </Button>
+
+      {/* Thanh kết quả đối chiếu bán kính Geofence trực tiếp */}
+      {!isRemote && distanceM != null && (
+        <div
+          className={
+            inRadius ? 'qc-checkin-geofence qc-checkin-geofence--ok' : 'qc-checkin-geofence qc-checkin-geofence--out'
+          }
+        >
+          {inRadius ? <CheckCircleFilled /> : <ExclamationCircleFilled />}
+          <span>
+            {inRadius ? (
+              <>
+                <strong>Trong bán kính hợp lệ</strong> · Cách nhà hàng {formatDistance(distanceM)} (cho phép {radiusM} m)
+              </>
+            ) : (
+              <>
+                <strong>Ngoài bán kính nhà hàng</strong> · Cách {formatDistance(distanceM)} (vượt giới hạn {radiusM} m). Vẫn được chấm nhưng biên bản sẽ tự gắn cờ.
+              </>
+            )}
+          </span>
+        </div>
+      )}
+
+      {!isRemote && distanceM == null && (
+        <div className="qc-checkin-note">
+          Nếu đứng ngoài bán kính nhà hàng ({radiusM} m), hệ thống vẫn cho chấm nhưng sẽ tự gắn cờ{' '}
+          <strong>Ngoài bán kính</strong> kèm khoảng cách lệch trên biên bản.
+        </div>
+      )}
+
+      {canExecute ? (
+        <button
+          type="button"
+          className="qc-checkin-btn"
+          disabled={isPending}
+          onClick={onCheckin}
+        >
+          <PlayCircleFilled />
+          <span>{isPending ? 'Đang khởi tạo phiên chấm...' : 'Bắt đầu kiểm tra'}</span>
+        </button>
+      ) : (
+        <div className="qc-checkin-readonly">
+          <LockOutlined />
+          <span>
+            Phiếu này được phân công cho <strong>{inspectorName || 'chuyên viên KSVH'}</strong> · Tài khoản của bạn chỉ có quyền xem.
+          </span>
+        </div>
+      )}
     </div>
   )
 }

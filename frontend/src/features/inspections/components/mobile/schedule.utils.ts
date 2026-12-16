@@ -14,3 +14,16 @@ export function getScheduleItemTone(it: MyScheduleItem): 'done' | 'active' | 'pe
   }
   return 'pending'
 }
+
+export interface ScheduleKindMeta {
+  short: string
+  label: string
+  tone: 'periodic' | 'surprise' | 'verification'
+}
+
+/** Nhãn ngắn & màu phân biệt loại kiểm tra: Định kỳ / Đột xuất / Khắc phục. */
+export function getScheduleKindMeta(type: MyScheduleItem['inspectionType']): ScheduleKindMeta {
+  if (type === 'SURPRISE') return { short: 'ĐX', label: 'Đột xuất', tone: 'surprise' }
+  if (type === 'VERIFICATION') return { short: 'KP', label: 'Khắc phục', tone: 'verification' }
+  return { short: 'ĐK', label: 'Định kỳ', tone: 'periodic' }
+}

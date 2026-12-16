@@ -1,13 +1,23 @@
 import { CheckCircleFilled, LinkOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
-import { Button, Card, Divider, Flex, Input, message, Modal, Typography, Upload } from 'antd'
-import { useState } from 'react'
+import { Button, Card, Divider, Flex, Input, message, Modal, Segmented, Typography, Upload } from 'antd'
+import { useMemo, useState } from 'react'
 import { AMBIENT_PRESETS } from '../ambient.presets'
 import { useAmbientStore } from '../ambient.store'
+import type { AmbientCollection } from '../ambient.types'
 
 export interface ThemeModalProps {
   open: boolean
   onClose: () => void
 }
+
+const COLLECTION_OPTIONS: { label: string; value: AmbientCollection }[] = [
+  { label: 'Tất cả', value: 'all' },
+  { label: 'Apple Aura', value: 'apple-aura' },
+  { label: 'Apple 3D & Kính', value: 'apple-3d' },
+  { label: 'California & Núi', value: 'california' },
+  { label: 'Thiên nhiên & Studio', value: 'nature-studio' },
+  { label: 'Có sẵn', value: 'classic' },
+]
 
 export function ThemeModal({ open, onClose }: ThemeModalProps) {
   const currentThemeId = useAmbientStore((s) => s.currentThemeId)
@@ -15,6 +25,12 @@ export function ThemeModal({ open, onClose }: ThemeModalProps) {
   const setTheme = useAmbientStore((s) => s.setTheme)
   const setCustomImageUrl = useAmbientStore((s) => s.setCustomImageUrl)
   const [customInput, setCustomInput] = useState(customImageUrl)
+  const [collection, setCollection] = useState<AmbientCollection>('all')
+
+  const visiblePresets = useMemo(
+    () => (collection === 'all' ? AMBIENT_PRESETS : AMBIENT_PRESETS.filter((p) => p.collection === collection)),
+    [collection],
+  )
 
   const handleApplyCustom = () => {
     if (customInput.trim()) {
@@ -54,13 +70,13 @@ export function ThemeModal({ open, onClose }: ThemeModalProps) {
       open={open}
       onCancel={onClose}
       footer={null}
-      width={780}
+      width={800}
       centered
       styles={{ body: { paddingBlock: 8 } }}
     >
-      <Flex justify="space-between" align="center" style={{ marginBottom: 12 }}>
+      <Flex justify="space-between" align="center" style={{ marginBottom: 10 }}>
         <Typography.Paragraph type="secondary" style={{ fontSize: 13, margin: 0 }}>
-          Chọn một hình nền từ bộ sưu tập hoặc tải ảnh riêng từ máy tính:
+          Chọn bộ hình nền phong cách Apple, Unsplash hoặc tải ảnh riêng từ máy tính:
         </Typography.Paragraph>
         <Button
           type="text"
@@ -73,6 +89,15 @@ export function ThemeModal({ open, onClose }: ThemeModalProps) {
         </Button>
       </Flex>
 
+      <div style={{ overflowX: 'auto', marginBottom: 12, paddingBottom: 2 }}>
+        <Segmented
+          size="small"
+          value={collection}
+          onChange={(val) => setCollection(val as AmbientCollection)}
+          options={COLLECTION_OPTIONS}
+        />
+      </div>
+
       <div
         className="responsive-theme-grid"
         style={{
@@ -82,8 +107,12 @@ export function ThemeModal({ open, onClose }: ThemeModalProps) {
           marginBottom: 16,
         }}
       >
-        {AMBIENT_PRESETS.map((preset) => {
+        {visiblePresets.map((preset) => {
           const isSelected = currentThemeId === preset.id
+          const coverStyle = preset.thumbnail
+            ? { backgroundImage: `url("${preset.thumbnail}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
+            : { background: preset.gradient }
+
           return (
             <Card
               key={preset.id}
@@ -103,15 +132,7 @@ export function ThemeModal({ open, onClose }: ThemeModalProps) {
               }}
               styles={{ body: { padding: '8px 6px' } }}
               cover={
-                <div
-                  style={{
-                    height: 84,
-                    backgroundImage: `url("${preset.thumbnail}")`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    position: 'relative',
-                  }}
-                >
+                <div style={{ height: 84, position: 'relative', ...coverStyle }}>
                   {isSelected && (
                     <CheckCircleFilled
                       style={{
@@ -147,11 +168,7 @@ export function ThemeModal({ open, onClose }: ThemeModalProps) {
           Tải ảnh của riêng bạn:
         </Typography.Text>
         <Flex gap={8} wrap>
-          <Upload
-            beforeUpload={handleFileUpload}
-            showUploadList={false}
-            accept="image/*"
-          >
+          <Upload beforeUpload={handleFileUpload} showUploadList={false} accept="image/*">
             <Button icon={<UploadOutlined />} style={{ borderRadius: 6 }}>
               Tải ảnh từ máy tính (PNG, JPG, WebP)
             </Button>

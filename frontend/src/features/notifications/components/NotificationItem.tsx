@@ -6,7 +6,7 @@ import {
   FileTextOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type {
   NotificationResponse,
   NotificationType,
@@ -66,14 +66,14 @@ function splitBody(body: string | null | undefined): string[] {
     .filter(Boolean)
 }
 
-const MAX_LINES = 3
-
 export function NotificationItem({ notification, onClick }: NotificationItemProps) {
+  const [expanded, setExpanded] = useState(false)
   const { icon, color } = getIconAndColor(notification.type)
   const isUnread = !notification.read
   const lines = splitBody(notification.body)
-  const shown = lines.slice(0, MAX_LINES)
-  const hidden = lines.length - shown.length
+  const hasGroup = lines.length > 1
+  const shown = expanded ? lines : lines.slice(0, 1)
+  const hidden = lines.length - 1
 
   return (
     <div
@@ -92,7 +92,7 @@ export function NotificationItem({ notification, onClick }: NotificationItemProp
           <span className="notif-item__title">{notification.title}</span>
           <span className="notif-item__time">{formatRelativeTime(notification.createdAt)}</span>
         </div>
-        {shown.length === 1 ? (
+        {!expanded ? (
           <div className="notif-item__body">{shown[0]}</div>
         ) : (
           <ul className="notif-item__lines">
@@ -101,7 +101,18 @@ export function NotificationItem({ notification, onClick }: NotificationItemProp
             ))}
           </ul>
         )}
-        {hidden > 0 && <div className="notif-item__more">+{hidden} thông báo khác</div>}
+        {hasGroup && (
+          <button
+            type="button"
+            className="notif-item__more"
+            onClick={(e) => {
+              e.stopPropagation()
+              setExpanded((prev) => !prev)
+            }}
+          >
+            {expanded ? 'Thu gọn' : `+${hidden} thông báo cùng loại`}
+          </button>
+        )}
       </div>
     </div>
   )

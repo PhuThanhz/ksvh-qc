@@ -92,6 +92,9 @@ export type InspectionResponse = Omit<
   maxRiskLevel?: string
   notes?: string
   items?: InspectionItemResponse[]
+  restaurantLat?: number | null
+  restaurantLng?: number | null
+  restaurantCheckinRadiusM?: number | null
 }
 
 export type InspectionCreateRequest = Schemas['InspectionCreateRequest'] & {

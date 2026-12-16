@@ -2,6 +2,7 @@ import { Dialog, NavBar } from 'antd-mobile'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { confirmMobile, mobileToast } from '@/components/feedback/mobileFeedback'
+import { useSession } from '@/features/auth'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { useInspection, useInspectionItems, useInspectionMutations } from '@/features/inspections/hooks/useInspectionData'
 import type { InspectionSubmitItemRequest } from '@/features/inspections/inspection.types'
@@ -13,6 +14,7 @@ import {
   type CriterionFocusRequest,
 } from '@/features/inspections/components/mobile/ExecutionCriteriaList'
 import { ExecutionHeaderCard } from '@/features/inspections/components/mobile/ExecutionHeaderCard'
+import { ExecutionPriorFindingsBanner } from '@/features/inspections/components/mobile/ExecutionPriorFindingsBanner'
 import { ExecutionStatusBanner } from '@/features/inspections/components/mobile/ExecutionStatusBanner'
 import { ExecutionStickyProgress } from '@/features/inspections/components/mobile/ExecutionStickyProgress'
 import { ExecutionSubmitBar } from '@/features/inspections/components/mobile/ExecutionSubmitBar'
@@ -23,6 +25,7 @@ export function InspectionExecutionPage() {
   const { id } = useParams<{ id: string }>()
   const insId = Number(id)
   const navigate = useNavigate()
+  const { user } = useSession()
 
   const { data: ins, isLoading, refetch } = useInspection(insId)
   const { data: items } = useInspectionItems(insId)
@@ -50,7 +53,11 @@ export function InspectionExecutionPage() {
       else mobileToast.success(`Bắt đầu kiểm tra · ${status}`)
       void refetch()
     } catch (err: unknown) {
-      void Dialog.alert({ title: 'Không bắt đầu được phiếu', content: (err as { message?: string })?.message ?? 'Đã xảy ra lỗi' })
+      void Dialog.alert({
+        title: 'Không bắt đầu được phiếu',
+        content: (err as { message?: string })?.message ?? 'Đã xảy ra lỗi',
+        confirmText: 'Đã hiểu',
+      })
     }
   }
 
@@ -122,7 +129,8 @@ export function InspectionExecutionPage() {
   const ratings = (items ?? []).map((it) => getRating(it).result)
   const totalCriteria = ratings.length
   const ratedCount = ratings.filter((r) => r !== 'UNRATED').length
-  const inProgress = ins.status === 'IN_PROGRESS'
+  const canExecute = Boolean(user && ins.inspectorId === user.id)
+  const inProgress = ins.status === 'IN_PROGRESS' && canExecute
 
   return (
     <div className="ios-exec">
@@ -136,6 +144,7 @@ export function InspectionExecutionPage() {
               passCount={ratings.filter((r) => r === 'PASS').length}
               failCount={ratings.filter((r) => r === 'FAIL').length}
               naCount={ratings.filter((r) => r === 'NA').length}
+              lastSavedAt={draft.lastSavedAt}
             />
           )}
         </div>
@@ -157,14 +166,22 @@ export function InspectionExecutionPage() {
           remainingCount={totalCriteria - ratedCount}
           onQuickPassRemaining={onQuickPassRemaining}
         />
+        <ExecutionPriorFindingsBanner restaurantId={ins.restaurantId} currentInspectionId={ins.id} />
 
         {ins.status === 'ASSIGNED' ? (
           <ExecutionCheckinCard
             isRemote={ins.inspectionMode === 'REMOTE'}
+            canExecute={canExecute}
+            inspectorName={ins.inspectorName}
+            restaurantName={ins.restaurantName}
+            restaurantLat={ins.restaurantLat}
+            restaurantLng={ins.restaurantLng}
+            checkinRadiusM={ins.restaurantCheckinRadiusM}
             geoFix={geoFix}
             geoStatus={geoStatus}
             isPending={checkin.isPending}
             onCheckin={onPerformCheckin}
+            onRetryGeo={locate}
           />
         ) : (
           <ExecutionCriteriaList

@@ -8,43 +8,25 @@ export interface AuthLayoutProps {
   children: ReactNode
 }
 
-/** Khung trang đăng nhập đơn giản, tinh gọn, hiện đại */
+/** Khung trang đăng nhập phong cách Apple Liquid Glass dịu mắt */
 export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   useEffect(() => {
     document.title = `Đăng nhập · ${title}`
   }, [title])
 
   return (
-    <div
-      style={{
-        minHeight: 'calc(100vh / var(--app-zoom))',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#f8fafc',
-        padding: '24px 16px',
-      }}
-    >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 420,
-          background: '#ffffff',
-          borderRadius: 16,
-          padding: '36px 32px',
-          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04)',
-          border: '1px solid #e2e8f0',
-        }}
-      >
+    <div className="auth-apple-page">
+      <div className="auth-apple-card">
         {/* Brand Header */}
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <AppLogo size={56} style={{ marginBottom: 12 }} />
-          <Typography.Title level={3} style={{ margin: 0, fontWeight: 700, color: '#0f172a' }}>
+        <div className="auth-apple-header">
+          <div className="auth-apple-logo-wrap">
+            <AppLogo size={56} />
+          </div>
+          <Typography.Title level={3} className="auth-apple-title">
             {title}
           </Typography.Title>
           {subtitle && (
-            <Typography.Text style={{ fontSize: 13, color: '#64748b', marginTop: 4, display: 'block' }}>
+            <Typography.Text className="auth-apple-subtitle">
               {subtitle}
             </Typography.Text>
           )}

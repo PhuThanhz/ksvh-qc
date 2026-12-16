@@ -1,0 +1,215 @@
+/* ==========================================================================
+   MODAL KHỞI TẠO PHIẾU KIỂM TRA — PHONG CÁCH APPLE SHEET / LIGHT GLASS
+   Nhóm trường theo thẻ sáng dịu (#f5f5f7), điều khiển Segmented đồng nhất,
+   nút CTA xanh Apple (#007aff) rõ ràng, bỏ cảm giác form hành chính cũ.
+   ========================================================================== */
+
+.inspection-create-modal .ant-modal-content {
+  border-radius: 22px !important;
+  padding: 0 !important;
+  overflow: hidden;
+  background: #ffffff !important;
+  box-shadow: 0 24px 64px -16px rgba(15, 23, 42, 0.24), 0 0 0 0.5px rgba(0, 0, 0, 0.08) !important;
+}
+
+.inspection-create-modal .ant-modal-header {
+  margin: 0 !important;
+  padding: 20px 24px 14px !important;
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid rgba(60, 60, 67, 0.09);
+}
+
+.inspection-create-modal .ant-modal-close {
+  top: 16px !important;
+  inset-inline-end: 18px !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  background: rgba(118, 118, 128, 0.1) !important;
+  color: #6e6e73 !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.inspection-create-modal .ant-modal-close:hover {
+  background: rgba(118, 118, 128, 0.18) !important;
+  color: #1d1d1f !important;
+}
+
+.inspection-create-modal .ant-modal-body {
+  padding: 18px 24px 20px !important;
+  max-height: calc(82vh / var(--app-zoom));
+  overflow-y: auto;
+  background: #f5f5f7;
+}
+
+.inspection-modal__head-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #1d1d1f;
+  line-height: 1.25;
+}
+
+.inspection-modal__head-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #6e6e73;
+}
+
+/* Thanh tab tối giản gắn gọn trong tiêu đề modal (chỉ hiện ở /admin khi có quyền tạo hàng loạt) */
+.inspection-modal__tabs {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+  margin-bottom: -14px;
+}
+
+.inspection-modal__tab {
+  position: relative;
+  padding: 6px 2px 10px;
+  border: none;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #6e6e73;
+  cursor: pointer;
+  outline: none !important;
+  transition: color 0.15s ease;
+}
+
+.inspection-modal__tab:hover {
+  color: #1d1d1f;
+}
+
+.inspection-modal__tab--active {
+  color: #007aff;
+  font-weight: 600;
+}
+
+.inspection-modal__tab--active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: #007aff;
+}
+
+/* Nhóm thẻ nội dung kiểu iOS Settings Card */
+.inspection-form__section {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 16px 16px 4px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(60, 60, 67, 0.08);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.inspection-form__section-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #86868b;
+  margin-bottom: 12px;
+}
+
+.inspection-form__grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+
+@media (max-width: 600px) {
+  .inspection-form__grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inspection-create-modal .ant-modal-header {
+    padding: 16px 16px 12px !important;
+  }
+  .inspection-create-modal .ant-modal-body {
+    padding: 14px 14px 16px !important;
+  }
+}
+
+/* Tinh chỉnh input, select, segmented bên trong modal */
+.inspection-create-modal .ant-form-item {
+  margin-bottom: 14px;
+}
+
+.inspection-create-modal .ant-form-item-label {
+  padding-bottom: 5px !important;
+}
+
+.inspection-create-modal .ant-form-item-label > label {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #3a3a3c !important;
+}
+
+.inspection-create-modal .ant-input,
+.inspection-create-modal .ant-select-selector {
+  border-radius: 10px !important;
+  border-color: rgba(60, 60, 67, 0.16) !important;
+  background: #ffffff !important;
+}
+
+.inspection-create-modal .ant-input:not(textarea) {
+  height: 38px;
+}
+
+.inspection-create-modal .ant-select-single:not(.ant-select-customize-input) .ant-select-selector {
+  height: 38px !important;
+}
+
+.inspection-create-modal .ant-input:focus,
+.inspection-create-modal .ant-select-focused .ant-select-selector {
+  border-color: #007aff !important;
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14) !important;
+}
+
+.inspection-create-modal .ant-segmented {
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(118, 118, 128, 0.1);
+}
+
+.inspection-create-modal .ant-segmented-item-selected {
+  background: #ffffff !important;
+  color: #007aff !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Thanh chân modal đồng bộ nút Apple Blue */
+.inspection-form__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.inspection-form__cancel.ant-btn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 11px !important;
+  border: 1px solid rgba(60, 60, 67, 0.14) !important;
+  background: #ffffff !important;
+  color: #1d1d1f !important;
+  font-weight: 500 !important;
+}
+
+.inspection-form__cancel.ant-btn:hover {
+  background: #f2f2f7 !important;
+}
+
+.inspection-form__submit.ant-btn.ant-btn-primary {
+  height: 40px !important;
+  padding: 0 20px !important;
+  border-radius: 11px !important;
+  font-size: 14px !important;
+}

@@ -54,7 +54,11 @@ public record InspectionResponse(
         Instant createdAt,
         List<InspectionItemResponse> items,
         /** Hạn chấm: hạn riêng của dòng phân công, nếu không có thì hạn kết thúc kế hoạch; null với phiếu không thuộc kế hoạch. Chỉ điền ở /my-tasks. */
-        @Schema(nullable = true) LocalDate dueDate
+        @Schema(nullable = true) LocalDate dueDate,
+        /** Toạ độ nhà hàng mục tiêu & bán kính check-in (m) để hiển thị bản đồ 2 điểm & khoảng cách. */
+        @Schema(nullable = true) Double restaurantLat,
+        @Schema(nullable = true) Double restaurantLng,
+        @Schema(nullable = true) Integer restaurantCheckinRadiusM
 ) {
     /** Bản sao kèm hạn chấm. */
     public InspectionResponse withDueDate(LocalDate due) {
@@ -62,7 +66,16 @@ public record InspectionResponse(
                 inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, checkinLat,
                 checkinLng, checkinDistanceM, checkinAt, submittedAt, completedAt, acknowledgedAt, totalCriteria,
                 passedCriteria, failedCriteria, naCriteria, complianceScore, adjustedComplianceScore, totalRiskScore,
-                maxRiskLevel, notes, createdAt, items, due);
+                maxRiskLevel, notes, createdAt, items, due, restaurantLat, restaurantLng, restaurantCheckinRadiusM);
+    }
+
+    /** Bản sao kèm toạ độ & bán kính check-in của nhà hàng mục tiêu. */
+    public InspectionResponse withRestaurantLocation(Double lat, Double lng, Integer radiusM) {
+        return new InspectionResponse(id, code, planId, restaurantId, restaurantName, templateId, templateName, inspectorId,
+                inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, checkinLat,
+                checkinLng, checkinDistanceM, checkinAt, submittedAt, completedAt, acknowledgedAt, totalCriteria,
+                passedCriteria, failedCriteria, naCriteria, complianceScore, adjustedComplianceScore, totalRiskScore,
+                maxRiskLevel, notes, createdAt, items, dueDate, lat, lng, radiusM);
     }
 
     public static InspectionResponse from(Inspection i, String restaurantName, String templateName, String inspectorName,
@@ -139,6 +152,9 @@ public record InspectionResponse(
                 i.getNotes(),
                 i.getCreatedAt(),
                 items,
+                null,
+                null,
+                null,
                 null
         );
     }
@@ -184,6 +200,9 @@ public record InspectionResponse(
                 i.getNotes(),
                 i.getCreatedAt(),
                 List.of(),
+                null,
+                null,
+                null,
                 null
         );
     }

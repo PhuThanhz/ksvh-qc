@@ -1,13 +1,12 @@
-import { LeftOutlined, RightOutlined } from '@ant-design/icons'
 import { Button, ErrorBlock } from 'antd-mobile'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { QcScheduleCalendarCard } from './QcScheduleCalendarCard'
+import { QcScheduleCalendarCard, type CalendarViewMode, type ScheduleKindFilter } from './QcScheduleCalendarCard'
+import { QcScheduleKanbanView } from './QcScheduleKanbanView'
 import { getScheduleItemTone } from './schedule.utils'
 import { useMySchedule } from '@/features/inspections/hooks/useInspectionData'
-import type { MyScheduleItem } from '@/features/inspections/inspection.types'
-import { INSPECTION_KIND_LABEL } from '@/features/inspections/inspection.types'
+import { INSPECTION_KIND_LABEL, type MyScheduleItem } from '@/features/inspections/inspection.types'
 
 function getStatusBadge(it: MyScheduleItem): { label: string; tone: string } {
   if (it.inspectionStatus === 'COMPLETED') return { label: 'Hoàn thành', tone: 'green' }
@@ -21,12 +20,20 @@ function getStatusBadge(it: MyScheduleItem): { label: string; tone: string } {
 
 export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
   const navigate = useNavigate()
-  const [monthCursor, setMonthCursor] = useState<Dayjs>(() => dayjs().startOf('month'))
+  const [viewMode, setViewMode] = useState<CalendarViewMode>('month')
+  const [kindFilter, setKindFilter] = useState<ScheduleKindFilter>('ALL')
+  const [cursor, setCursor] = useState<Dayjs>(() => dayjs())
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const monthCursor = cursor.startOf('month')
 
   const from = monthCursor.startOf('month').subtract(7, 'day').format('YYYY-MM-DD')
   const to = monthCursor.endOf('month').add(7, 'day').format('YYYY-MM-DD')
-  const { data: schedule = [], isLoading } = useMySchedule({ from, to })
+  const { data: rawSchedule = [], isLoading } = useMySchedule({ from, to })
+
+  const schedule = useMemo(
+    () => (kindFilter === 'ALL' ? rawSchedule : rawSchedule.filter((it) => it.inspectionType === kindFilter)),
+    [rawSchedule, kindFilter],
+  )
 
   const monthKey = monthCursor.format('YYYY-MM')
   const monthItems = useMemo(() => schedule.filter((it) => it.date.startsWith(monthKey)), [schedule, monthKey])
@@ -45,13 +52,25 @@ export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
     const startOfMonth = monthCursor.startOf('month')
     const startOffset = (startOfMonth.day() + 6) % 7
     const gridStart = startOfMonth.subtract(startOffset, 'day')
-    return Array.from({ length: 42 }, (_, idx) => gridStart.add(idx, 'day'))
+    const totalCells = Math.ceil((startOffset + monthCursor.daysInMonth()) / 7) * 7
+    return Array.from({ length: totalCells }, (_, idx) => gridStart.add(idx, 'day'))
   }, [monthCursor])
 
-  const displayedItems = useMemo(
-    () => (selectedDate ? (byDate.get(selectedDate) ?? []) : monthItems),
-    [selectedDate, byDate, monthItems],
-  )
+  const weekDays = useMemo(() => {
+    const offset = (cursor.day() + 6) % 7
+    const weekStart = cursor.subtract(offset, 'day')
+    return Array.from({ length: 7 }, (_, idx) => weekStart.add(idx, 'day'))
+  }, [cursor])
+
+  const displayedItems = useMemo(() => {
+    if (viewMode === 'day') return byDate.get(cursor.format('YYYY-MM-DD')) ?? []
+    if (selectedDate) return byDate.get(selectedDate) ?? []
+    if (viewMode === 'week') {
+      const keys = new Set(weekDays.map((d) => d.format('YYYY-MM-DD')))
+      return schedule.filter((it) => keys.has(it.date))
+    }
+    return monthItems
+  }, [selectedDate, viewMode, cursor, weekDays, schedule, byDate, monthItems])
 
   const stats = useMemo(() => {
     const done = monthItems.filter((i) => getScheduleItemTone(i) === 'done').length
@@ -60,72 +79,57 @@ export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
     return { total: monthItems.length, done, active, planned }
   }, [monthItems])
 
-  const goMonth = (delta: number) => {
-    setMonthCursor((m) => m.add(delta, 'month'))
-    setSelectedDate(null)
-  }
-  const isCurrentMonth = monthCursor.isSame(dayjs(), 'month')
+  const isFullWidth = viewMode === 'agenda' || viewMode === 'kanban' || viewMode === 'day'
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div className="qc-widget">
-        <div className="qc-month-nav">
-          <span className="qc-month-nav__title">Tháng {monthCursor.format('M, YYYY')}</span>
-          {!isCurrentMonth && (
-            <button
-              type="button"
-              className="qc-text-btn"
-              onClick={() => {
-                setMonthCursor(dayjs().startOf('month'))
-                setSelectedDate(null)
-              }}
-            >
-              Hôm nay
-            </button>
-          )}
-          <button type="button" aria-label="Tháng trước" className="qc-icon-btn" onClick={() => goMonth(-1)}>
-            <LeftOutlined />
-          </button>
-          <button type="button" aria-label="Tháng sau" className="qc-icon-btn" onClick={() => goMonth(1)}>
-            <RightOutlined />
-          </button>
-        </div>
-        <div className="qc-stats">
-          <div className="qc-stats__item">
-            <div className="qc-stats__value">{stats.total}</div>
-            <div className="qc-stats__label">Tổng tháng</div>
-          </div>
-          <div className="qc-stats__item">
-            <div className="qc-stats__value qc-tone--blue">{stats.active}</div>
-            <div className="qc-stats__label">Cần chấm</div>
-          </div>
-          <div className="qc-stats__item">
-            <div className="qc-stats__value qc-tone--green">{stats.done}</div>
-            <div className="qc-stats__label">Đã xong</div>
-          </div>
-          {stats.planned > 0 && (
-            <div className="qc-stats__item">
-              <div className="qc-stats__value qc-tone--gray">{stats.planned}</div>
-              <div className="qc-stats__label">Dự kiến</div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="qc-schedule-split">
+      <div className={isFullWidth ? '' : 'qc-schedule-split'} style={isFullWidth ? { display: 'flex', flexDirection: 'column', gap: 14 } : undefined}>
         <QcScheduleCalendarCard
+          viewMode={viewMode}
+          onChangeViewMode={(m) => {
+            setViewMode(m)
+            if (m === 'agenda' || m === 'kanban' || m === 'day') setSelectedDate(null)
+          }}
+          kindFilter={kindFilter}
+          onChangeKindFilter={setKindFilter}
+          cursor={cursor}
           monthCursor={monthCursor}
           calendarDays={calendarDays}
+          weekDays={weekDays}
           todayStr={dayjs().format('YYYY-MM-DD')}
           selectedDate={selectedDate}
           byDate={byDate}
+          stats={stats}
           onSelectDate={setSelectedDate}
+          onSelectDay={(d) => setCursor(d)}
+          onPrev={() => {
+            setCursor((c) => (viewMode === 'day' ? c.subtract(1, 'day') : viewMode === 'week' ? c.subtract(1, 'week') : c.subtract(1, 'month')))
+            setSelectedDate(null)
+          }}
+          onNext={() => {
+            setCursor((c) => (viewMode === 'day' ? c.add(1, 'day') : viewMode === 'week' ? c.add(1, 'week') : c.add(1, 'month')))
+            setSelectedDate(null)
+          }}
+          onToday={() => {
+            setCursor(dayjs())
+            setSelectedDate(null)
+          }}
         />
 
-        <div className="qc-widget">
-          <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: -0.2 }}>
-            {selectedDate ? `Ngày ${dayjs(selectedDate).format('DD/MM/YYYY')}` : `Lịch trình tháng ${monthCursor.format('M')}`}
-            <span style={{ marginLeft: 6, fontWeight: 400, color: 'var(--ios-label-3)' }}>{displayedItems.length}</span>
+        {viewMode === 'kanban' ? (
+          <QcScheduleKanbanView
+            items={monthItems}
+            canPerform={canPerform}
+            onOpenInspection={(id) => navigate(`/qc/execute/${id}`)}
+          />
+        ) : (
+        <div className="qc-surface-card">
+          <div style={{ fontWeight: 700, fontSize: 15, color: '#0f172a', marginBottom: 12 }}>
+            {viewMode === 'day'
+              ? `Lịch ngày ${cursor.format('DD/MM/YYYY')} (${displayedItems.length})`
+              : selectedDate
+                ? `Chi tiết ngày ${dayjs(selectedDate).format('DD/MM/YYYY')} (${displayedItems.length})`
+                : `Lịch trình công tác tháng ${monthCursor.format('MM/YYYY')} (${displayedItems.length})`}
           </div>
 
           {displayedItems.length > 0 ? (
@@ -185,6 +189,7 @@ export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
             )
           )}
         </div>
+        )}
       </div>
     </div>
   )

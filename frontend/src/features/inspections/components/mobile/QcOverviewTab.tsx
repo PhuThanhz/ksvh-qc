@@ -110,7 +110,7 @@ export function QcOverviewTab({
 
           <div className="qc-section-header">
             <span className="qc-section-header__title">
-              {tasks.length > 0 ? `Việc chấm ưu tiên (${tasks.length})` : 'Biên bản kiểm tra gần đây'}
+              {tasks.length > 0 ? `Phiếu kiểm tra cần thực hiện (${tasks.length})` : 'Biên bản kiểm tra gần đây'}
             </span>
             <button type="button" className="qc-see-all" onClick={() => onSwitchTab('tasks')}>
               Tất cả ({allInspections.length}) <RightOutlined style={{ fontSize: 10 }} />

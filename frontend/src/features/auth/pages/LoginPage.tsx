@@ -15,7 +15,7 @@ const QUICK_ROLES = [
     key: 'admin',
     label: 'Admin',
     fullName: 'Quản trị viên (admin)',
-    icon: <CrownOutlined style={{ color: '#2563eb', fontSize: 13 }} />,
+    icon: <CrownOutlined style={{ color: '#007aff', fontSize: 13 }} />,
     user: 'admin',
     pass: 'Admin@123',
   },
@@ -23,7 +23,7 @@ const QUICK_ROLES = [
     key: 'inspector',
     label: 'QC',
     fullName: 'Chuyên viên QC (inspector)',
-    icon: <SafetyCertificateOutlined style={{ color: '#059669', fontSize: 13 }} />,
+    icon: <SafetyCertificateOutlined style={{ color: '#34c759', fontSize: 13 }} />,
     user: 'inspector',
     pass: 'Inspector@123',
   },
@@ -31,7 +31,7 @@ const QUICK_ROLES = [
     key: 'store',
     label: 'Cửa hàng',
     fullName: 'Cửa hàng trưởng (store)',
-    icon: <ShopOutlined style={{ color: '#d97706', fontSize: 13 }} />,
+    icon: <ShopOutlined style={{ color: '#ff9500', fontSize: 13 }} />,
     user: 'store',
     pass: 'Store@123',
   },
@@ -88,7 +88,7 @@ export function LoginPage() {
         }
       />
 
-      <Divider style={{ margin: '20px 0 16px', fontSize: 12, color: '#94a3b8' }}>
+      <Divider className="auth-apple-divider">
         Hoặc đăng nhập nhanh bằng tài khoản mẫu
       </Divider>
 
@@ -99,31 +99,7 @@ export function LoginPage() {
               type="button"
               disabled={login.isPending}
               onClick={() => handleQuickLogin(role.user, role.pass)}
-              style={{
-                flex: 1,
-                padding: '9px 8px',
-                borderRadius: 8,
-                border: '1px solid #e2e8f0',
-                background: '#f8fafc',
-                cursor: login.isPending ? 'not-allowed' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                fontSize: 12.5,
-                fontWeight: 500,
-                color: '#334155',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = '#f1f5f9'
-                e.currentTarget.style.borderColor = '#cbd5e1'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = '#f8fafc'
-                e.currentTarget.style.borderColor = '#e2e8f0'
-              }}
+              className="auth-apple-role-btn"
             >
               {role.icon}
               <span>{role.label}</span>

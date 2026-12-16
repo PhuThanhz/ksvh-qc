@@ -238,11 +238,11 @@
 .notif-item {
   position: relative;
   display: flex;
-  gap: 12px;
+  gap: 11px;
   align-items: flex-start;
-  padding: 12px 14px;
-  margin: 2px 4px;
-  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 3px 6px;
+  border-radius: 14px;
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -282,10 +282,13 @@
 
 .notif-item__title {
   min-width: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1.35;
-  color: var(--app-text, #0f172a);
+  color: #1d1d1f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .notif-item__time {
@@ -336,10 +339,21 @@
 }
 
 .notif-item__more {
-  margin-top: 4px;
-  font-size: 12px;
+  margin-top: 6px;
+  padding: 2px 9px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(0, 122, 255, 0.09);
+  font-size: 11.5px;
   font-weight: 600;
   color: #007aff;
+  cursor: pointer;
+  outline: none !important;
+  transition: background-color 0.14s ease;
+}
+
+.notif-item__more:hover {
+  background: rgba(0, 122, 255, 0.16);
 }
 
 .notif-sheet .ant-drawer-section {

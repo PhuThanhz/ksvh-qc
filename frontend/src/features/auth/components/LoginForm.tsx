@@ -25,34 +25,26 @@ export function LoginForm({ loading, onSubmit }: LoginFormProps) {
         <FormInput
           control={control}
           name="username"
-          label={<span style={{ fontSize: 13, fontWeight: 500, color: '#334155' }}>Tên đăng nhập</span>}
+          label="Tên đăng nhập"
           size="large"
           placeholder="Nhập tên đăng nhập"
-          prefix={<UserOutlined style={{ color: '#94a3b8' }} />}
+          prefix={<UserOutlined />}
           autoComplete="username"
           autoCapitalize="none"
-          style={{ borderRadius: 8, height: 42 }}
         />
         <FormInput
           control={control}
           name="password"
-          label={<span style={{ fontSize: 13, fontWeight: 500, color: '#334155' }}>Mật khẩu</span>}
+          label="Mật khẩu"
           type="password"
           size="large"
           placeholder="Nhập mật khẩu"
-          prefix={<LockOutlined style={{ color: '#94a3b8' }} />}
+          prefix={<LockOutlined />}
           autoComplete="current-password"
-          style={{ borderRadius: 8, height: 42 }}
         />
         <Flex justify="space-between" align="center" style={{ marginBottom: 20, marginTop: 4 }}>
-          <Checkbox defaultChecked style={{ fontSize: 13, color: '#64748b' }}>
-            Ghi nhớ đăng nhập
-          </Checkbox>
-          <Button
-            type="link"
-            onClick={() => setForgotOpen(true)}
-            style={{ fontSize: 13, color: '#2563eb', padding: 0, height: 'auto' }}
-          >
+          <Checkbox defaultChecked>Ghi nhớ đăng nhập</Checkbox>
+          <Button type="link" onClick={() => setForgotOpen(true)} className="auth-apple-forgot">
             Quên mật khẩu?
           </Button>
         </Flex>

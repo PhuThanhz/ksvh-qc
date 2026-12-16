@@ -27,6 +27,7 @@ export function useInspectionDraft(insId: number, status?: string) {
     }
   })
 
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null)
   const latestRef = useRef({ overrides, insId, status })
   useEffect(() => {
     latestRef.current = { overrides, insId, status }
@@ -65,6 +66,7 @@ export function useInspectionDraft(insId: number, status?: string) {
       const timer = window.setTimeout(() => {
         try {
           localStorage.setItem(`${DRAFT_PREFIX}${insId}`, JSON.stringify(overrides))
+          setLastSavedAt(new Date())
         } catch {}
       }, SAVE_DEBOUNCE_MS)
       return () => window.clearTimeout(timer)
@@ -127,6 +129,7 @@ export function useInspectionDraft(insId: number, status?: string) {
     isSyncing,
     syncError,
     syncPending,
+    lastSavedAt,
     setCriterionResult,
     setCriterionComment,
     setCriterionEvidence,

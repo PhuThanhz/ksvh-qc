@@ -19,17 +19,25 @@ interface Props {
   onLogout: () => void
 }
 
-function Row({ icon, tone, label, onClick }: { icon: ReactNode; tone: string; label: string; onClick: () => void }) {
+interface TileProps {
+  icon: ReactNode
+  tone: 'green' | 'purple' | 'amber' | 'blue' | 'indigo'
+  label: string
+  sub: string
+  onClick: () => void
+}
+
+function Tile({ icon, tone, label, sub, onClick }: TileProps) {
   return (
-    <button type="button" className="qc-account__row" onClick={onClick}>
-      <span className={`qc-account__row-icon qc-account__row-icon--${tone}`}>{icon}</span>
-      <span className="qc-account__row-label">{label}</span>
-      <RightOutlined className="qc-account__row-chevron" />
+    <button type="button" className="qc-account__tile" onClick={onClick}>
+      <span className={`qc-account__tile-icon qc-account__tile-icon--${tone}`}>{icon}</span>
+      <span className="qc-account__tile-title">{label}</span>
+      <span className="qc-account__tile-sub">{sub}</span>
     </button>
   )
 }
 
-/** Bảng tài khoản kiểu iOS trên /qc: thẻ hồ sơ, nhóm cài đặt có biểu tượng, nút đăng xuất tách riêng. */
+/** Bảng tài khoản kiểu Apple ID trên /qc: thẻ hồ sơ nổi bật + lưới phím tắt 2 cột + nút đăng xuất. */
 export function QcAccountSheet({
   open,
   onClose,
@@ -55,29 +63,32 @@ export function QcAccountSheet({
     >
       <div className="qc-account__handle" aria-hidden />
 
-      <button type="button" className="qc-account__profile" onClick={onProfile} aria-label="Xem hồ sơ cá nhân">
+      <button type="button" className="qc-account__card" onClick={onProfile} aria-label="Xem hồ sơ cá nhân">
         <div className="qc-account__avatar" aria-hidden>
           {initial}
+          <span className="qc-account__online" />
         </div>
-        <div className="qc-account__name">{displayName}</div>
-        <div className="qc-account__role">{roleLabel}</div>
+        <div className="qc-account__meta">
+          <div className="qc-account__name">{displayName}</div>
+          <span className="qc-account__role-pill">{roleLabel}</span>
+        </div>
+        <RightOutlined className="qc-account__card-chevron" />
       </button>
 
-      <div className="qc-account__group">
-        <Row icon={<IdcardOutlined />} tone="green" label="Hồ sơ cá nhân" onClick={onProfile} />
-        <Row icon={<BgColorsOutlined />} tone="purple" label="Đổi chủ đề / Hình nền" onClick={onTheme} />
-        <Row icon={<KeyOutlined />} tone="gray" label="Đổi mật khẩu" onClick={onChangePassword} />
-        {showInstall && <Row icon={<DownloadOutlined />} tone="blue" label="Cài ứng dụng lên máy" onClick={onInstall} />}
+      <div className="qc-account__grid">
+        <Tile icon={<IdcardOutlined />} tone="green" label="Hồ sơ cá nhân" sub="Thông tin & thiết bị" onClick={onProfile} />
+        <Tile icon={<BgColorsOutlined />} tone="purple" label="Giao diện & Nền" sub="Đổi chủ đề hiển thị" onClick={onTheme} />
+        <Tile icon={<KeyOutlined />} tone="amber" label="Đổi mật khẩu" sub="Bảo mật tài khoản" onClick={onChangePassword} />
+        {showInstall && (
+          <Tile icon={<DownloadOutlined />} tone="blue" label="Cài ứng dụng" sub="Mở nhanh ngoài màn hình" onClick={onInstall} />
+        )}
+        {onOpenAdmin && (
+          <Tile icon={<DashboardOutlined />} tone="indigo" label="Dashboard quản trị" sub="Chuyển sang /admin" onClick={onOpenAdmin} />
+        )}
       </div>
 
-      {onOpenAdmin && (
-        <div className="qc-account__group">
-          <Row icon={<DashboardOutlined />} tone="indigo" label="Dashboard quản trị" onClick={onOpenAdmin} />
-        </div>
-      )}
-
       <button type="button" className="qc-account__logout" onClick={onLogout}>
-        <LogoutOutlined /> Đăng xuất
+        <LogoutOutlined /> Đăng xuất tài khoản
       </button>
     </Popup>
   )

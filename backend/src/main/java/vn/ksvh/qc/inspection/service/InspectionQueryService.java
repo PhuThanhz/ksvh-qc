@@ -234,7 +234,7 @@ public class InspectionQueryService {
                 .max(Comparator.naturalOrder())
                 .orElse(null);
 
-        return InspectionResponse.from(i,
+        InspectionResponse res = InspectionResponse.from(i,
                 rest != null ? rest.name() : null,
                 tpl != null ? tpl.name() : null,
                 ins != null ? ins.fullName() : null,
@@ -244,6 +244,9 @@ public class InspectionQueryService {
                 true,
                 dismissedItemIds
         );
+        return rest != null
+                ? res.withRestaurantLocation(rest.latitude(), rest.longitude(), rest.checkinRadiusM())
+                : res;
     }
 
     public List<InspectionItemResponse> listItems(Long id, CurrentUser user) {
