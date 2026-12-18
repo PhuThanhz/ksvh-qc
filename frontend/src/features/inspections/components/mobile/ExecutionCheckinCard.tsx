@@ -6,6 +6,7 @@ import {
   LockOutlined,
   PlayCircleFilled,
   ReloadOutlined,
+  SendOutlined,
   WifiOutlined,
 } from '@ant-design/icons'
 import type { GeoFix, GeoStatus } from '@/hooks/useGeolocation'
@@ -167,24 +168,57 @@ export function ExecutionCheckinCard({
         </div>
       )}
 
-      {canExecute ? (
-        <button
-          type="button"
-          className="qc-checkin-btn"
-          disabled={isPending}
-          onClick={onCheckin}
-        >
-          <PlayCircleFilled />
-          <span>{isPending ? 'Đang khởi tạo phiên chấm...' : 'Bắt đầu kiểm tra'}</span>
-        </button>
-      ) : (
-        <div className="qc-checkin-readonly">
-          <LockOutlined />
-          <span>
-            Phiếu này được phân công cho <strong>{inspectorName || 'chuyên viên KSVH'}</strong> · Tài khoản của bạn chỉ có quyền xem.
-          </span>
-        </div>
-      )}
+      {(() => {
+        const mapsUrl =
+          !isRemote && hasTarget
+            ? `https://www.google.com/maps/dir/?api=1&destination=${restaurantLat},${restaurantLng}`
+            : null
+        return canExecute ? (
+          <div className="qc-checkin-actions">
+            {mapsUrl && (
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="qc-checkin-nav-btn"
+                title="Mở Google Maps chỉ đường tới nhà hàng"
+              >
+                <SendOutlined />
+                <span>Chỉ đường</span>
+              </a>
+            )}
+            <button
+              type="button"
+              className="qc-checkin-btn"
+              disabled={isPending}
+              onClick={onCheckin}
+            >
+              <PlayCircleFilled />
+              <span>{isPending ? 'Đang khởi tạo phiên chấm...' : 'Bắt đầu kiểm tra'}</span>
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {mapsUrl && (
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="qc-checkin-nav-btn qc-checkin-nav-btn--full"
+              >
+                <SendOutlined />
+                <span>Chỉ đường Google Maps</span>
+              </a>
+            )}
+            <div className="qc-checkin-readonly">
+              <LockOutlined />
+              <span>
+                Phiếu này được phân công cho <strong>{inspectorName || 'chuyên viên KSVH'}</strong> · Tài khoản của bạn chỉ có quyền xem.
+              </span>
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }

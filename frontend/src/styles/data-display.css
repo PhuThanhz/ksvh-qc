@@ -11,7 +11,7 @@
 }
 
 .ant-table-wrapper .ant-table-thead > tr > th {
-  background: #f8fafc !important;
+  background: #fafafc !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: #475569 !important;
@@ -19,18 +19,18 @@
   font-weight: 600 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.03em !important;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
+  border-bottom: 0.5px solid rgba(15, 23, 42, 0.07) !important;
   padding: 10px 14px !important;
   white-space: nowrap !important;
 }
 
-.ant-table-wrapper .ant-table-tbody > tr:not(.ant-table-measure-row) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 64px;
+.ant-table-wrapper .ant-table-thead > tr > th::before {
+  width: 0.5px !important;
+  background-color: rgba(15, 23, 42, 0.06) !important;
 }
 
 .ant-table-wrapper .ant-table-tbody > tr > td {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04) !important;
+  border-bottom: 0.5px solid rgba(15, 23, 42, 0.05) !important;
   padding: 11px 14px !important;
   font-size: 13.5px !important;
   color: #0f172a !important;
@@ -74,10 +74,10 @@
   right: 0;
   z-index: 3;
   background: #ffffff !important;
-  box-shadow: inset 1px 0 0 #eef2f6;
+  box-shadow: inset 0.5px 0 0 rgba(15, 23, 42, 0.06);
   white-space: nowrap !important;
 }
-.ant-table-wrapper th.col-actions { background: #f8fafc !important; }
+.ant-table-wrapper th.col-actions { background: #fafafc !important; }
 .ant-table-wrapper .ant-table-tbody > tr:hover > td.col-actions { background: #f8fafc !important; }
 
 /* Nút thao tác trong bảng */
@@ -116,15 +116,15 @@
 .btn-tint-template,
 .btn-tint-amber,
 .btn-tint-surprise {
-  background: #ffffff !important;
+  background: rgba(248, 250, 252, 0.94) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.7) !important;
   border-radius: 12px !important;
   font-weight: 600 !important;
-  color: #0f172a !important;
+  color: #1d1d1f !important;
   text-shadow: none !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 16px -8px rgba(15, 23, 42, 0.35) !important;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.95), 0 6px 16px -8px rgba(15, 23, 42, 0.28) !important;
   transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease !important;
 }
 
@@ -262,11 +262,11 @@
 
 /* Search bar & links */
 .search-input--transparent.ant-input-affix-wrapper {
-  background: rgba(255, 255, 255, 0.6) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  border: 1px solid rgba(15, 23, 42, 0.16) !important;
-  border-radius: 8px !important; min-height: 36px !important; padding-inline: 12px !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important; width: 100% !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(170%) !important;
+  border: 0.5px solid rgba(15, 23, 42, 0.09) !important;
+  border-radius: 10px !important; min-height: 36px !important; padding-inline: 12px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important; width: 100% !important;
 }
 .search-input--transparent input.ant-input { background: transparent !important; color: #0f172a !important; font-size: 14px !important; }
 .search-input--transparent input.ant-input::placeholder { color: #94a3b8 !important; font-weight: 400 !important; }

@@ -114,13 +114,17 @@ public class FindingLifecycle {
         List<AppealReview> reviews = appealReviewRepository
                 .findByFindingIdAndAppealRoundOrderByCreatedAtAsc(f.getId(), f.getAppealRound());
 
-        var users = userAccountApi.findSummaries(Stream.concat(
-                Stream.concat(
-                        Stream.of(f.getVerifiedBy(), f.getAppealConcludedBy()),
-                        events.stream().map(FindingEvent::getActorId)
+        var users = userAccountApi.findSummaries(Stream.of(
+                Stream.of(
+                        f.getVerifiedBy(),
+                        f.getAppealConcludedBy(),
+                        ins != null ? ins.getInspectorId() : null,
+                        rest != null ? rest.storeManagerUserId() : null,
+                        rest != null ? rest.obmUserId() : null
                 ),
+                events.stream().map(FindingEvent::getActorId),
                 reviews.stream().map(AppealReview::getReviewerId)
-        ).filter(Objects::nonNull).distinct().toList());
+        ).flatMap(s -> s).filter(Objects::nonNull).distinct().toList());
 
         List<AppealReviewResponse> appealReviews = reviews.stream()
                 .map(r -> AppealReviewResponse.from(r, nameOf(users, r.getReviewerId())))
@@ -134,7 +138,10 @@ public class FindingLifecycle {
                 nameOf(users, f.getVerifiedBy()),
                 nameOf(users, f.getAppealConcludedBy()),
                 events.stream().map(e -> FindingEventResponse.from(e, nameOf(users, e.getActorId()))).toList(),
-                appealReviews
+                appealReviews,
+                ins != null ? nameOf(users, ins.getInspectorId()) : null,
+                rest != null ? nameOf(users, rest.storeManagerUserId()) : null,
+                rest != null ? nameOf(users, rest.obmUserId()) : null
         );
     }
 

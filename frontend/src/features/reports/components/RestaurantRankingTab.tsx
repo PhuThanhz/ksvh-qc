@@ -146,7 +146,7 @@ export function RestaurantRankingTab() {
       <RankingCharts items={items} loading={isLoading} />
 
       <TableCard>
-        <Flex justify="space-between" align="center" style={{ borderBottom: '1px solid #eef2f6' }}>
+        <Flex justify="space-between" align="center" style={{ padding: '14px 20px', borderBottom: '1px solid rgba(15, 23, 42, 0.06)' }}>
           <Typography.Title level={5} style={{ margin: 0, fontSize: 15 }}>
             Bảng xếp hạng mức độ tuân thủ & rủi ro theo nhà hàng
           </Typography.Title>

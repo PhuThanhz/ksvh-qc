@@ -14,5 +14,8 @@ public record CompanyRequest(
         @Size(max = 200, message = "Tên công ty tối đa 200 ký tự")
         String name,
 
+        @Size(max = 200, message = "Tên tiếng Anh tối đa 200 ký tự")
+        String englishName,
+
         boolean active) {
 }

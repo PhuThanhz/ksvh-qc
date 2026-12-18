@@ -27,10 +27,10 @@ html { zoom: var(--app-zoom); }
   --app-surface: #ffffff;
   --app-surface-muted: #f8fafc;
   --app-surface-sunken: #f1f5f9;
-  --app-border: #e2e8f0;
-  --app-border-strong: #cbd5e1;
-  --app-focus-border: #94a3b8;
-  --app-focus-ring: rgba(100, 116, 139, 0.15);
+  --app-border: rgba(15, 23, 42, 0.07);
+  --app-border-strong: rgba(15, 23, 42, 0.12);
+  --app-focus-border: rgba(37, 99, 235, 0.45);
+  --app-focus-ring: rgba(37, 99, 235, 0.12);
 
   /* Chữ & viền trên khung tối (sidebar, header, logo) */
   --app-chrome-solid: #0f172a;
@@ -41,9 +41,9 @@ html { zoom: var(--app-zoom); }
   --app-on-dark-secondary: rgba(255, 255, 255, 0.75);
   --app-on-dark-muted: rgba(255, 255, 255, 0.55);
   --app-on-dark-faint: rgba(255, 255, 255, 0.40);
-  --app-on-dark-border: rgba(255, 255, 255, 0.18);
-  --app-on-dark-glass: rgba(255, 255, 255, 0.14);
-  --app-on-dark-glass-border: rgba(255, 255, 255, 0.28);
+  --app-on-dark-border: rgba(255, 255, 255, 0.10);
+  --app-on-dark-glass: rgba(255, 255, 255, 0.12);
+  --app-on-dark-glass-border: rgba(255, 255, 255, 0.14);
 
   /* Màu trạng thái (chữ / nền nhạt / viền) */
   --app-success: #16a34a;

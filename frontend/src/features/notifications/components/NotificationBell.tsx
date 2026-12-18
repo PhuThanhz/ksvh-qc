@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { CountBadge } from '@/components/data-display/CountBadge'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { useUnreadCount } from '@/features/notifications/hooks/useNotifications'
+import { useNotificationStream } from '@/features/notifications/hooks/useNotificationStream'
 import { NotificationList } from '@/features/notifications/components/NotificationList'
 
 export interface NotificationBellProps {
@@ -23,6 +24,7 @@ export function NotificationBell({ isMobile, open: controlledOpen, onOpenChange 
   }
   // Điện thoại: luôn mở dạng bảng trượt từ dưới lên (popover bị tràn khỏi màn hình hẹp).
   const isPhone = useIsMobile()
+  const isLive = useNotificationStream()
   const { data } = useUnreadCount()
   const unreadCount = data?.unreadCount ?? 0
 
@@ -65,7 +67,7 @@ export function NotificationBell({ isMobile, open: controlledOpen, onOpenChange 
           styles={{ wrapper: { height: 'auto', maxHeight: 'calc(80vh / var(--app-zoom, 1))' }, body: { padding: 0 } }}
         >
           <div className="notif-sheet__handle" aria-hidden />
-          {open ? <NotificationList fullWidth onItemClick={() => setOpen(false)} /> : null}
+          {open ? <NotificationList fullWidth isLive={isLive} onItemClick={() => setOpen(false)} /> : null}
         </Drawer>
       </>
     )
@@ -73,7 +75,7 @@ export function NotificationBell({ isMobile, open: controlledOpen, onOpenChange 
 
   return (
     <Popover
-      content={open ? <NotificationList onItemClick={() => setOpen(false)} /> : null}
+      content={open ? <NotificationList isLive={isLive} onItemClick={() => setOpen(false)} /> : null}
       trigger="click"
       open={open}
       onOpenChange={setOpen}

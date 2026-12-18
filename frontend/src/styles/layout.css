@@ -21,7 +21,7 @@
   background: rgba(255, 255, 255, 0.52) !important;
   backdrop-filter: blur(14px) saturate(150%) !important;
   -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
-  border-inline-end: 1px solid rgba(255, 255, 255, 0.5) !important;
+  border-inline-end: 0.5px solid rgba(255, 255, 255, 0.22) !important;
   box-shadow: 2px 0 20px rgba(0, 0, 0, 0.04) !important;
   transform: translateZ(0);
   contain: layout paint;
@@ -32,7 +32,7 @@
   background: rgba(255, 255, 255, 0.52) !important;
   backdrop-filter: blur(14px) saturate(150%) !important;
   -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.5) !important;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.22) !important;
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.03) !important;
   transform: translateZ(0);
   contain: layout paint;
@@ -213,10 +213,10 @@
 }
 
 .glass-profile-card {
-  background: rgba(255, 255, 255, 0.12) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  background: rgba(255, 255, 255, 0.10) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.16) !important;
   border-radius: 14px !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
 }
 
 /* Chuông ở thanh đầu /qc: nút kính nhỏ chữ trắng (ở /admin được đè thành nút tròn sáng bên dưới) */
@@ -229,24 +229,25 @@
 .sidebar-toggle,
 .topbar .topbar-bell.ant-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 42px; height: 42px; padding: 0; cursor: pointer;
+  width: 40px; height: 40px; padding: 0; cursor: pointer;
   color: #3a3a3c;
-  background: rgba(236, 236, 240, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(244, 246, 250, 0.92);
+  border: 0.5px solid rgba(255, 255, 255, 0.5);
   border-radius: 50%;
-  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45);
-  transition: background-color 0.18s ease;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.8), 0 6px 18px -8px rgba(15, 23, 42, 0.24);
+  transition: background-color 0.18s ease, transform 0.14s ease;
 }
 .sidebar-toggle:hover,
 .topbar .topbar-bell.ant-btn:hover { color: #1d1d1f; background: #ffffff; }
-.sidebar-toggle:active { background: #dcdce1; }
+.sidebar-toggle:active { transform: scale(0.96); }
 /* Lời chào + ngày hôm nay, kèm mặt trời / mặt trăng theo buổi */
 .topbar-greeting {
-  display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 42px; padding: 0 14px 0 8px;
-  border-radius: 999px; background: rgba(236, 236, 240, 0.94); border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.45); line-height: 1.25;
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 40px; padding: 0 14px 0 8px;
+  border-radius: 999px; background: rgba(244, 246, 250, 0.92);
+  border: 0.5px solid rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.8), 0 6px 18px -8px rgba(15, 23, 42, 0.24); line-height: 1.25;
 }
-.topbar-greeting__face { flex: none; width: 28px; height: 28px; animation: greeting-sway 4s ease-in-out infinite; }
+.topbar-greeting__face { flex: none; width: 28px; height: 28px; }
 .topbar-greeting__text { display: flex; flex-direction: column; min-width: 0; }
 .topbar-greeting__hello { font-size: 12.5px; font-weight: 600; color: #1d1d1f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-greeting__date { font-size: 11px; color: #6e6e73; white-space: nowrap; }

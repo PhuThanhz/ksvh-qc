@@ -1,3 +1,4 @@
+import { CloseCircleFilled, SearchOutlined } from '@ant-design/icons'
 import { useEffect, useState } from 'react'
 import { InspectionCriterionCard, type CriterionRating } from '@/features/inspections/components/InspectionCriterionCard'
 import { ExecutionCriteriaGroup } from '@/features/inspections/components/mobile/ExecutionCriteriaGroup'
@@ -27,7 +28,11 @@ interface Props {
   onSetResult: (criterionId: number, result: ItemResult) => void
   onSetComment: (criterionId: number, comment: string) => void
   onSetEvidence: (criterionId: number, urls: string) => void
+  onQuickPassGroup?: (groupName: string, criterionIds: number[]) => void
 }
+
+const normalizeVi = (text: string) =>
+  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase()
 
 const matchesFilter = (mode: FilterMode, result: ItemResult) =>
   mode === 'all' || (mode === 'unrated' ? result === 'UNRATED' : result === 'FAIL')
@@ -45,8 +50,10 @@ export function ExecutionCriteriaList({
   onSetResult,
   onSetComment,
   onSetEvidence,
+  onQuickPassGroup,
 }: Props) {
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
+  const [searchText, setSearchText] = useState('')
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
 
   // Bấm Gửi mà còn thiếu: mở nhóm chứa tiêu chí và bỏ lọc nếu tiêu chí đang bị ẩn
@@ -60,6 +67,7 @@ export function ExecutionCriteriaList({
       setCollapsed(next)
     }
     if (!matchesFilter(filterMode, focusRequest.result)) setFilterMode('all')
+    if (searchText) setSearchText('')
   }
 
   useEffect(() => {
@@ -98,6 +106,15 @@ export function ExecutionCriteriaList({
     })
 
   const groupEntries = [...groups.entries()]
+  const normalizedQuery = normalizeVi(searchText.trim())
+  const matchesSearch = (item: InspectionItemResponse) => {
+    if (!normalizedQuery) return true
+    return (
+      normalizeVi(item.criterionName).includes(normalizedQuery) ||
+      normalizeVi(item.criterionCode || '').includes(normalizedQuery) ||
+      normalizeVi(item.groupName || '').includes(normalizedQuery)
+    )
+  }
 
   const jumpToGroup = (name: string, idx: number) => {
     if (collapsed.has(name)) {
@@ -117,6 +134,25 @@ export function ExecutionCriteriaList({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       {((!readOnly && items.length > 5) || groupEntries.length >= 2) && (
         <div className="qc-task-filter qc-task-filter--compact" style={{ marginBottom: 4 }}>
+          {items.length > 5 && (
+            <div className="qc-exec-search">
+              <SearchOutlined className="qc-exec-search__icon" />
+              <input
+                type="search"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder="Tìm nhanh tiêu chí theo tên hoặc mã..."
+                className="qc-exec-search__input"
+                aria-label="Tìm nhanh tiêu chí trong phiếu"
+              />
+              {searchText && (
+                <button type="button" className="qc-exec-search__clear" onClick={() => setSearchText('')} aria-label="Xoá từ khoá">
+                  <CloseCircleFilled />
+                </button>
+              )}
+            </div>
+          )}
+
           {!readOnly && items.length > 5 && (
             <div role="tablist" className="qc-task-chips">
               {filters.map((f) => {
@@ -169,8 +205,11 @@ export function ExecutionCriteriaList({
       )}
 
       {groupEntries.map(([name, entries], idx) => {
-        const visible = entries.filter((e) => matchesFilter(filterMode, e.rating.result))
+        const visible = entries.filter((e) => matchesFilter(filterMode, e.rating.result) && matchesSearch(e.item))
         if (visible.length === 0) return null
+        const unratedIds = entries
+          .filter((e) => e.rating.result === 'UNRATED')
+          .map((e) => e.item.criterionId)
         return (
           <div key={name} id={`qc-exec-group-${idx}`} style={{ scrollMarginTop: 84 }}>
             <ExecutionCriteriaGroup
@@ -180,6 +219,11 @@ export function ExecutionCriteriaList({
               failCount={entries.filter((e) => e.rating.result === 'FAIL').length}
               collapsed={collapsed.has(name)}
               onToggle={() => toggleGroup(name)}
+              onQuickPassGroup={
+                !readOnly && onQuickPassGroup && unratedIds.length > 0
+                  ? () => onQuickPassGroup(name, unratedIds)
+                  : undefined
+              }
             >
               {visible.map(({ item, index, rating }) => (
                 <InspectionCriterionCard
@@ -203,11 +247,18 @@ export function ExecutionCriteriaList({
         )
       })}
 
-      {!readOnly && filterMode !== 'all' && [...groups.values()].every((g) => g.every((e) => !matchesFilter(filterMode, e.rating.result))) && (
-        <div style={{ padding: 24, textAlign: 'center', fontSize: 15, color: 'rgba(60, 60, 67, 0.62)' }}>
-          {filterMode === 'unrated' ? 'Đã chấm hết tiêu chí 🎉' : 'Chưa có tiêu chí Không đạt'}
-        </div>
-      )}
+      {(normalizedQuery || (!readOnly && filterMode !== 'all')) &&
+        groupEntries.every(([, entries]) =>
+          entries.every((e) => !(matchesFilter(filterMode, e.rating.result) && matchesSearch(e.item))),
+        ) && (
+          <div style={{ padding: 24, textAlign: 'center', fontSize: 15, color: 'rgba(60, 60, 67, 0.62)' }}>
+            {normalizedQuery
+              ? `Không tìm thấy tiêu chí khớp "${searchText.trim()}"`
+              : filterMode === 'unrated'
+                ? 'Đã chấm hết tiêu chí 🎉'
+                : 'Chưa có tiêu chí Không đạt'}
+          </div>
+        )}
     </div>
   )
 }

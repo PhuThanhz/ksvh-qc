@@ -4,7 +4,39 @@ import type { ItemResult } from '@/features/inspections/inspection.types'
 import { OFFLINE_KEY_PREFIX, toOfflineKey, useOfflineSync } from '@/features/media'
 
 const DRAFT_PREFIX = 'qc_draft_ins_'
+const DRAFT_TS_SUFFIX = '_ts'
 const SAVE_DEBOUNCE_MS = 350
+
+function readPersistedDraft(insId: number): { overrides: Record<number, Partial<CriterionRating>>; savedAt: Date | null } {
+  try {
+    const raw = localStorage.getItem(`${DRAFT_PREFIX}${insId}`)
+    if (!raw) return { overrides: {}, savedAt: null }
+    const overrides = JSON.parse(raw) as Record<number, Partial<CriterionRating>>
+    const tsRaw = localStorage.getItem(`${DRAFT_PREFIX}${insId}${DRAFT_TS_SUFFIX}`)
+    const ts = tsRaw ? Number(tsRaw) : NaN
+    return { overrides: overrides ?? {}, savedAt: Number.isFinite(ts) ? new Date(ts) : null }
+  } catch {
+    return { overrides: {}, savedAt: null }
+  }
+}
+
+function writePersistedDraft(insId: number, overrides: Record<number, Partial<CriterionRating>>): Date | null {
+  try {
+    const now = Date.now()
+    localStorage.setItem(`${DRAFT_PREFIX}${insId}`, JSON.stringify(overrides))
+    localStorage.setItem(`${DRAFT_PREFIX}${insId}${DRAFT_TS_SUFFIX}`, String(now))
+    return new Date(now)
+  } catch {
+    return null
+  }
+}
+
+function removePersistedDraft(insId: number) {
+  try {
+    localStorage.removeItem(`${DRAFT_PREFIX}${insId}`)
+    localStorage.removeItem(`${DRAFT_PREFIX}${insId}${DRAFT_TS_SUFFIX}`)
+  } catch {}
+}
 
 const splitEvidence = (urls?: string) =>
   (urls ?? '')
@@ -18,16 +50,10 @@ const offlineIdsOf = (urls?: string) =>
     .map((u) => u.slice(OFFLINE_KEY_PREFIX.length))
 
 export function useInspectionDraft(insId: number, status?: string) {
-  const [overrides, setOverrides] = useState<Record<number, Partial<CriterionRating>>>(() => {
-    try {
-      const saved = localStorage.getItem(`${DRAFT_PREFIX}${insId}`)
-      return saved ? (JSON.parse(saved) as Record<number, Partial<CriterionRating>>) : {}
-    } catch {
-      return {}
-    }
-  })
+  const initialDraft = useMemo(() => readPersistedDraft(insId), [insId])
+  const [overrides, setOverrides] = useState<Record<number, Partial<CriterionRating>>>(initialDraft.overrides)
 
-  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null)
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(initialDraft.savedAt)
   const latestRef = useRef({ overrides, insId, status })
   useEffect(() => {
     latestRef.current = { overrides, insId, status }
@@ -64,28 +90,33 @@ export function useInspectionDraft(insId: number, status?: string) {
   useEffect(() => {
     if (status === 'IN_PROGRESS' && Object.keys(overrides).length > 0) {
       const timer = window.setTimeout(() => {
-        try {
-          localStorage.setItem(`${DRAFT_PREFIX}${insId}`, JSON.stringify(overrides))
-          setLastSavedAt(new Date())
-        } catch {}
+        const saved = writePersistedDraft(insId, overrides)
+        if (saved) setLastSavedAt(saved)
       }, SAVE_DEBOUNCE_MS)
       return () => window.clearTimeout(timer)
     } else if (status && status !== 'IN_PROGRESS' && status !== 'ASSIGNED') {
-      try {
-        localStorage.removeItem(`${DRAFT_PREFIX}${insId}`)
-      } catch {}
+      removePersistedDraft(insId)
     }
   }, [overrides, insId, status])
 
-  // Flush draft immediately when leaving the page so no keystrokes are lost
+  // Flush draft immediately on unmount, app backgrounding (visibilitychange), or tab close (pagehide)
+  // so mobile Safari/Chrome never loses in-progress ratings when switching apps or losing signal.
   useEffect(() => {
-    return () => {
+    const flushNow = () => {
       const { overrides: cur, insId: curId, status: curStatus } = latestRef.current
       if (curStatus === 'IN_PROGRESS' && Object.keys(cur).length > 0) {
-        try {
-          localStorage.setItem(`${DRAFT_PREFIX}${curId}`, JSON.stringify(cur))
-        } catch {}
+        writePersistedDraft(curId, cur)
       }
+    }
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushNow()
+    }
+    window.addEventListener('pagehide', flushNow)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      window.removeEventListener('pagehide', flushNow)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      flushNow()
     }
   }, [])
 
@@ -102,9 +133,7 @@ export function useInspectionDraft(insId: number, status?: string) {
   }, [])
 
   const clearDraft = useCallback(() => {
-    try {
-      localStorage.removeItem(`${DRAFT_PREFIX}${insId}`)
-    } catch {}
+    removePersistedDraft(insId)
   }, [insId])
 
   const getRating = (it: {

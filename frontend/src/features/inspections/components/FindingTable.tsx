@@ -102,10 +102,32 @@ export function FindingTable({
     {
       title: 'Tiêu chí vi phạm',
       key: 'crit',
-      width: 400,
+      width: 340,
       render: (_, r) => (
         // Chỉ tên tiêu chí cho dễ đọc; mô tả lỗi, khiếu nại, biện pháp khắc phục xem ở trang chi tiết
         <ClampText text={r.criterionName} />
+      ),
+    },
+    {
+      title: 'Phụ trách',
+      key: 'people',
+      width: 210,
+      render: (_, r) => (
+        <div style={{ fontSize: 12.5, lineHeight: 1.5 }}>
+          <div>
+            <span style={{ color: 'var(--app-text-secondary)' }}>KSVH: </span>
+            <strong style={{ fontWeight: 550 }}>{r.inspectorName || '—'}</strong>
+          </div>
+          <div>
+            <span style={{ color: 'var(--app-text-secondary)' }}>CHT: </span>
+            <span>{r.storeManagerName || '—'}</span>
+          </div>
+          {r.obmName && (
+            <div style={{ color: 'var(--app-text-secondary)', fontSize: 12 }}>
+              OBM: {r.obmName}
+            </div>
+          )}
+        </div>
       ),
     },
     {
@@ -177,7 +199,7 @@ export function FindingTable({
       dataSource={data}
       rowKey="id"
       loading={loading}
-      scroll={{ x: 1450 }}
+      scroll={{ x: 1580 }}
       rowSelection={
         onSelectRowKeys
           ? {

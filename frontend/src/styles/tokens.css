@@ -33,10 +33,10 @@
   --apple-surface: rgba(255, 255, 255, 0.92);
   --apple-surface-card: #ffffff;
   --apple-surface-hover: #f1f5f9;
-  --apple-border: rgba(15, 23, 42, 0.08);
-  --apple-border-strong: rgba(15, 23, 42, 0.14);
+  --apple-border: rgba(15, 23, 42, 0.06);
+  --apple-border-strong: rgba(15, 23, 42, 0.10);
   --apple-border-focus: #ea580c;
-  --apple-input-border: rgba(15, 23, 42, 0.22);
+  --apple-input-border: rgba(15, 23, 42, 0.11);
   --apple-placeholder: #94a3b8;
 
   /* Màu chữ phân cấp (Typography Hierarchy) */

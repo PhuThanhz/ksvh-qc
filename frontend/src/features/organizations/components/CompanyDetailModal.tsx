@@ -16,6 +16,7 @@ export function CompanyDetailModal({ open, company, onClose }: CompanyDetailModa
   const fields: DetailField[] = [
     { label: 'Mã công ty', value: company.code },
     { label: 'Tên công ty', value: company.name },
+    { label: 'Tên tiếng Anh', value: company.englishName || '—' },
     { label: 'Trạng thái', value: <ActiveBadge active={company.active} /> },
   ]
 

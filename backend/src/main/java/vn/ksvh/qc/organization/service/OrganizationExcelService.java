@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 @Transactional(readOnly = true)
 public class OrganizationExcelService {
 
-    static final String CO_CODE = "Mã công ty", CO_NAME = "Tên công ty", ACTIVE = "Hoạt động";
+    static final String CO_CODE = "Mã công ty", CO_NAME = "Tên công ty", CO_ENGLISH_NAME = "Tên tiếng Anh", ACTIVE = "Hoạt động";
     static final String U_CODE = "Mã đơn vị", U_NAME = "Tên đơn vị", U_COMPANY = "Mã công ty", U_TYPE = "Loại đơn vị",
             U_ADDRESS = "Địa chỉ", U_CHT = "Tài khoản CHT", U_OBM = "Tài khoản OBM",
             U_LAT = "Vĩ độ", U_LNG = "Kinh độ", U_RADIUS = "Bán kính GPS (m)",
@@ -45,7 +45,7 @@ public class OrganizationExcelService {
     private final UserAccountApi userAccountApi;
     private final ExcelImporter importer;
 
-    private record CompanyRow(String code, String name, Boolean active) {}
+    private record CompanyRow(String code, String name, String englishName, Boolean active) {}
 
     private record UnitRow(String code, String name, String companyCode, String type, String address,
                            String cht, String obm, Double lat, Double lng, Integer radius, Integer threshold, Integer reset, Integer step, Boolean active) {}
@@ -54,6 +54,7 @@ public class OrganizationExcelService {
         return ExcelSheet.of("Công ty", "DANH MỤC CÔNG TY", rows)
                 .column(CO_CODE, 16, CompanyRow::code).required().note("Chữ không dấu, số, - hoặc _. Không trùng.")
                 .column(CO_NAME, 45, CompanyRow::name).required()
+                .column(CO_ENGLISH_NAME, 45, CompanyRow::englishName)
                 .column(ACTIVE, 12, CompanyRow::active).options(YES_NO);
     }
 
@@ -95,7 +96,7 @@ public class OrganizationExcelService {
                 u.getEscalationResetMonths() == null ? null : u.getEscalationResetMonths().intValue(),
                 u.getEscalationStep() == null ? null : u.getEscalationStep().intValue(), u.isActive())).toList();
         return ExcelWriter.export(List.of(
-                companySheet(companies.stream().map(c -> new CompanyRow(c.getCode(), c.getName(), c.isActive())).toList()),
+                companySheet(companies.stream().map(c -> new CompanyRow(c.getCode(), c.getName(), c.getEnglishName(), c.isActive())).toList()),
                 unitSheet(unitRows)));
     }
 
@@ -119,8 +120,8 @@ public class OrganizationExcelService {
             session.rows(companyRows, row -> {
                 String code = row.text(CO_CODE);
                 Optional<Company> existing = code == null ? Optional.empty() : companyRepository.findByCodeIgnoreCase(code);
-                CompanyRequest req = session.validate(new CompanyRequest(code, row.text(CO_NAME), row.bool(ACTIVE, true)),
-                        row, Map.of("code", CO_CODE, "name", CO_NAME));
+                CompanyRequest req = session.validate(new CompanyRequest(code, row.text(CO_NAME), row.text(CO_ENGLISH_NAME), row.bool(ACTIVE, true)),
+                        row, Map.of("code", CO_CODE, "name", CO_NAME, "englishName", CO_ENGLISH_NAME));
                 if (existing.isPresent()) {
                     companyService.update(existing.get().getId(), req);
                     return Outcome.UPDATED;

@@ -46,19 +46,22 @@ public record FindingResponse(
         Instant createdAt,
         int appealRound,
         List<AppealReviewResponse> appealReviews,
-        List<FindingEventResponse> history
+        List<FindingEventResponse> history,
+        String inspectorName,
+        String storeManagerName,
+        String obmName
 ) {
     public static FindingResponse from(Finding f, String inspectionCode, String restaurantName,
                                        String criterionCode, String criterionName,
                                        String verifiedByName, String appealConcludedByName) {
-        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, List.of(), List.of());
+        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, List.of(), List.of(), null, null, null);
     }
 
     public static FindingResponse from(Finding f, String inspectionCode, String restaurantName,
                                        String criterionCode, String criterionName,
                                        String verifiedByName, String appealConcludedByName,
                                        List<FindingEventResponse> history) {
-        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, history, List.of());
+        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, history, List.of(), null, null, null);
     }
 
     public static FindingResponse from(Finding f, String inspectionCode, String restaurantName,
@@ -66,6 +69,15 @@ public record FindingResponse(
                                        String verifiedByName, String appealConcludedByName,
                                        List<FindingEventResponse> history,
                                        List<AppealReviewResponse> appealReviews) {
+        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, history, appealReviews, null, null, null);
+    }
+
+    public static FindingResponse from(Finding f, String inspectionCode, String restaurantName,
+                                       String criterionCode, String criterionName,
+                                       String verifiedByName, String appealConcludedByName,
+                                       List<FindingEventResponse> history,
+                                       List<AppealReviewResponse> appealReviews,
+                                       String inspectorName, String storeManagerName, String obmName) {
         return new FindingResponse(
                 f.getId(),
                 f.getInspectionId(),
@@ -104,7 +116,10 @@ public record FindingResponse(
                 f.getCreatedAt(),
                 f.getAppealRound(),
                 appealReviews != null ? appealReviews : List.of(),
-                history != null ? history : List.of()
+                history != null ? history : List.of(),
+                inspectorName,
+                storeManagerName,
+                obmName
         );
     }
 }

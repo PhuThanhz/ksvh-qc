@@ -2421,6 +2421,7 @@ export interface components {
         CompanyRequest: {
             code: string;
             name: string;
+            englishName?: string;
             active?: boolean;
         };
         CompanyResponse: {
@@ -2428,6 +2429,7 @@ export interface components {
             id: number;
             code: string;
             name: string;
+            englishName?: string;
             active: boolean;
             /** Format: date-time */
             createdAt: string;

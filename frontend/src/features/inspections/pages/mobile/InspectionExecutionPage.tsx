@@ -79,6 +79,22 @@ export function InspectionExecutionPage() {
     mobileToast.success(`Đã đánh dấu ${unrated.length} mục là Đạt`)
   }
 
+  const onQuickPassGroup = async (groupName: string, criterionIds: number[]) => {
+    if (criterionIds.length === 0) return
+    const confirmed = await confirmMobile({
+      title: `Chấm nhanh nhóm "${groupName}"`,
+      content: `Đánh dấu ${criterionIds.length} tiêu chí chưa chấm trong nhóm này là "ĐẠT"? Các câu đã chấm Lỗi/N/A vẫn giữ nguyên.`,
+      confirmText: 'Đạt tất cả',
+    })
+    if (!confirmed) return
+    setOverrides((prev) => {
+      const next = { ...prev }
+      for (const cid of criterionIds) next[cid] = { ...next[cid], result: 'PASS' }
+      return next
+    })
+    mobileToast.success(`Đã chấm Đạt ${criterionIds.length} câu trong "${groupName}"`)
+  }
+
   const onSubmitAll = async () => {
     if (!items) return
     if (pendingCount > 0) {
@@ -197,6 +213,7 @@ export function InspectionExecutionPage() {
             onSetResult={draft.setCriterionResult}
             onSetComment={draft.setCriterionComment}
             onSetEvidence={draft.setCriterionEvidence}
+            onQuickPassGroup={onQuickPassGroup}
           />
         )}
       </div>

@@ -76,18 +76,22 @@ public class FindingQueryService {
         Map<Long, List<AppealReview>> reviewsByFinding = allReviews.stream()
                 .collect(Collectors.groupingBy(AppealReview::getFindingId));
 
-        var userIds = Stream.concat(
-                        page.getContent().stream().flatMap(f -> Stream.of(f.getVerifiedBy(), f.getAppealConcludedBy())),
-                        allReviews.stream().map(AppealReview::getReviewerId)
-                )
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-
         Map<Long, OrgUnitRef> restaurants = orgUnitLookupApi.findRefs(resIds);
         Map<Long, CriterionRef> criteria = criteriaLookupApi.findCriteria(critIds);
         Map<Long, Inspection> inspections = inspectionRepository.findAllById(insIds).stream()
                 .collect(Collectors.toMap(Inspection::getId, Function.identity()));
+
+        var userIds = Stream.of(
+                        page.getContent().stream().flatMap(f -> Stream.of(f.getVerifiedBy(), f.getAppealConcludedBy())),
+                        allReviews.stream().map(AppealReview::getReviewerId),
+                        inspections.values().stream().map(Inspection::getInspectorId),
+                        restaurants.values().stream().flatMap(r -> Stream.of(r.storeManagerUserId(), r.obmUserId()))
+                )
+                .flatMap(Function.identity())
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
         Map<Long, UserSummary> users = userAccountApi.findSummaries(userIds);
 
         return PageResponse.of(page, f -> {
@@ -109,7 +113,10 @@ public class FindingQueryService {
                     FindingLifecycle.nameOf(users, f.getVerifiedBy()),
                     FindingLifecycle.nameOf(users, f.getAppealConcludedBy()),
                     List.of(),
-                    arResponses
+                    arResponses,
+                    ins != null ? FindingLifecycle.nameOf(users, ins.getInspectorId()) : null,
+                    r != null ? FindingLifecycle.nameOf(users, r.storeManagerUserId()) : null,
+                    r != null ? FindingLifecycle.nameOf(users, r.obmUserId()) : null
             );
         });
     }

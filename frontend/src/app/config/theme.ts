@@ -29,8 +29,8 @@ export const antdTheme: ThemeConfig = {
     colorTextBase: '#0f172a',
     colorTextSecondary: '#475569',
     colorTextPlaceholder: '#94a3b8',
-    colorBorder: 'rgba(15, 23, 42, 0.08)',
-    colorBorderSecondary: 'rgba(15, 23, 42, 0.05)',
+    colorBorder: 'rgba(15, 23, 42, 0.07)',
+    colorBorderSecondary: 'rgba(15, 23, 42, 0.045)',
     colorBgLayout: 'transparent',
     colorBgContainer: '#ffffff',
 
@@ -47,9 +47,9 @@ export const antdTheme: ThemeConfig = {
       borderRadiusLG: 18,
     },
     Select: {
-      optionSelectedBg: 'rgba(37, 99, 235, 0.08)',
-      optionSelectedColor: '#2563eb',
-      optionActiveBg: 'rgba(15, 23, 42, 0.04)',
+      optionSelectedBg: 'rgba(15, 23, 42, 0.06)',
+      optionSelectedColor: '#1d1d1f',
+      optionActiveBg: 'rgba(15, 23, 42, 0.035)',
       activeBorderColor: '#94a3b8',
       hoverBorderColor: '#cbd5e1',
     },
@@ -61,7 +61,7 @@ export const antdTheme: ThemeConfig = {
       rowSelectedHoverBg: 'rgba(37, 99, 235, 0.08)',
       headerBg: '#fafafc',
       headerColor: '#475569',
-      borderColor: 'rgba(15, 23, 42, 0.06)',
+      borderColor: 'rgba(15, 23, 42, 0.05)',
       rowHoverBg: 'rgba(15, 23, 42, 0.03)',
     },
     /**

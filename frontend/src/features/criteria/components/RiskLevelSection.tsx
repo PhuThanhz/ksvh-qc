@@ -1,11 +1,10 @@
-import { HistoryOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
+import { HistoryOutlined } from '@ant-design/icons'
 import { Flex } from 'antd'
 import { useMemo, useState } from 'react'
-import { AdvancedFilter } from '@/components/data-entry/AdvancedFilter'
+import { DetailDrawer } from '@/components/feedback/detail'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { useConfirm } from '@/components/feedback/useConfirm'
 import { useNotify } from '@/components/feedback/useNotify'
-import { ViewTabs } from '@/components/layout/ViewTabs'
 import { RiskLevelCurrentTable } from '@/features/criteria/components/RiskLevelCurrentTable'
 import { RiskLevelDetailModal } from '@/features/criteria/components/RiskLevelDetailModal'
 import { RiskLevelFormModal } from '@/features/criteria/components/RiskLevelFormModal'
@@ -20,11 +19,18 @@ import { formatDate } from '@/utils/format-date'
 export interface RiskLevelSectionProps {
   createOpen?: boolean
   onCreateClose?: () => void
+  historyOpen?: boolean
+  onHistoryClose?: () => void
 }
 
 const EMPTY_LIST: readonly RiskLevelVersion[] = []
 
-export function RiskLevelSection({ createOpen, onCreateClose }: RiskLevelSectionProps) {
+export function RiskLevelSection({
+  createOpen,
+  onCreateClose,
+  historyOpen = false,
+  onHistoryClose,
+}: RiskLevelSectionProps) {
   const notify = useNotify()
   const confirm = useConfirm()
   const { can } = usePermission()
@@ -32,8 +38,6 @@ export function RiskLevelSection({ createOpen, onCreateClose }: RiskLevelSection
   const versions = useRiskLevelVersions()
   const removeVersion = useDeleteRiskLevelVersion()
 
-  const [activeTab, setActiveTab] = useState<'current' | 'history'>('current')
-  const [keyword, setKeyword] = useState('')
   const [viewingLevel, setViewingLevel] = useState<RiskLevel | null>(null)
   const [detailModal, setDetailModal] = useState<RiskLevelVersion | null>(null)
   const [formModal, setFormModal] = useState<{
@@ -62,6 +66,7 @@ export function RiskLevelSection({ createOpen, onCreateClose }: RiskLevelSection
   }
 
   const handleEditVersion = (v: RiskLevelVersion) => {
+    onHistoryClose?.()
     setFormModal({
       open: true,
       source: v.levels,
@@ -90,98 +95,37 @@ export function RiskLevelSection({ createOpen, onCreateClose }: RiskLevelSection
     })
   }
 
-  const filteredLevels = useMemo(() => {
-    if (!keyword.trim()) return currentLevels
-    const q = keyword.trim().toLowerCase()
-    return currentLevels.filter(
-      (l) =>
-        l.code.toLowerCase().includes(q) ||
-        l.name.toLowerCase().includes(q) ||
-        (l.action && l.action.toLowerCase().includes(q)),
-    )
-  }, [currentLevels, keyword])
-
-  const filteredVersions = useMemo(() => {
-    if (!keyword.trim()) return list
-    const q = keyword.trim().toLowerCase()
-    return list.filter(
-      (v) =>
-        formatDate(v.effectiveFrom).toLowerCase().includes(q) ||
-        v.levels.some(
-          (l) =>
-            l.code.toLowerCase().includes(q) ||
-            l.name.toLowerCase().includes(q) ||
-            (l.action && l.action.toLowerCase().includes(q)),
-        ) ||
-        (v.updatedByName && v.updatedByName.toLowerCase().includes(q)),
-    )
-  }, [list, keyword])
-
   if (versions.error && !versions.data) {
     return <ErrorState onRetry={() => void versions.refetch()} />
   }
 
   return (
     <Flex vertical gap={16}>
-      <AdvancedFilter
-        search={{
-          value: keyword,
-          placeholder: 'Tìm theo mã mức (M1, M2, M3, M4), tên mức rủi ro hoặc hành động bắt buộc...',
-          onSearch: setKeyword,
-        }}
-        activeCount={keyword.trim() ? 1 : 0}
-        onReset={() => setKeyword('')}
+      <RiskLevelCurrentTable
+        loading={versions.isLoading}
+        currentVersion={currentVersion}
+        levels={currentLevels}
+        onViewLevel={setViewingLevel}
+        onEditVersion={handleEditVersion}
+      />
+
+      <DetailDrawer
+        open={historyOpen}
+        onClose={() => onHistoryClose?.()}
+        fit
+        form="wide"
+        icon={<HistoryOutlined />}
+        title={`Lịch sử thay đổi thang phân loại (${list.length} phiên bản)`}
+        closeText="Đóng"
       >
-        {currentVersion && (
-          <Flex wrap gap={8} align="center">
-            <span className="app-stat-chip">
-              Hiệu lực từ: <strong>{formatDate(currentVersion.effectiveFrom)}</strong>
-            </span>
-            <span className="app-stat-chip">
-              Tổng số: <strong>{currentLevels.length}</strong> mức phân loại
-            </span>
-          </Flex>
-        )}
-      </AdvancedFilter>
-
-      {list.length > 1 && (
-        <ViewTabs
-          activeKey={activeTab}
-          onChange={(k) => setActiveTab(k as 'current' | 'history')}
-          items={[
-            {
-              key: 'current',
-              label: 'Thang phân loại rủi ro (M1 – M4)',
-              icon: <SafetyCertificateOutlined />,
-              count: currentLevels.length,
-            },
-            {
-              key: 'history',
-              label: 'Lịch sử thay đổi',
-              icon: <HistoryOutlined />,
-              count: list.length,
-            },
-          ]}
-        />
-      )}
-
-      {activeTab === 'current' ? (
-        <RiskLevelCurrentTable
-          loading={versions.isLoading}
-          currentVersion={currentVersion}
-          levels={filteredLevels}
-          onViewLevel={setViewingLevel}
-          onEditVersion={handleEditVersion}
-        />
-      ) : (
         <RiskLevelVersionTable
           loading={versions.isLoading}
-          dataSource={filteredVersions}
+          dataSource={list}
           onView={setDetailModal}
           onEdit={handleEditVersion}
           onDelete={(v) => void handleDeleteVersion(v)}
         />
-      )}
+      </DetailDrawer>
 
       <RiskLevelItemDrawer
         level={viewingLevel}

@@ -28,6 +28,7 @@ public class NotificationService {
 
     private final NotificationRepository repository;
     private final NotificationDispatchService dispatchService;
+    private final NotificationSseService sseService;
 
     @Transactional
     public Notification create(Long userId, NotificationType type, String title, String body, String link) {
@@ -46,13 +47,13 @@ public class NotificationService {
                 n.setLink(link);
             }
             n = repository.save(n);
-            // Mỗi sự kiện mới vẫn gửi push/email riêng, kể cả khi trong app đã gộp.
-            dispatchAfterCommit(userId, n.getId(), title, body, link);
+            // Mỗi sự kiện mới vẫn gửi push/email/SSE riêng, kể cả khi trong app đã gộp.
+            dispatchAfterCommit(userId, NotificationResponse.from(n), title, body, link);
             return n;
         }
         Notification n = new Notification(userId, type, title, body, link);
         n = repository.save(n);
-        dispatchAfterCommit(userId, n.getId(), title, body, link);
+        dispatchAfterCommit(userId, NotificationResponse.from(n), title, body, link);
         return n;
     }
 
@@ -68,16 +69,20 @@ public class NotificationService {
         }
     }
 
-    private void dispatchAfterCommit(Long userId, Long notificationId, String title, String body, String link) {
+    private void dispatchAfterCommit(Long userId, NotificationResponse response, String title, String body, String link) {
+        Runnable trigger = () -> {
+            sseService.push(userId, response);
+            dispatchService.dispatchAsync(userId, response.id(), title, body, link);
+        };
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    dispatchService.dispatchAsync(userId, notificationId, title, body, link);
+                    trigger.run();
                 }
             });
         } else {
-            dispatchService.dispatchAsync(userId, notificationId, title, body, link);
+            trigger.run();
         }
     }
 

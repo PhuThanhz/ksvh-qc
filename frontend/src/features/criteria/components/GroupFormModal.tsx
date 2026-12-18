@@ -14,6 +14,15 @@ import { groupSchema, type GroupFormValues } from '@/features/criteria/schemas/c
 import { useCompanies } from '@/features/organizations/hooks/useOrganizations'
 import { applyFieldErrors, getErrorMessage } from '@/lib/http'
 import { nextSequentialCode, uniqueAcronymCode } from '@/utils/auto-code'
+import { foldSearchText, matchesSearch } from '@/utils/search-text'
+
+interface CompanyOption {
+  value: number
+  label: string
+  code?: string
+  name: string
+  englishName?: string
+}
 
 export interface GroupFormModalProps {
   open: boolean
@@ -61,13 +70,16 @@ export function GroupFormModal({ open, group, nextOrder, onClose, onCreated }: G
     setValue('code', generated, { shouldValidate: false })
   }, [open, group, watchedName, existingCodes, defaultCode, formState.dirtyFields.code, setValue])
 
-  const companyOptions = useMemo(() => {
-    const list = (companies.data?.items ?? []).map((c) => ({
+  const companyOptions = useMemo<CompanyOption[]>(() => {
+    const list: CompanyOption[] = (companies.data?.items ?? []).map((c) => ({
       value: c.id,
       label: `${c.code} – ${c.name}`,
+      code: c.code,
+      name: c.name,
+      englishName: c.englishName,
     }))
     if (group?.companyId && group.companyName && !list.some((o) => o.value === group.companyId)) {
-      list.unshift({ value: group.companyId, label: group.companyName })
+      list.unshift({ value: group.companyId, label: group.companyName, name: group.companyName })
     }
     return list
   }, [companies.data, group])
@@ -105,11 +117,30 @@ export function GroupFormModal({ open, group, nextOrder, onClose, onCreated }: G
             control={control}
             name="companyId"
             label="Công ty áp dụng"
-            placeholder="Dùng chung"
+            placeholder="Dùng chung (tìm theo mã hoặc tên công ty)"
             allowClear
-            showSearch={{ optionFilterProp: 'label' }}
+            showSearch={{
+              filterOption: (input, o) => {
+                const opt = o as CompanyOption | undefined
+                return !!opt && matchesSearch(foldSearchText(input), opt.code, opt.name, opt.englishName)
+              },
+            }}
             options={companyOptions}
             loading={companies.isLoading}
+            popupMatchSelectWidth={440}
+            classNames={{ popup: { root: 'company-popup' } }}
+            notFoundContent="Không tìm thấy công ty phù hợp"
+            optionRender={(o) => {
+              const data = o.data as CompanyOption
+              return (
+                <div className="company-opt">
+                  {data.code && <span className="company-opt__code">{data.code}</span>}
+                  <span className="company-opt__name">{data.name}</span>
+                  {data.englishName && <span className="company-opt__code">{data.englishName}</span>}
+                </div>
+              )
+            }}
+            labelRender={(l) => <span title={String(l.label)}>{l.label}</span>}
           />
           <FormSwitch control={control} name="active" label="Đang hoạt động" />
         </FormSection>

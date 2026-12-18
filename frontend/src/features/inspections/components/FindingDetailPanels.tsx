@@ -6,15 +6,34 @@ import { FindingEvidenceGallery } from '@/features/inspections/components/Findin
 import type { FindingResponse } from '@/features/inspections/finding.types'
 import { formatDate, formatDateTime } from '@/utils/format-date'
 
-/** Mô tả lỗi và ảnh hiện trường do Chuyên viên ghi nhận. */
+/** Mô tả lỗi, các bên phụ trách và ảnh hiện trường do Chuyên viên ghi nhận. */
 export function FindingSitePanel({ finding }: { finding: FindingResponse }) {
   return (
-    <DetailSection title="Hiện trường">
-      <Typography.Paragraph style={{ margin: '4px 0 0', fontSize: 14.5 }}>
-        {finding.description || <Typography.Text type="secondary">Chuyên viên không ghi mô tả</Typography.Text>}
-      </Typography.Paragraph>
-      <FindingEvidenceGallery urls={finding.evidenceUrls} title="Ảnh bằng chứng hiện trường" />
-    </DetailSection>
+    <>
+      <DetailSection title="Các bên phụ trách">
+        <DetailItem icon={<UserOutlined />} label="Chuyên viên ghi nhận" value={finding.inspectorName || '—'} />
+        <DetailItem icon={<UserOutlined />} label="Cửa hàng trưởng (CHT)" value={finding.storeManagerName || 'Chưa gán'} />
+        <DetailItem icon={<UserOutlined />} label="OBM phụ trách" value={finding.obmName || 'Chưa gán'} />
+        {finding.verifiedByName && (
+          <DetailItem
+            icon={<UserOutlined />}
+            label="Người nghiệm thu"
+            value={`${finding.verifiedByName}${finding.verifiedAt ? ` · ${formatDateTime(finding.verifiedAt)}` : ''}`}
+          />
+        )}
+        {finding.appealConcludedByName && (
+          <DetailItem icon={<UserOutlined />} label="Người kết luận khiếu nại" value={finding.appealConcludedByName} />
+        )}
+      </DetailSection>
+      <div style={{ marginTop: 16 }}>
+        <DetailSection title="Hiện trường">
+          <Typography.Paragraph style={{ margin: '4px 0 0', fontSize: 14.5 }}>
+            {finding.description || <Typography.Text type="secondary">Chuyên viên không ghi mô tả</Typography.Text>}
+          </Typography.Paragraph>
+          <FindingEvidenceGallery urls={finding.evidenceUrls} title="Ảnh bằng chứng hiện trường" />
+        </DetailSection>
+      </div>
+    </>
   )
 }
 

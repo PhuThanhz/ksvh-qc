@@ -17,7 +17,7 @@ export function CompanyTable({ onView, onEdit, onDelete, ...props }: CompanyTabl
     <DataTable<Company>
       {...props}
       rowKey="id"
-      scroll={{ x: 870 }}
+      scroll={{ x: 1110 }}
       columns={[
         {
           title: '#',
@@ -29,6 +29,7 @@ export function CompanyTable({ onView, onEdit, onDelete, ...props }: CompanyTabl
         },
         { title: 'Mã công ty', dataIndex: 'code', key: 'code', sorter: true, width: 130, className: 'col-code', render: (code: string) => <span className="code-tag--blue">{code}</span> },
         { title: 'Tên công ty', dataIndex: 'name', key: 'name', sorter: true, width: 250, render: (name: string, row: Company) => <span className="cell-title-link" onClick={() => onView(row)}>{name}</span> },
+        { title: 'Tên tiếng Anh', dataIndex: 'englishName', key: 'englishName', sorter: true, width: 240, render: (englishName?: string) => englishName || '—' },
         { title: 'Trạng thái hoạt động', dataIndex: 'active', width: 170, render: (active: boolean) => <ActiveBadge active={active} /> },
         { title: 'Cập nhật lần cuối', dataIndex: 'updatedAt', width: 170, render: formatDateTime },
         {

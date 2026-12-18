@@ -1,15 +1,25 @@
-import { FieldTimeOutlined, SlidersOutlined } from '@ant-design/icons'
-import { Button } from 'antd'
+import { FieldTimeOutlined, HistoryOutlined, SafetyCertificateOutlined, SlidersOutlined } from '@ant-design/icons'
+import { Button, Flex } from 'antd'
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { ViewTabs } from '@/components/layout/ViewTabs'
 import { EscalationCard } from '@/features/criteria/components/EscalationCard'
 import { FrequencyCard } from '@/features/criteria/components/FrequencyCard'
+import { RiskLevelExcelActions } from '@/features/criteria/components/RiskLevelExcelActions'
+import { RiskLevelSection } from '@/features/criteria/components/RiskLevelSection'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
 
+export type RiskConfigTab = 'levels' | 'frequency' | 'escalation'
+
 const TAB_PARAM = 'tab'
-const TABS: { key: 'frequency' | 'escalation'; label: string; addLabel: string; icon: ReactNode }[] = [
+const TABS: { key: RiskConfigTab; label: string; addLabel: string; icon: ReactNode }[] = [
+  {
+    key: 'levels',
+    label: 'Thang phân loại (M1–M4)',
+    addLabel: 'Cập nhật thang phân loại',
+    icon: <SafetyCertificateOutlined />,
+  },
   {
     key: 'frequency',
     label: 'Kỳ đếm tần suất',
@@ -24,27 +34,28 @@ const TABS: { key: 'frequency' | 'escalation'; label: string; addLabel: string; 
   },
 ]
 
-/** Danh mục 8–9: kỳ đếm tần suất và quy tắc nâng / hạ mức (phiên bản theo ngày áp dụng). */
-export function RiskRulesPage() {
+/** Danh mục 7–9: Thang phân loại rủi ro (M1–M4), kỳ đếm tần suất và quy tắc nâng / hạ mức. */
+export function RiskRulesPage({ defaultTab = 'frequency' }: { defaultTab?: RiskConfigTab }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [createOpen, setCreateOpen] = useState(false)
-  const active = TABS.find((t) => t.key === searchParams.get(TAB_PARAM)) ?? TABS[0]!
-
-  const tabsNode = (
-    <ViewTabs
-      items={TABS.map((t) => ({ key: t.key, label: t.label, icon: t.icon }))}
-      activeKey={active.key}
-      onChange={(key) => {
-        setCreateOpen(false)
-        setSearchParams({ [TAB_PARAM]: key }, { replace: true })
-      }}
-    />
-  )
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const fallback = TABS.find((t) => t.key === defaultTab) ?? TABS[0]!
+  const active = TABS.find((t) => t.key === searchParams.get(TAB_PARAM)) ?? fallback
 
   return (
     <PageContainer
-      title="Quy tắc tái phạm & Nâng mức rủi ro"
-      subtitle="Thiết lập kỳ đếm tần suất vi phạm lũy tiến, ngưỡng nâng bậc mức ảnh hưởng và chu kỳ hoàn nguyên mức gốc"
+      title="Cấu hình rủi ro"
+      subtitle="Quản lý thang phân loại rủi ro (M1–M4), kỳ đếm tần suất tái phạm và quy tắc nâng / hạ mức ảnh hưởng"
+      headerExtra={
+        active.key === 'levels' ? (
+          <Flex gap={8} align="center">
+            <Button icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
+              Lịch sử
+            </Button>
+            <RiskLevelExcelActions />
+          </Flex>
+        ) : undefined
+      }
       extra={
         <ProtectedAction access={PERMISSIONS.CRITERIA.MANAGE}>
           <Button type="primary" onClick={() => setCreateOpen(true)}>
@@ -53,19 +64,36 @@ export function RiskRulesPage() {
         </ProtectedAction>
       }
     >
-      {active.key === 'frequency' ? (
-        <FrequencyCard
-          createOpen={createOpen}
-          onCreateClose={() => setCreateOpen(false)}
-          tabs={tabsNode}
+      <Flex vertical gap={16}>
+        <ViewTabs
+          items={TABS.map((t) => ({ key: t.key, label: t.label, icon: t.icon }))}
+          activeKey={active.key}
+          onChange={(key) => {
+            setCreateOpen(false)
+            setHistoryOpen(false)
+            setSearchParams({ [TAB_PARAM]: key }, { replace: true })
+          }}
         />
-      ) : (
-        <EscalationCard
-          createOpen={createOpen}
-          onCreateClose={() => setCreateOpen(false)}
-          tabs={tabsNode}
-        />
-      )}
+
+        {active.key === 'levels' ? (
+          <RiskLevelSection
+            createOpen={createOpen}
+            onCreateClose={() => setCreateOpen(false)}
+            historyOpen={historyOpen}
+            onHistoryClose={() => setHistoryOpen(false)}
+          />
+        ) : active.key === 'frequency' ? (
+          <FrequencyCard
+            createOpen={createOpen}
+            onCreateClose={() => setCreateOpen(false)}
+          />
+        ) : (
+          <EscalationCard
+            createOpen={createOpen}
+            onCreateClose={() => setCreateOpen(false)}
+          />
+        )}
+      </Flex>
     </PageContainer>
   )
 }

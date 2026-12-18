@@ -6,6 +6,7 @@ const CODE_MESSAGE = 'Mã chỉ gồm chữ không dấu, số, dấu gạch nga
 export const companySchema = z.object({
   code: z.string().trim().min(1, 'Vui lòng nhập mã công ty').max(30, 'Mã công ty tối đa 30 ký tự').regex(CODE_RULE, CODE_MESSAGE),
   name: z.string().trim().min(1, 'Vui lòng nhập tên công ty').max(200, 'Tên công ty tối đa 200 ký tự'),
+  englishName: z.string().trim().max(200, 'Tên tiếng Anh tối đa 200 ký tự'),
   active: z.boolean(),
 })
 export type CompanyFormValues = z.infer<typeof companySchema>

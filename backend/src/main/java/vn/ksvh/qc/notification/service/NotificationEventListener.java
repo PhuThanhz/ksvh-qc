@@ -36,10 +36,30 @@ public class NotificationEventListener {
     /** Trang lỗi & nghiệm thu trên giao diện điện thoại (CHT, OBM, Chuyên viên). */
     private static final String QC_FINDINGS = "/qc?tab=findings";
     private static final String QC_HOME = "/qc";
+    private static final String QC_SCHEDULE = "/qc?tab=schedule";
 
     private final NotificationService notificationService;
     private final UserAccountApi userAccountApi;
     private final OrgUnitLookupApi orgUnitLookupApi;
+
+    @EventListener
+    @Transactional
+    public void onDailyScheduleReminder(DailyScheduleReminderEvent event) {
+        if (event.inspectorId() == null || event.taskCount() <= 0) {
+            return;
+        }
+        String preview = event.restaurantNames().isEmpty()
+                ? ""
+                : " (" + String.join(", ", event.restaurantNames())
+                        + (event.taskCount() > event.restaurantNames().size() ? "…" : "") + ")";
+        notificationService.create(
+                event.inspectorId(),
+                NotificationType.INSPECTION_ASSIGNED,
+                "Lịch kiểm tra hôm nay",
+                "Bạn đang có " + event.taskCount() + " phiếu cần thực hiện" + preview + ". Bấm để xem lịch việc.",
+                QC_SCHEDULE
+        );
+    }
 
     @EventListener
     @Transactional

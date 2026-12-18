@@ -22,12 +22,12 @@ export const criteriaAdminRoutes: AppRoute[] = [
   },
   {
     path: ROUTES.admin.riskLevels,
-    handle: { access: READ, menu: { label: 'Phân loại rủi ro', icon: 'riskLevels', group: 'catalog' } },
+    handle: { access: READ, menu: { label: 'Cấu hình rủi ro', icon: 'riskLevels', group: 'catalog' } },
     lazy: () => import('@/features/criteria/pages/RiskLevelPage').then((m) => ({ Component: m.RiskLevelPage })),
   },
   {
     path: ROUTES.admin.riskRules,
-    handle: { access: READ, menu: { label: 'Quy tắc nâng mức', icon: 'riskRules', group: 'catalog' } },
+    handle: { access: READ },
     lazy: () => import('@/features/criteria/pages/RiskRulesPage').then((m) => ({ Component: m.RiskRulesPage })),
   },
 ]

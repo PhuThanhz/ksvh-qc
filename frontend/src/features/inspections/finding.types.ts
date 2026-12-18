@@ -20,6 +20,9 @@ export type FindingEventResponse = Schemas['FindingEventResponse']
 export type FindingResponse = Schemas['FindingResponse'] & {
   events?: FindingEventResponse[]
   appealReviews?: AppealReviewResponse[]
+  inspectorName?: string | null
+  storeManagerName?: string | null
+  obmName?: string | null
 }
 
 export type FindingVerifyRequest = Schemas['FindingVerifyRequest']

@@ -1,26 +1,19 @@
-import type { Control } from 'react-hook-form'
+import { Form, Switch } from 'antd'
+import { Controller, type Control } from 'react-hook-form'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormNumber } from '@/components/data-entry/FormNumber'
-import { FormSection } from '@/components/data-entry/FormSection'
 import { FormSelect } from '@/components/data-entry/FormSelect'
-import { FormSwitch } from '@/components/data-entry/FormSwitch'
-import { SheetForm } from '@/components/data-entry/SheetForm'
 import { FormTextarea } from '@/components/data-entry/FormTextarea'
 import { IMPACT_LEVELS } from '@/features/criteria/criteria.types'
 import type { CriterionFormValues } from '@/features/criteria/schemas/criteria.schema'
 
-const IMPACT_META: Record<number, { label: string; desc: string }> = {
-  1: { label: 'Mức 1 – Rất nhẹ', desc: 'Theo dõi & nhắc nhở tại ca trực' },
-  2: { label: 'Mức 2 – Nhẹ', desc: 'Khắc phục có kế hoạch (hạn 30 ngày)' },
-  3: { label: 'Mức 3 – Trung bình', desc: 'Khắc phục nhanh & phòng ngừa (hạn 7 ngày)' },
-  4: { label: 'Mức 4 – Nặng (ATTP / PCCC)', desc: 'Khắc phục khẩn cấp trong 24h & báo cáo lãnh đạo' },
-  5: { label: 'Mức 5 – Nghiêm trọng', desc: 'Đình chỉ hạng mục vi phạm, lập biên bản tức thì' },
+const IMPACT_META: Record<number, { short: string; label: string; desc: string; tone: string }> = {
+  1: { short: 'Rất nhẹ', label: 'Mức 1 – Rất nhẹ', desc: 'Theo dõi & nhắc nhở tại ca trực', tone: 'm1' },
+  2: { short: 'Nhẹ', label: 'Mức 2 – Nhẹ', desc: 'Khắc phục có kế hoạch (hạn 30 ngày)', tone: 'm2' },
+  3: { short: 'Trung bình', label: 'Mức 3 – Trung bình', desc: 'Khắc phục nhanh & phòng ngừa (hạn 7 ngày)', tone: 'm3' },
+  4: { short: 'Nặng', label: 'Mức 4 – Nặng (ATTP / PCCC)', desc: 'Khắc phục khẩn cấp trong 24h & báo cáo lãnh đạo', tone: 'm4' },
+  5: { short: 'Nghiêm trọng', label: 'Mức 5 – Nghiêm trọng', desc: 'Đình chỉ hạng mục vi phạm, lập biên bản tức thì', tone: 'm5' },
 }
-
-const IMPACT_OPTIONS = IMPACT_LEVELS.map((v) => ({
-  value: v,
-  label: IMPACT_META[v]?.label ?? `Mức ${v}`,
-}))
 
 interface CriterionSingleFieldsProps {
   control: Control<CriterionFormValues>
@@ -36,85 +29,137 @@ export function CriterionSingleFields({
   onSubmit,
 }: CriterionSingleFieldsProps) {
   return (
-    <SheetForm onSubmit={onSubmit}>
-      <FormSection title="Thông tin tiêu chí" hint={editing ? undefined : 'Mã được tự sinh, bạn có thể sửa lại.'}>
-        <FormSelect<CriterionFormValues, number>
-          control={control}
-          name="groupId"
-          label="Nhóm tiêu chí"
-          required
-          showSearch={{ optionFilterProp: 'label' }}
-          placeholder="Chọn nhóm tiêu chí"
-          options={groupOptions}
-        />
-        <FormInput
-          control={control}
-          name="code"
-          label="Mã tiêu chí"
-          required
-          maxLength={30}
-          placeholder="VD: TC-VS-01"
-        />
-        <FormNumber
-          control={control}
-          name="sortOrder"
-          label="Thứ tự"
-          required
-          min={0}
-          max={9999}
-          precision={0}
-        />
-        <FormInput
-          control={control}
-          name="name"
-          label="Nội dung"
-          required
-          autoFocus={!editing}
-          maxLength={300}
-          placeholder="VD: Nhiệt độ bảo quản tủ đông đạt chuẩn (-18°C đến -22°C)"
-        />
-      </FormSection>
+    <Form
+      layout="vertical"
+      className="criterion-form criterion-form--2col"
+      onFinish={onSubmit}
+    >
+      <div className="criterion-form__col">
+        <div className="criterion-form__card">
+          <div className="criterion-form__section-title">Thông tin cơ bản</div>
 
-      <FormSection title="Cách kiểm tra" hint="Khi đánh giá Không đạt, chuyên viên bắt buộc chụp ảnh hoặc video minh chứng.">
-        <FormTextarea
-          control={control}
-          name="checkMethod"
-          label="Phương pháp đánh giá"
-          autoSize={{ minRows: 2, maxRows: 4 }}
-          maxLength={4000}
-          placeholder="VD: Dùng nhiệt kế kiểm chuẩn đo nhiệt độ trung tâm tủ đông tại 3 vị trí..."
-        />
-        <FormTextarea
-          control={control}
-          name="evidenceRequired"
-          label="Bằng chứng bắt buộc"
-          autoSize={{ minRows: 2, maxRows: 4 }}
-          maxLength={4000}
-          placeholder="VD: Chụp ảnh màn hình nhiệt kế kiểm chuẩn và tem date dán trên tủ..."
-        />
-      </FormSection>
+          <FormSelect<CriterionFormValues, number>
+            control={control}
+            name="groupId"
+            label="Nhóm tiêu chí"
+            required
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder="Chọn nhóm tiêu chí"
+            options={groupOptions}
+          />
 
-      <FormSection title="Mức độ ảnh hưởng" hint="Điểm rủi ro = Mức độ ảnh hưởng × Tần suất vi phạm trong kỳ.">
-        <FormSelect<CriterionFormValues, number>
-          control={control}
-          name="baseImpact"
-          label="Mức ảnh hưởng cơ sở"
-          required
-          options={IMPACT_OPTIONS}
-          listHeight={300}
-          optionRender={(o) => (
-            <>
-              {o.data.label}
-              <span className="option-desc">{IMPACT_META[Number(o.value)]?.desc}</span>
-            </>
-          )}
-        />
-        <FormSwitch
-          control={control}
-          name="active"
-          label="Đang áp dụng"
-        />
-      </FormSection>
-    </SheetForm>
+          <div className="criterion-form__grid-code">
+            <FormInput
+              control={control}
+              name="code"
+              label="Mã tiêu chí"
+              required
+              maxLength={30}
+              placeholder="VD: TC-VS-01"
+              extra={editing ? undefined : 'Tự sinh theo nhóm, có thể sửa lại'}
+            />
+            <FormNumber
+              control={control}
+              name="sortOrder"
+              label="Thứ tự hiển thị"
+              required
+              min={0}
+              max={9999}
+              precision={0}
+            />
+          </div>
+
+          <FormTextarea
+            control={control}
+            name="name"
+            label="Nội dung tiêu chí"
+            required
+            autoFocus={!editing}
+            autoSize={{ minRows: 3, maxRows: 5 }}
+            maxLength={300}
+            placeholder="VD: Nhiệt độ bảo quản tủ đông đạt chuẩn (-18°C đến -22°C)"
+          />
+        </div>
+
+        <div className="criterion-form__card">
+          <div className="criterion-form__section-title">Mức độ ảnh hưởng cơ sở</div>
+          <Controller
+            control={control}
+            name="baseImpact"
+            render={({ field, fieldState }) => {
+              const current = Number(field.value) || 2
+              const meta = IMPACT_META[current] ?? IMPACT_META[2]!
+              return (
+                <div>
+                  <div className="impact-picker" role="radiogroup" aria-label="Mức ảnh hưởng cơ sở">
+                    {IMPACT_LEVELS.map((level) => {
+                      const info = IMPACT_META[level]!
+                      const selected = current === level
+                      return (
+                        <button
+                          key={level}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`impact-pill impact-pill--${info.tone}${selected ? ' is-selected' : ''}`}
+                          onClick={() => field.onChange(level)}
+                        >
+                          <span className="impact-pill__code">M{level}</span>
+                          <span className="impact-pill__name">{info.short}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className={`impact-picker__detail impact-picker__detail--${meta.tone}`}>
+                    <strong>{meta.label}</strong> · {meta.desc}
+                  </div>
+                  {fieldState.error?.message && (
+                    <div className="impact-picker__error">{fieldState.error.message}</div>
+                  )}
+                </div>
+              )
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="criterion-form__col">
+        <div className="criterion-form__card">
+          <div className="criterion-form__section-title">Hướng dẫn kiểm tra hiện trường</div>
+          <FormTextarea
+            control={control}
+            name="checkMethod"
+            label="Phương pháp đánh giá"
+            autoSize={{ minRows: 4, maxRows: 7 }}
+            maxLength={4000}
+            placeholder="VD: Dùng nhiệt kế kiểm chuẩn đo nhiệt độ trung tâm tủ đông tại 3 vị trí..."
+          />
+          <FormTextarea
+            control={control}
+            name="evidenceRequired"
+            label="Bằng chứng bắt buộc"
+            autoSize={{ minRows: 4, maxRows: 7 }}
+            maxLength={4000}
+            placeholder="VD: Chụp ảnh màn hình nhiệt kế kiểm chuẩn và tem date dán trên tủ..."
+          />
+        </div>
+
+        <div className="criterion-form__card">
+          <Controller
+            control={control}
+            name="active"
+            render={({ field }) => (
+              <div className="criterion-form__status-row criterion-form__status-row--plain">
+                <div>
+                  <div className="criterion-form__status-title">Đang áp dụng</div>
+                  <div className="criterion-form__status-sub">Hiển thị khi tạo mẫu phiếu và chấm điểm hiện trường</div>
+                </div>
+                <Switch checked={Boolean(field.value)} onChange={field.onChange} />
+              </div>
+            )}
+          />
+        </div>
+      </div>
+    </Form>
   )
 }

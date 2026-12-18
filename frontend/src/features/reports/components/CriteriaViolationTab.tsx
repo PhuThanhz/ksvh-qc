@@ -160,7 +160,7 @@ export function CriteriaViolationTab() {
       <CriteriaCharts items={items} loading={isLoading} />
 
       <TableCard>
-        <Flex justify="space-between" align="center" style={{ borderBottom: '1px solid #eef2f6' }}>
+        <Flex justify="space-between" align="center" style={{ padding: '14px 20px', borderBottom: '1px solid rgba(15, 23, 42, 0.06)' }}>
           <Typography.Title level={5} style={{ margin: 0, fontSize: 15 }}>
             Phân tích lỗi vi phạm theo tiêu chí & tỷ lệ luỹ kế (Pareto)
           </Typography.Title>

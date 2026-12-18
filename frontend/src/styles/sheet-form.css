@@ -2,18 +2,30 @@
 :root {
   --sheet-bg: #e9e9ee;
   --sheet-card: #fbfbfd;
-  --sheet-card-ring: 0 0 0 1px rgba(60, 60, 67, 0.08);
+  --sheet-card-ring: 0 0 0 0.5px rgba(60, 60, 67, 0.08);
 }
 
 /* ==========================================================================
    Ngăn kéo nhập liệu (DetailDrawer `form` + SheetForm + FormSection) theo kiểu bảng cài đặt của Apple:
-   tấm nổi bo tròn đều, tiêu đề ở giữa, hàng nhãn – giá trị không viền, nút viên thuốc.
+   tấm nổi bo tròn đều, tiêu đề ở giữa, hàng nhãn – giá trị gọn, nút viên thuốc.
    ========================================================================== */
 .detail-drawer--form .ant-drawer-content-wrapper { max-width: 760px !important; top: 0 !important; bottom: 0 !important; margin: auto !important; height: fit-content !important; max-height: calc(100vh / var(--app-zoom) - 48px) !important; box-shadow: none !important; }
-.detail-drawer--form :is(.ant-drawer-section, .ant-drawer-content) { max-height: calc(100vh / var(--app-zoom) - 48px) !important; border-radius: 26px !important; background: var(--sheet-bg) !important; box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.45) !important; }
+.detail-drawer--form :is(.ant-drawer-section, .ant-drawer-content) {
+  max-height: calc(100vh / var(--app-zoom) - 48px) !important;
+  border-radius: 26px !important;
+  background: linear-gradient(180deg, #e2e5ec 0%, #d8dce6 100%) !important;
+  border: 0.5px solid rgba(15, 23, 42, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 32px 72px -16px rgba(8, 11, 24, 0.55) !important;
+}
+.detail-drawer--form .ant-drawer-mask,
+.ant-modal-root:has(.sheet-modal) .ant-modal-mask {
+  background: rgba(8, 11, 24, 0.52) !important;
+  backdrop-filter: blur(10px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(130%) !important;
+}
 .detail-drawer--form .ant-drawer-header { background: transparent !important; padding: 18px 20px 12px !important; box-shadow: none; }
 .detail-drawer--form .ant-drawer-body { padding: 8px 24px 24px !important; }
-.detail-drawer--form .ant-drawer-footer { background: transparent !important; border-top: 1px solid rgba(60, 60, 67, 0.1) !important; padding: 14px 24px !important; box-shadow: none; }
+.detail-drawer--form .ant-drawer-footer { background: transparent !important; border-top: 0.5px solid rgba(60, 60, 67, 0.09) !important; padding: 14px 24px !important; box-shadow: none; }
 
 /* Đầu trang: nút đóng trái, tiêu đề giữa, nút phụ phải – hai bên bằng nhau để tiêu đề luôn đúng giữa */
 .detail-drawer--form .detail-drawer__head { display: grid !important; grid-template-columns: minmax(36px, 1fr) auto minmax(36px, 1fr); min-height: 36px; }
@@ -48,12 +60,12 @@
 .sheet-block .ant-input-affix-wrapper { height: 36px; padding: 0 12px; border: 0 !important; border-radius: 10px !important; background: #f2f2f7 !important; }
 .sheet-block .ant-btn { height: 36px; border: 0 !important; border-radius: 10px; background: #f2f2f7 !important; font-size: 13.5px; }
 .form-section__hint { margin: 7px 16px 0; font-size: 12.5px; line-height: 1.45; color: #6e6e73; }
-.sheet-block { padding: 12px 16px; border-bottom: 1px solid rgba(60, 60, 67, 0.1); }
+.sheet-block { padding: 12px 16px; border-bottom: 0.5px solid rgba(60, 60, 67, 0.09); }
 
 /* Một hàng */
 :is(.detail-drawer, .ant-modal) .ant-form.sheet-form .ant-form-item { position: relative; margin: 0 !important; padding: 5px 16px; transition: background 0.15s ease; }
-.sheet-form .ant-form-item:not(:last-child)::after { content: ''; position: absolute; left: 16px; right: 0; bottom: 0; height: 1px; background: rgba(60, 60, 67, 0.1); }
-.sheet-form .ant-form-item:focus-within { background: rgba(37, 99, 235, 0.045); }
+.sheet-form .ant-form-item:not(:last-child)::after { content: ''; position: absolute; left: 16px; right: 0; bottom: 0; height: 0.5px; background: rgba(60, 60, 67, 0.09); }
+.sheet-form .ant-form-item:focus-within { background: rgba(15, 23, 42, 0.025); }
 .sheet-form .ant-form-item-row { flex-wrap: nowrap; align-items: flex-start; }
 :is(.detail-drawer, .ant-modal) .ant-form.sheet-form .ant-form-item-label { padding: 9px 12px 9px 0 !important; line-height: 1.45; }
 :is(.detail-drawer, .ant-modal) .ant-form.sheet-form .ant-form-item-label > label { height: auto; font-size: 14.5px; font-weight: 400; line-height: 1.45; color: #1d1d1f; }
@@ -114,27 +126,243 @@
 :is(.detail-drawer, .ant-modal) .ant-form.sheet-form .ant-form-item.sheet-stack .ant-form-item-label { padding: 9px 0 6px !important; }
 :is(.detail-drawer, .ant-modal) .ant-form.sheet-form .ant-form-item.sheet-stack .ant-form-item-control { padding-bottom: 8px; }
 .form-section__card--grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-.form-section__card--grid > .ant-form-item:not(:last-child)::after { left: auto !important; right: 0 !important; top: 12px; bottom: 12px !important; width: 1px; height: auto !important; }
+.form-section__card--grid > .ant-form-item:not(:last-child)::after { left: auto !important; right: 0 !important; top: 12px; bottom: 12px !important; width: 0.5px; height: auto !important; }
+
+/* ---------- Form Tiêu chí: rộng 2 cột, thanh chuyển chế độ rõ ràng ---------- */
+.criterion-mode-bar {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; width: fit-content;
+  margin-bottom: 16px; padding: 4px; border-radius: 12px;
+  background: rgba(15, 23, 42, 0.06);
+}
+.criterion-mode-bar__btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px;
+  border: 0; border-radius: 9px; background: transparent; color: #475569;
+  font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.criterion-mode-bar__btn:focus { outline: none !important; }
+.criterion-mode-bar__btn:hover { color: #0f172a; background: rgba(255, 255, 255, 0.55); }
+.criterion-mode-bar__btn.is-active {
+  background: #ffffff; color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
+}
+.criterion-mode-bar__btn--excel { color: #166534; }
+.criterion-mode-bar__btn--excel .anticon { color: #16a34a; }
+.criterion-mode-bar__btn--excel:hover { background: #ecfdf5; color: #14532d; }
+
+.criterion-form { display: flex; flex-direction: column; gap: 14px; }
+.criterion-form--2col { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 16px; align-items: start; }
+.criterion-form__col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.criterion-form__card {
+  background: #ffffff; border-radius: 16px; padding: 18px 20px;
+  border: 0.5px solid rgba(15, 23, 42, 0.07);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.criterion-form__status-row--plain { padding-top: 0; border-top: 0; }
+.criterion-form__section-title {
+  font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  color: #86868b; margin-bottom: 14px;
+}
+.criterion-form__grid-code { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(130px, 1fr); gap: 12px; }
+.criterion-form__grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.criterion-form .ant-form-item { margin-bottom: 14px !important; }
+.criterion-form .ant-form-item:last-child { margin-bottom: 0 !important; }
+.criterion-form .ant-form-item-label { padding-bottom: 5px !important; }
+.criterion-form .ant-form-item-label > label { font-size: 13px !important; font-weight: 500 !important; color: #3a3a3c !important; }
+.criterion-form .ant-form-item-required::before { order: 1; margin: 0 0 0 3px !important; color: #ff3b30 !important; font-family: inherit !important; }
+/* Ô nhập kiểu Apple filled: nền xám mịn không viền thô, focus sáng trắng tinh tế */
+:is(.detail-drawer, .ant-modal) .ant-form.criterion-form :is(
+  input.ant-input:not(.ant-input-affix-wrapper input),
+  textarea.ant-input,
+  .ant-input-affix-wrapper,
+  .ant-input-number,
+  .ant-picker,
+  .ant-select.ant-select-outlined
+) {
+  background: #f2f3f7 !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  color: #1d1d1f !important;
+  font-size: 14px !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+:is(.detail-drawer, .ant-modal) .ant-form.criterion-form textarea.ant-input { padding: 10px 13px !important; line-height: 1.5; }
+:is(.detail-drawer, .ant-modal) .ant-form.criterion-form :is(
+  input.ant-input:not(.ant-input-affix-wrapper input),
+  textarea.ant-input,
+  .ant-input-affix-wrapper,
+  .ant-input-number,
+  .ant-picker,
+  .ant-select.ant-select-outlined
+):hover {
+  background: #ebedf3 !important;
+}
+:is(.detail-drawer, .ant-modal) .ant-form.criterion-form :is(
+  input.ant-input:focus,
+  textarea.ant-input:focus,
+  .ant-input-number-focused,
+  .ant-picker-focused,
+  .ant-select-focused.ant-select-outlined
+) {
+  background: #ffffff !important;
+  border-color: rgba(0, 122, 255, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12) !important;
+}
+
+/* Chọn nhanh kỳ đếm tần suất kiểu Apple Segmented */
+.freq-presets {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px;
+  padding: 3px; margin-bottom: 14px; border-radius: 11px;
+  background: rgba(118, 118, 128, 0.11);
+}
+.freq-presets__btn {
+  height: 34px; border: 0; border-radius: 8px; background: transparent;
+  color: #6e6e73; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.freq-presets__btn:focus { outline: none !important; }
+.freq-presets__btn:hover:not(.is-selected) { color: #1d1d1f; background: rgba(255, 255, 255, 0.45); }
+.freq-presets__btn.is-selected {
+  background: #ffffff; color: #1d1d1f; font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+}
+.freq-number-row .ant-input-number { max-width: 180px; }
+.freq-number-row .ant-form-item { margin-bottom: 6px !important; }
+.freq-hint { margin-top: 6px; font-size: 12.5px; line-height: 1.45; color: #6e6e73; }
+.criterion-form__impact { margin-bottom: 14px; }
+.criterion-form__status-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding-top: 14px; border-top: 0.5px solid rgba(15, 23, 42, 0.08);
+}
+.criterion-form__status-title { font-size: 14px; font-weight: 600; color: #0f172a; }
+.criterion-form__status-sub { font-size: 12.5px; color: #64748b; margin-top: 2px; }
+.criterion-form__status-row .ant-switch.ant-switch-checked { background: #34c759 !important; }
+
+/* ---------- Bộ chọn Mức ảnh hưởng M1–M5 chuẩn Apple Segmented ---------- */
+.impact-picker {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px;
+  padding: 3px; border-radius: 12px; background: rgba(118, 118, 128, 0.11);
+}
+.impact-pill {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 8px 4px 10px; border-radius: 9px; border: 0; background: transparent;
+  color: #6e6e73; cursor: pointer; font: inherit;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+.impact-pill:focus { outline: none !important; }
+.impact-pill:focus-visible { outline: none !important; box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.16); }
+.impact-pill:hover:not(.is-selected) { color: #1d1d1f; background: rgba(255, 255, 255, 0.45); }
+.impact-pill:active { transform: scale(0.98); }
+.impact-pill__code { font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.impact-pill__name { font-size: 11px; font-weight: 400; opacity: 0.78; white-space: nowrap; }
+.impact-pill.is-selected {
+  background: #ffffff; color: #1d1d1f;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+}
+.impact-pill.is-selected::after {
+  content: ''; position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%);
+  width: 24px; height: 2.5px; border-radius: 999px; background: var(--impact-accent, #007aff);
+}
+.impact-pill.is-selected .impact-pill__code { font-weight: 700; color: var(--impact-accent, #1d1d1f); }
+.impact-pill.is-selected .impact-pill__name { opacity: 0.92; color: #475569; }
+.impact-pill--m1, .impact-picker__detail--m1 { --impact-accent: #16a34a; }
+.impact-pill--m2, .impact-picker__detail--m2 { --impact-accent: #007aff; }
+.impact-pill--m3, .impact-picker__detail--m3 { --impact-accent: #d97706; }
+.impact-pill--m4, .impact-picker__detail--m4 { --impact-accent: #ea580c; }
+.impact-pill--m5, .impact-picker__detail--m5 { --impact-accent: #dc2626; }
+.impact-picker__detail {
+  margin-top: 9px; padding: 0 2px;
+  font-size: 12.5px; line-height: 1.45; color: #6e6e73;
+}
+.impact-picker__detail strong { font-weight: 600; color: var(--impact-accent, #1d1d1f); }
+.impact-picker__error { margin-top: 6px; font-size: 12.5px; color: #dc2626; }
+
+/* ---------- Modal nhập Excel: thẻ tải mẫu xanh ngọc nổi bật & vùng kéo thả tinh tế ---------- */
+.excel-picker__template-card {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 16px 18px; border-radius: 14px;
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border: 0.5px solid rgba(22, 163, 74, 0.22);
+}
+.excel-picker__icon-badge {
+  width: 44px; height: 44px; border-radius: 12px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #dcfce7; color: #15803d; font-size: 22px;
+}
+.excel-picker__download-btn.ant-btn {
+  height: 38px !important; padding: 0 18px !important; border-radius: 999px !important;
+  border: 0 !important; font-weight: 600 !important; font-size: 13.5px !important;
+  background: linear-gradient(180deg, #16a34a 0%, #15803d 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px -6px rgba(22, 163, 74, 0.55) !important;
+  transition: filter 0.15s ease, transform 0.12s ease !important;
+}
+.excel-picker__download-btn.ant-btn :is(.anticon, span) { color: #ffffff !important; }
+.excel-picker__download-btn.ant-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.excel-picker__download-btn.ant-btn:active:not(:disabled) { transform: scale(0.98); }
+
+.excel-picker__dragger .ant-upload-drag {
+  background: #f5f7fa !important;
+  border: 1.5px dashed rgba(15, 23, 42, 0.15) !important;
+  border-radius: 14px !important;
+  padding: 20px 16px !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease !important;
+}
+.excel-picker__dragger .ant-upload-drag:hover {
+  background: #f0fdf4 !important;
+  border-color: rgba(22, 163, 74, 0.45) !important;
+}
+.excel-picker__drop-icon {
+  width: 48px; height: 48px; margin: 0 auto 10px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #dcfce7; color: #15803d; font-size: 22px;
+}
+.excel-picker__drop-title { margin: 0 0 4px; font-size: 14.5px; font-weight: 600; color: #0f172a; }
+.excel-picker__drop-hint { margin: 0; font-size: 12.5px; color: #64748b; }
+
+.excel-picker__rules {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 14px; border-radius: 12px;
+  background: #f8fafc; border: 0.5px solid rgba(15, 23, 42, 0.06);
+}
+.excel-picker__rule { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.45; color: #475569; }
+
+@media (max-width: 900px) {
+  .criterion-form--2col { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .criterion-form__grid-code,
+  .criterion-form__grid-2 { grid-template-columns: 1fr; }
+  .impact-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 /* Ghi chú trong form: nền nhạt, không viền */
 .sheet-modal .ant-alert, .detail-drawer--form .ant-alert { margin-bottom: 16px; padding: 12px 16px; border: 0 !important; border-radius: 14px; font-size: 13.5px; }
 .sheet-modal .ant-alert-info, .detail-drawer--form .ant-alert-info { background: #e6edfb !important; }
 
 /* ---------- Hộp thoại SheetModal: cùng khung với ngăn kéo nhập liệu ---------- */
-.ant-modal.sheet-modal :is(.ant-modal-content, .ant-modal-container) { padding: 0 !important; overflow: hidden; border-radius: 26px !important; background: var(--sheet-bg) !important; box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.45) !important; }
+.ant-modal.sheet-modal :is(.ant-modal-content, .ant-modal-container) {
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 26px !important;
+  background: linear-gradient(180deg, #e2e5ec 0%, #d8dce6 100%) !important;
+  border: 0.5px solid rgba(15, 23, 42, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 32px 72px -16px rgba(8, 11, 24, 0.55) !important;
+}
 .ant-modal.sheet-modal .ant-modal-header { margin: 0; padding: 18px 68px 12px !important; text-align: center; }
 .ant-modal.sheet-modal .ant-modal-title { min-height: 36px; display: flex; flex-direction: column; justify-content: center; font-size: 17px !important; font-weight: 600 !important; line-height: 1.35; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .ant-modal.sheet-modal .ant-modal-close { top: 18px !important; inset-inline-start: 20px !important; inset-inline-end: auto !important; width: 36px; height: 36px; color: #3a3a3c; }
 .ant-modal.sheet-modal .ant-modal-body { max-height: calc(100vh / var(--app-zoom) - 210px); overflow: hidden auto; padding: 8px 24px 24px !important; }
-.ant-modal.sheet-modal .ant-modal-footer { margin: 0; padding: 14px 24px !important; border-top: 1px solid rgba(60, 60, 67, 0.1) !important; }
-.sheet-modal .sheet-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; position: sticky; bottom: -24px; z-index: 3; margin: 22px -24px -24px; padding: 14px 24px; border-top: 1px solid rgba(60, 60, 67, 0.1); background: var(--sheet-bg); }
+.ant-modal.sheet-modal .ant-modal-footer { margin: 0; padding: 14px 24px !important; border-top: 0.5px solid rgba(60, 60, 67, 0.09) !important; }
+.sheet-modal .sheet-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; position: sticky; bottom: -24px; z-index: 3; margin: 22px -24px -24px; padding: 14px 24px; border-top: 0.5px solid rgba(60, 60, 67, 0.09); background: var(--sheet-bg); }
 .ant-modal.sheet-modal :is(.ant-modal-footer, .sheet-actions) .ant-btn { height: 40px !important; min-width: 96px; padding: 0 20px !important; border-radius: 999px !important; font-size: 14.5px; font-weight: 600 !important; }
 .ant-modal.sheet-modal :is(.ant-modal-footer, .sheet-actions) .ant-btn:not(.ant-btn-primary, .ant-btn-link) { border-color: transparent !important; background: rgba(118, 118, 128, 0.12) !important; color: #1d1d1f !important; box-shadow: none !important; }
 .ant-modal.sheet-modal :is(.ant-modal-footer, .sheet-actions) .ant-btn:not(.ant-btn-primary, .ant-btn-link):hover { background: rgba(118, 118, 128, 0.2) !important; }
 
 /* Hàng tự do: chữ bên trái, công tắc / giá trị bên phải */
 .sheet-row { position: relative; min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 16px; }
-.sheet-row:not(:last-child)::after { content: ''; position: absolute; left: 16px; right: 0; bottom: 0; height: 1px; background: rgba(60, 60, 67, 0.1); }
+.sheet-row:not(:last-child)::after { content: ''; position: absolute; left: 16px; right: 0; bottom: 0; height: 0.5px; background: rgba(60, 60, 67, 0.09); }
 label.sheet-row { cursor: pointer; }
 .sheet-row__text { min-width: 0; font-size: 14.5px; line-height: 1.4; color: #1d1d1f; }
 .sheet-row__text small { display: block; margin-top: 1px; font-size: 12.5px; color: #6e6e73; }

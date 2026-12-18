@@ -25,7 +25,7 @@ import java.util.Set;
 public class CompanyService {
 
     /** Trường được phép sắp xếp ở danh sách công ty. */
-    public static final Set<String> SORTABLE = Set.of("code", "name", "createdAt");
+    public static final Set<String> SORTABLE = Set.of("code", "name", "englishName", "createdAt");
 
     private final CompanyRepository companyRepository;
     private final vn.ksvh.qc.organization.domain.OrgUnitRepository orgUnitRepository;
@@ -37,7 +37,8 @@ public class CompanyService {
             String kw = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
             spec = spec.and((root, q, cb) -> cb.or(
                     cb.like(cb.lower(root.get("code")), kw),
-                    cb.like(cb.lower(root.get("name")), kw)));
+                    cb.like(cb.lower(root.get("name")), kw),
+                    cb.like(cb.lower(cb.coalesce(root.get("englishName"), "")), kw)));
         }
         if (active != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("active"), active));
@@ -91,6 +92,7 @@ public class CompanyService {
     private static void apply(Company c, CompanyRequest req, String code) {
         c.setCode(code);
         c.setName(req.name().trim());
+        c.setEnglishName(StringUtils.hasText(req.englishName()) ? req.englishName().trim() : null);
         c.setActive(req.active());
     }
 

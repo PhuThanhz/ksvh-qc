@@ -5,13 +5,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import vn.ksvh.qc.notification.dto.NotificationResponse;
 import vn.ksvh.qc.notification.dto.UnreadCountResponse;
 import vn.ksvh.qc.notification.service.NotificationService;
+import vn.ksvh.qc.notification.service.NotificationSseService;
 import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.shared.web.PageResponse;
 
@@ -23,6 +26,13 @@ public class NotificationController {
 
     private final NotificationService notificationService;
     private final vn.ksvh.qc.notification.service.NotificationDispatchService notificationDispatchService;
+    private final NotificationSseService notificationSseService;
+
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "Kênh SSE nhận thông báo real-time cho người dùng hiện tại")
+    public SseEmitter stream(@AuthenticationPrincipal Jwt jwt) {
+        return notificationSseService.subscribe(CurrentUser.from(jwt).id());
+    }
 
     @GetMapping
     @Operation(summary = "Danh sách thông báo của người dùng hiện tại (phân trang)")

@@ -6,8 +6,8 @@
 :root {
   --ov-bg: #f5f5f7;
   --ov-card: #ffffff;
-  --ov-line: rgba(60, 60, 67, 0.12);
-  --ov-field: rgba(60, 60, 67, 0.22);
+  --ov-line: rgba(60, 60, 67, 0.08);
+  --ov-field: rgba(60, 60, 67, 0.13);
   --ov-text: #1d1d1f;
   --ov-text-2: #6e6e73;
   --ov-blue: #2563eb;

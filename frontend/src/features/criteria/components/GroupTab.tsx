@@ -11,6 +11,7 @@ import type { Criterion, CriterionGroup } from '@/features/criteria/criteria.typ
 import { useCriterionGroups, useDeleteCriterionGroup } from '@/features/criteria/hooks/useCriteria'
 import { useCompanies } from '@/features/organizations/hooks/useOrganizations'
 import { getErrorMessage } from '@/lib/http'
+import { foldSearchText, matchesSearch } from '@/utils/search-text'
 
 export interface GroupTabProps {
   onSelectGroup: (groupId: number) => void
@@ -75,6 +76,9 @@ export function GroupTab({
     return (companies.data?.items ?? []).map((c) => ({
       value: c.id,
       label: `${c.code} – ${c.name}`,
+      code: c.code,
+      name: c.name,
+      englishName: c.englishName,
     }))
   }, [companies.data])
 
@@ -110,27 +114,43 @@ export function GroupTab({
       >
         <Select
           allowClear
-          placeholder="Tất cả công ty & dùng chung"
-          style={{ width: 260 }}
+          showSearch={{
+            filterOption: (input, o) =>
+              !!o && matchesSearch(foldSearchText(input), o.code, o.name, o.englishName),
+          }}
+          placeholder="Lọc theo công ty áp dụng"
+          style={{ flex: '0 1 360px', minWidth: 260 }}
           value={selectedCompanyId}
           onChange={(val) => setSelectedCompanyId(val)}
           options={companyFilterOptions}
           loading={companies.isLoading}
-        />
-        <Flex wrap gap={8} align="center" style={{ fontSize: 13, color: 'var(--app-text-secondary)' }}>
-          <span className="app-stat-chip">
-            Tổng: <strong style={{ color: 'var(--app-text)' }}>{stats.total}</strong> nhóm
-          </span>
-          <span className="app-stat-chip">
-            Tổng: <strong style={{ color: 'var(--app-text)' }}>{stats.totalCriteria}</strong> tiêu chí
-          </span>
-          {stats.emptyCount > 0 && (
-            <Tag color="warning" style={{ margin: 0, borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              {stats.emptyCount} nhóm chưa có tiêu chí
-            </Tag>
+          popupMatchSelectWidth={440}
+          classNames={{ popup: { root: 'company-popup' } }}
+          notFoundContent="Không tìm thấy công ty phù hợp"
+          optionRender={(o) => (
+            <div className="company-opt">
+              {o.data.code && <span className="company-opt__code">{o.data.code}</span>}
+              <span className="company-opt__name">{o.data.name}</span>
+              {o.data.englishName && <span className="company-opt__code">{o.data.englishName}</span>}
+            </div>
           )}
-        </Flex>
+          labelRender={(l) => <span title={String(l.label)}>{l.label}</span>}
+        />
       </AdvancedFilter>
+
+      <Flex wrap gap={8} align="center" style={{ fontSize: 13 }}>
+        <span className="app-stat-chip">
+          Tổng: <strong>{stats.total}</strong> nhóm
+        </span>
+        <span className="app-stat-chip">
+          Tổng: <strong>{stats.totalCriteria}</strong> tiêu chí
+        </span>
+        {stats.emptyCount > 0 && (
+          <Tag color="warning" style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            {stats.emptyCount} nhóm chưa có tiêu chí
+          </Tag>
+        )}
+      </Flex>
 
       <GroupTable
         groups={filteredGroups}

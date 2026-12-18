@@ -24,6 +24,9 @@ public class Company extends BaseEntity {
     @Column(nullable = false, length = 200)
     private String name;
 
+    @Column(name = "english_name", length = 200)
+    private String englishName;
+
     @Column(nullable = false)
     private boolean active = true;
 }

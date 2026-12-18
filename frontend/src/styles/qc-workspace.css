@@ -2594,7 +2594,47 @@
   font-variant-numeric: tabular-nums;
 }
 
+.qc-checkin-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qc-checkin-nav-btn {
+  flex: none;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  color: #007aff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.qc-checkin-nav-btn:hover {
+  background: #ffffff;
+  color: #0066d6;
+}
+
+.qc-checkin-nav-btn:active {
+  transform: scale(0.97);
+}
+
+.qc-checkin-nav-btn--full {
+  width: 100%;
+}
+
 .qc-checkin-btn {
+  flex: 1;
   width: 100%;
   height: 48px;
   border: none;
