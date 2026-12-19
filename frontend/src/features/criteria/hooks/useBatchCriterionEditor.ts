@@ -74,6 +74,9 @@ export function useBatchCriterionEditor(group: CriterionGroup | undefined, onDon
     try {
       await batchSave.mutateAsync(payloads)
       notify.success(`Đã thêm ${payloads.length} tiêu chí vào nhóm "${group.name}"`)
+      // Hook sống lâu hơn ngăn nhập: không dọn thì lần mở sau còn nguyên các dòng vừa lưu, bấm lưu lại sẽ tạo trùng.
+      setItems([newRow()])
+      pendingFocus.current = 0
       onDone()
     } catch (err) {
       notify.error(getErrorMessage(err))

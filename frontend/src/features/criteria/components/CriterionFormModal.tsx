@@ -14,6 +14,7 @@ import { CriterionSingleFields } from '@/features/criteria/components/CriterionS
 import type { Criterion, CriterionGroup } from '@/features/criteria/criteria.types'
 import { useBatchCriterionEditor } from '@/features/criteria/hooks/useBatchCriterionEditor'
 import { useCriteriaList, useSaveCriterion } from '@/features/criteria/hooks/useCriteria'
+import { useDefaultSortOrder } from '@/features/criteria/hooks/useDefaultSortOrder'
 import { criterionSchema, type CriterionFormValues } from '@/features/criteria/schemas/criteria.schema'
 import { applyFieldErrors, getErrorMessage } from '@/lib/http'
 import { nextSequentialCode, uniqueAcronymCode } from '@/utils/auto-code'
@@ -124,6 +125,8 @@ export function CriterionFormModal({
       : nextSequentialCode(groupPrefix, existingCodes, 2, '-')
     setValue('code', generated, { shouldValidate: false })
   }, [open, criterion, selectedGroupId, selectedGroup, watchedName, existingCodes, isCodeDirty, setValue])
+
+  useDefaultSortOrder({ enabled: open && !criterion && !formState.dirtyFields.sortOrder, group: selectedGroup, criteria: allCriteria.data?.items, setValue })
 
   const onSubmit = handleSubmit((v) =>
     save.mutate(
