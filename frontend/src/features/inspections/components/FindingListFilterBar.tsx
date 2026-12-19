@@ -17,10 +17,10 @@ export interface FindingListFilterBarProps {
 
 const DETAIL_STATUS_OPTIONS: { value: FindingStatus; label: string }[] = [
   { value: 'OPEN', label: 'Chờ phản hồi' },
-  { value: 'CONFIRMED', label: 'Đã xác nhận' },
+  { value: 'CONFIRMED', label: 'Chờ khắc phục' },
   { value: 'APPEALED', label: 'Đang khiếu nại' },
   { value: 'APPEAL_MEETING', label: 'Họp khiếu nại' },
-  { value: 'REMEDIATING', label: 'Đang khắc phục' },
+  { value: 'REMEDIATING', label: 'Đang khắc phục (quy trình cũ)' },
   { value: 'PENDING_VERIFICATION', label: 'Chờ thẩm tra' },
   { value: 'CLOSED', label: 'Đã đóng (Đạt yêu cầu)' },
   { value: 'DISMISSED', label: 'Đã huỷ bỏ' },

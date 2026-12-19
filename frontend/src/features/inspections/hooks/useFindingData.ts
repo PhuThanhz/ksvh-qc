@@ -4,7 +4,6 @@ import type {
   AppealReviewRequest,
   FindingAppealRequest,
   FindingConcludeAppealRequest,
-  FindingRemediationPlanRequest,
   FindingStatus,
   FindingSubmitRemediationRequest,
   FindingVerifyRequest,
@@ -70,10 +69,6 @@ export function useFindingMutations() {
     mutationFn: ({ id, body }: { id: Id; body: FindingConcludeAppealRequest }) => findingsApi.concludeAppeal(id, body),
     onSuccess: invalidate,
   })
-  const remediationPlan = useMutation({
-    mutationFn: ({ id, body }: { id: Id; body: FindingRemediationPlanRequest }) => findingsApi.remediationPlan(id, body),
-    onSuccess: invalidate,
-  })
   const submitRemediation = useMutation({
     mutationFn: ({ id, body }: { id: Id; body: FindingSubmitRemediationRequest }) => findingsApi.submitRemediation(id, body),
     onSuccess: invalidate,
@@ -83,5 +78,5 @@ export function useFindingMutations() {
     onSuccess: invalidate,
   })
 
-  return { confirm, appeal, submitReview, concludeAppeal, remediationPlan, submitRemediation, verify }
+  return { confirm, appeal, submitReview, concludeAppeal, submitRemediation, verify }
 }

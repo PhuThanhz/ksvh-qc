@@ -1,9 +1,13 @@
 package vn.ksvh.qc.inspection.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public record FindingSubmitRemediationRequest(
         @NotBlank(message = "Bắt buộc có ảnh/video bằng chứng khắc phục")
-        String remediationEvidenceUrls
+        String remediationEvidenceUrls,
+
+        @Size(max = 2000, message = "Ghi chú khắc phục tối đa 2000 ký tự")
+        String remediationNote
 ) {
 }

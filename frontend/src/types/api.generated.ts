@@ -651,22 +651,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/findings/{id}/remediation-plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["setRemediationPlan"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/findings/{id}/confirm": {
         parameters: {
             query?: never;
@@ -741,22 +725,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["batchVerify"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/findings/batch-remediation-plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["batchSetRemediationPlan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2568,6 +2536,7 @@ export interface components {
             findingEvidenceUrls: string;
             remediationPlan: string;
             remediationEvidenceUrls: string;
+            remediationNote: string;
             findingStatus: string;
         };
         InspectionResponse: {
@@ -2783,6 +2752,7 @@ export interface components {
             /** Format: date */
             remediationTargetDate: string;
             remediationEvidenceUrls: string;
+            remediationNote: string;
             /** Format: date-time */
             remediationSubmittedAt: string;
             verificationComment: string;
@@ -2809,11 +2779,7 @@ export interface components {
         };
         FindingSubmitRemediationRequest: {
             remediationEvidenceUrls: string;
-        };
-        FindingRemediationPlanRequest: {
-            remediationPlan: string;
-            /** Format: date */
-            remediationDeadline: string;
+            remediationNote?: string;
         };
         FindingConcludeAppealRequest: {
             /** @enum {string} */
@@ -2845,13 +2811,6 @@ export interface components {
             /** Format: int32 */
             successCount: number;
             message: string;
-        };
-        /** @description Yêu cầu lập kế hoạch khắc phục cho nhiều lỗi cùng lúc */
-        BatchRemediationPlanRequest: {
-            findingIds: number[];
-            remediationPlan: string;
-            /** Format: date */
-            remediationDeadline: string;
         };
         /** @description Yêu cầu xác nhận nhận lỗi hàng loạt (dành cho CHT) */
         BatchFindingConfirmRequest: {
@@ -3510,6 +3469,7 @@ export interface components {
             evidenceUrls: string;
             remediationPlan: string;
             remediationEvidenceUrls: string;
+            remediationNote: string;
             /** Format: date-time */
             remediationSubmittedAt: string;
             /** Format: date */
@@ -3678,14 +3638,12 @@ export type AppealReviewResponse = components['schemas']['AppealReviewResponse']
 export type FindingEventResponse = components['schemas']['FindingEventResponse'];
 export type FindingResponse = components['schemas']['FindingResponse'];
 export type FindingSubmitRemediationRequest = components['schemas']['FindingSubmitRemediationRequest'];
-export type FindingRemediationPlanRequest = components['schemas']['FindingRemediationPlanRequest'];
 export type FindingConcludeAppealRequest = components['schemas']['FindingConcludeAppealRequest'];
 export type FindingAppealRequest = components['schemas']['FindingAppealRequest'];
 export type AppealReviewRequest = components['schemas']['AppealReviewRequest'];
 export type BatchFindingVerifyRequest = components['schemas']['BatchFindingVerifyRequest'];
 export type BatchVerifyItem = components['schemas']['BatchVerifyItem'];
 export type BatchActionResultResponse = components['schemas']['BatchActionResultResponse'];
-export type BatchRemediationPlanRequest = components['schemas']['BatchRemediationPlanRequest'];
 export type BatchFindingConfirmRequest = components['schemas']['BatchFindingConfirmRequest'];
 export type EscalationRuleRequest = components['schemas']['EscalationRuleRequest'];
 export type EscalationRuleResponse = components['schemas']['EscalationRuleResponse'];
@@ -5379,32 +5337,6 @@ export interface operations {
             };
         };
     };
-    setRemediationPlan: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FindingRemediationPlanRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FindingResponse"];
-                };
-            };
-        };
-    };
     confirm: {
         parameters: {
             query?: never;
@@ -5515,30 +5447,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BatchFindingVerifyRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchActionResultResponse"];
-                };
-            };
-        };
-    };
-    batchSetRemediationPlan: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BatchRemediationPlanRequest"];
             };
         };
         responses: {

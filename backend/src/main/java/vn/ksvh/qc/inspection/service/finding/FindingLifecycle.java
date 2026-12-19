@@ -62,6 +62,12 @@ public class FindingLifecycle {
         }
     }
 
+    public void requireStatus(Finding f, String message, FindingStatus first, FindingStatus... others) {
+        if (f.getStatus() != first && !java.util.Arrays.asList(others).contains(f.getStatus())) {
+            throw new BusinessException(ErrorCode.FINDING_INVALID_STATE, message);
+        }
+    }
+
     public void transition(Finding f, FindingStatus to, FindingEventAction action, CurrentUser user, String note) {
         FindingStatus from = f.getStatus();
         f.setStatus(to);

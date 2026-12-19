@@ -142,7 +142,7 @@ public class PdfLayoutSupport {
             case "COMPLETED" -> "Hoàn thành";
             case "CANCELLED" -> "Đã huỷ";
             case "OPEN" -> "Mở";
-            case "CONFIRMED" -> "Đã xác nhận";
+            case "CONFIRMED" -> "Chờ khắc phục";
             case "APPEALED" -> "Đang khiếu nại";
             case "APPEAL_MEETING" -> "Chờ họp khiếu nại";
             case "REMEDIATING" -> "Đang khắc phục";

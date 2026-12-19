@@ -35,7 +35,7 @@ public class DashboardService {
 
     private static final String OPEN = "('OPEN','CONFIRMED','APPEALED','REMEDIATING','PENDING_VERIFICATION')";
     private static final Map<String, String> STATUS_LABELS = Map.of(
-            "OPEN", "Chờ xác nhận", "CONFIRMED", "Đã xác nhận", "APPEALED", "Đang khiếu nại",
+            "OPEN", "Chờ xác nhận", "CONFIRMED", "Chờ khắc phục", "APPEALED", "Đang khiếu nại",
             "REMEDIATING", "Đang khắc phục", "PENDING_VERIFICATION", "Chờ nghiệm thu",
             "CLOSED", "Đã đóng", "DISMISSED", "Đã bỏ");
     private static final List<String> STATUS_ORDER = List.of(

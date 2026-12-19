@@ -62,14 +62,6 @@ public class FindingService {
         return queryService.getPendingReviews(user);
     }
 
-    public FindingResponse setRemediationPlan(Long id, FindingRemediationPlanRequest req, CurrentUser user) {
-        return remediationService.setRemediationPlan(id, req, user);
-    }
-
-    public int batchSetRemediationPlan(BatchRemediationPlanRequest req, CurrentUser user) {
-        return remediationService.batchSetRemediationPlan(req, user);
-    }
-
     public FindingResponse submitRemediation(Long id, FindingSubmitRemediationRequest req, CurrentUser user) {
         return remediationService.submitRemediation(id, req, user);
     }

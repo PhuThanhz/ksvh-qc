@@ -78,6 +78,10 @@ public class Finding extends BaseEntity {
     @Column(name = "remediation_evidence_urls", columnDefinition = "text")
     private String remediationEvidenceUrls;
 
+    /** Ghi chú của Cửa hàng trưởng khi đánh dấu đã khắc phục. */
+    @Column(name = "remediation_note", columnDefinition = "text")
+    private String remediationNote;
+
     @Column(name = "remediation_submitted_at")
     private Instant remediationSubmittedAt;
 

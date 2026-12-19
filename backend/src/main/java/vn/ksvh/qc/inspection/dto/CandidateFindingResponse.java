@@ -23,6 +23,7 @@ public record CandidateFindingResponse(
         String evidenceUrls,
         String remediationPlan,
         String remediationEvidenceUrls,
+        String remediationNote,
         Instant remediationSubmittedAt,
         LocalDate deadlineDate
 ) {

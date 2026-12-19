@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { DatePicker, Form, Input, Radio } from 'antd'
-import dayjs from 'dayjs'
+import { Form, Input, Radio } from 'antd'
 import { useState } from 'react'
 import { SheetForm } from '@/components/data-entry/SheetForm'
 import { FormSection } from '@/components/data-entry/FormSection'
@@ -9,7 +8,7 @@ import { findingsApi } from '@/features/inspections/api/inspection.api'
 import type { FindingResponse } from '@/features/inspections/inspection.types'
 import { useNotify } from '@/hooks/useNotify'
 
-export type BatchActionType = 'CONFIRM' | 'PLAN' | 'VERIFY'
+export type BatchActionType = 'CONFIRM' | 'VERIFY'
 
 interface Props {
   open: boolean
@@ -30,9 +29,7 @@ export function FindingBatchActionModal({ open, actionType, findings, onClose, o
   const title =
     actionType === 'CONFIRM'
       ? `Xác nhận nhận lỗi hàng loạt (${findings.length} lỗi)`
-      : actionType === 'PLAN'
-        ? `Lập kế hoạch khắc phục chung (${findings.length} lỗi)`
-        : `Nghiệm thu đóng lỗi hàng loạt (${findings.length} lỗi)`
+      : `Nghiệm thu đóng lỗi hàng loạt (${findings.length} lỗi)`
 
   const handleSubmit = async () => {
     const vals = await form.validateFields().catch(() => null)
@@ -48,13 +45,6 @@ export function FindingBatchActionModal({ open, actionType, findings, onClose, o
           note: vals.note,
         })
         handleResult(res.successCount, res.failedCount, res.errors, 'xác nhận')
-      } else if (actionType === 'PLAN') {
-        const res = await findingsApi.batchRemediationPlan({
-          findingIds: ids,
-          remediationPlan: vals.remediationPlan,
-          targetDate: vals.targetDate.format('YYYY-MM-DD'),
-        })
-        handleResult(res.successCount, res.failedCount, res.errors, 'lập kế hoạch cho')
       } else if (actionType === 'VERIFY') {
         const res = await findingsApi.batchVerify({
           findingIds: ids,
@@ -90,21 +80,6 @@ export function FindingBatchActionModal({ open, actionType, findings, onClose, o
           <FormSection hint={`Nhà hàng đồng ý với ${findings.length} lỗi đã chọn.`}>
             <Form.Item name="note" label="Ghi chú">
               <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} placeholder="Không bắt buộc" />
-            </Form.Item>
-          </FormSection>
-        )}
-
-        {actionType === 'PLAN' && (
-          <FormSection hint={`Áp dụng chung cho ${findings.length} lỗi đã chọn.`}>
-            <Form.Item
-              name="remediationPlan"
-              label="Biện pháp khắc phục"
-              rules={[{ required: true, message: 'Vui lòng nhập kế hoạch khắc phục' }]}
-            >
-              <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} placeholder="Việc sẽ làm để khắc phục triệt để" />
-            </Form.Item>
-            <Form.Item name="targetDate" label="Hạn hoàn thành" rules={[{ required: true, message: 'Vui lòng chọn ngày hoàn thành' }]}>
-              <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} disabledDate={(d) => d.isBefore(dayjs(), 'day')} />
             </Form.Item>
           </FormSection>
         )}

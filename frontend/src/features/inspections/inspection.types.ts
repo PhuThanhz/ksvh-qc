@@ -18,6 +18,7 @@ export type InspectionItemResponse = Omit<
   | 'findingEvidenceUrls'
   | 'remediationPlan'
   | 'remediationEvidenceUrls'
+  | 'remediationNote'
   | 'groupName'
 > & {
   groupName?: string
@@ -29,6 +30,7 @@ export type InspectionItemResponse = Omit<
   findingEvidenceUrls?: string
   remediationPlan?: string
   remediationEvidenceUrls?: string
+  remediationNote?: string
   findingStatus?: string
 }
 

@@ -8,6 +8,7 @@ interface Props {
   findingEvidenceUrls?: string
   remediationPlan?: string
   remediationEvidenceUrls?: string
+  remediationNote?: string
 }
 
 export function FindingRemediationInfo({
@@ -16,6 +17,7 @@ export function FindingRemediationInfo({
   findingEvidenceUrls,
   remediationPlan,
   remediationEvidenceUrls,
+  remediationNote,
 }: Props) {
   if (!findingId) return null
 
@@ -23,6 +25,9 @@ export function FindingRemediationInfo({
   const remediationImages = remediationEvidenceUrls
     ? remediationEvidenceUrls.split(',').map((u) => u.trim()).filter(Boolean)
     : []
+
+  // Lỗi cũ (trước khi bỏ bước lập kế hoạch) chỉ có remediationPlan
+  const remediationText = remediationNote || remediationPlan
 
   return (
     <div
@@ -55,12 +60,12 @@ export function FindingRemediationInfo({
         </div>
       )}
 
-      {remediationPlan && (
+      {(remediationText || remediationImages.length > 0) && (
         <div style={{ marginTop: 6, borderTop: '1px dashed var(--app-border)', paddingTop: 6 }}>
           <div style={{ color: 'var(--app-success)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-            <CheckCircleOutlined /> Kế hoạch / Kết quả khắc phục từ nhà hàng:
+            <CheckCircleOutlined /> Kết quả khắc phục từ nhà hàng:
           </div>
-          <div style={{ marginTop: 2, color: 'var(--app-text-primary)' }}>{remediationPlan}</div>
+          {remediationText && <div style={{ marginTop: 2, color: 'var(--app-text-primary)' }}>{remediationText}</div>}
           {remediationImages.length > 0 && (
             <Space wrap style={{ marginTop: 4 }}>
               {remediationImages.map((u) => (

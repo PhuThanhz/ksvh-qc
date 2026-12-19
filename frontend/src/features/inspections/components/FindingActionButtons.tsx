@@ -3,7 +3,6 @@ import {
   CheckCircleOutlined,
   EyeOutlined,
   FileDoneOutlined,
-  FormOutlined,
   RollbackOutlined,
 } from '@ant-design/icons'
 import { ActionButton } from '@/components/data-display/TableActions'
@@ -82,22 +81,12 @@ export function FindingActionButtons({
         />
       )}
 
-      {r.status === 'CONFIRMED' && canRemediate && (
-        <ActionButton
-          tone="add"
-          icon={<FormOutlined />}
-          tooltip="Lập kế hoạch khắc phục"
-          ariaLabel={`Lập kế hoạch khắc phục lỗi ${code}`}
-          onClick={() => onAction(r, 'REMEDIATION_PLAN')}
-        />
-      )}
-
-      {r.status === 'REMEDIATING' && canRemediate && (
+      {(r.status === 'CONFIRMED' || r.status === 'REMEDIATING') && canRemediate && (
         <ActionButton
           tone="add"
           icon={<FileDoneOutlined />}
-          tooltip="Nộp bằng chứng khắc phục"
-          ariaLabel={`Nộp bằng chứng khắc phục lỗi ${code}`}
+          tooltip="Đánh dấu đã khắc phục"
+          ariaLabel={`Đánh dấu đã khắc phục lỗi ${code}`}
           onClick={() => onAction(r, 'SUBMIT_REMEDIATION')}
         />
       )}
