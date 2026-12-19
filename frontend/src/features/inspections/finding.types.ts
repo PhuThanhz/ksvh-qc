@@ -30,24 +30,10 @@ export type FindingSubmitRemediationRequest = Schemas['FindingSubmitRemediationR
 export type FindingConcludeAppealRequest = Schemas['FindingConcludeAppealRequest']
 export type FindingAppealRequest = Schemas['FindingAppealRequest']
 
-export interface BatchActionResultResponse {
-  total: number
-  successCount: number
-  failedCount: number
-  errors: string[]
-}
-
-export interface BatchFindingConfirmRequest {
-  findingIds: number[]
-  agreed: boolean
-  note?: string
-}
-
-export interface BatchFindingVerifyRequest {
-  findingIds: number[]
-  approved: boolean
-  note?: string
-}
+// Lấy từ kiểu sinh tự động để không lệch với backend (trước đây viết tay nên gửi/nhận sai trường).
+export type BatchActionResultResponse = Schemas['BatchActionResultResponse']
+export type BatchFindingConfirmRequest = Schemas['BatchFindingConfirmRequest']
+export type BatchFindingVerifyRequest = Schemas['BatchFindingVerifyRequest']
 
 export interface FindingFilter {
   page?: number

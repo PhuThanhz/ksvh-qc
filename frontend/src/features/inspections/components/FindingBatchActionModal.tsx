@@ -36,22 +36,17 @@ export function FindingBatchActionModal({ open, actionType, findings, onClose, o
     if (!vals) return // Lỗi đã hiện ngay tại ô còn thiếu
     try {
       setLoading(true)
-      const ids = findings.map((f) => f.id)
+      const note = vals.note?.trim() || undefined
 
       if (actionType === 'CONFIRM') {
-        const res = await findingsApi.batchConfirm({
-          findingIds: ids,
-          agreed: true,
-          note: vals.note,
-        })
-        handleResult(res.successCount, res.failedCount, res.errors, 'xác nhận')
+        const res = await findingsApi.batchConfirm({ findingIds: findings.map((f) => f.id), note })
+        notify.success(`Đã xác nhận thành công ${res.successCount} lỗi vi phạm`)
       } else if (actionType === 'VERIFY') {
+        // Backend nhận kết quả theo từng lỗi; màn này áp cùng một kết quả cho mọi lỗi đã chọn.
         const res = await findingsApi.batchVerify({
-          findingIds: ids,
-          approved: vals.approved,
-          note: vals.note,
+          items: findings.map((f) => ({ findingId: f.id, passed: vals.approved, comment: note })),
         })
-        handleResult(res.successCount, res.failedCount, res.errors, 'nghiệm thu')
+        notify.success(`Đã nghiệm thu thành công ${res.successCount} lỗi vi phạm`)
       }
 
       await qc.invalidateQueries({ queryKey: ['inspections'] })
@@ -62,14 +57,6 @@ export function FindingBatchActionModal({ open, actionType, findings, onClose, o
       notify.error((err as { message?: string })?.message ?? 'Đã có lỗi xảy ra')
     } finally {
       setLoading(false)
-    }
-  }
-
-  const handleResult = (success: number, failed: number, errors: string[], verb: string) => {
-    if (failed === 0) {
-      notify.success(`Đã ${verb} thành công ${success} lỗi vi phạm`)
-    } else {
-      notify.warning(`Đã ${verb} ${success}/${success + failed} lỗi. Lỗi: ${errors.join(', ')}`)
     }
   }
 

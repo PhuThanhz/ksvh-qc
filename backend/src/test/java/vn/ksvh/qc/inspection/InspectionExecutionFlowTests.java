@@ -74,6 +74,9 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
     @Autowired
     private FindingService findingService;
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
     @Test
     void completeEndToEndInspectionFlow() throws Exception {
         // 1. Setup Master Data
@@ -860,6 +863,33 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
         assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f1)).isEqualTo("CONFIRMED");
         assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f2)).isEqualTo("CONFIRMED");
+
+        // 2. Batch Verify: kết quả theo từng lỗi (f1 đạt, f2 chưa đạt)
+        // Test chạy chung một transaction với request nên Hibernate còn giữ bản CONFIRMED trong bộ nhớ:
+        // đẩy thay đổi xuống DB rồi xoá cache trước khi sửa trạng thái bằng SQL.
+        entityManager.flush();
+        entityManager.clear();
+        jdbc.update("UPDATE findings SET status = 'PENDING_VERIFICATION' WHERE id IN (?, ?)", f1, f2);
+        String[] verifierPerms = {PermissionCodes.INSPECTION_READ_OWN, PermissionCodes.FINDING_VERIFY};
+
+        // Payload kiểu cũ của giao diện (findingIds + approved) thiếu "items" → 400, không đổi trạng thái
+        mvc.perform(withJson(post("/api/v1/findings/batch-verify"),
+                        java.util.Map.of("findingIds", List.of(f1, f2), "approved", true)).with(as(qcUser, verifierPerms)))
+                .andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f1))
+                .isEqualTo("PENDING_VERIFICATION");
+
+        var batchVerifyReq = new BatchFindingVerifyRequest(List.of(
+                new BatchFindingVerifyRequest.BatchVerifyItem(f1, true, "Đạt"),
+                new BatchFindingVerifyRequest.BatchVerifyItem(f2, false, "Chưa sạch")));
+        mvc.perform(withJson(post("/api/v1/findings/batch-verify"), batchVerifyReq).with(as(qcUser, verifierPerms)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.successCount").value(2));
+
+        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f1)).isEqualTo("CLOSED");
+        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f2)).isEqualTo("CONFIRMED");
+        assertThat(jdbc.queryForObject("SELECT verification_comment FROM findings WHERE id = ?", String.class, f2))
+                .isEqualTo("Chưa sạch");
     }
 
     private long insertUser(String prefix, String roleCode) {
