@@ -32,6 +32,7 @@ public record InspectionResponse(
         List<String> topicNames,
         InspectionStatus status,
         String cancelReason,
+        @Schema(nullable = true) Instant acceptedAt,
         Double checkinLat,
         Double checkinLng,
         Double checkinDistanceM,
@@ -63,7 +64,7 @@ public record InspectionResponse(
     /** Bản sao kèm hạn chấm. */
     public InspectionResponse withDueDate(LocalDate due) {
         return new InspectionResponse(id, code, planId, restaurantId, restaurantName, templateId, templateName, inspectorId,
-                inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, checkinLat,
+                inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, acceptedAt, checkinLat,
                 checkinLng, checkinDistanceM, checkinAt, submittedAt, completedAt, acknowledgedAt, totalCriteria,
                 passedCriteria, failedCriteria, naCriteria, complianceScore, adjustedComplianceScore, totalRiskScore,
                 maxRiskLevel, notes, createdAt, items, due, restaurantLat, restaurantLng, restaurantCheckinRadiusM);
@@ -72,7 +73,7 @@ public record InspectionResponse(
     /** Bản sao kèm toạ độ & bán kính check-in của nhà hàng mục tiêu. */
     public InspectionResponse withRestaurantLocation(Double lat, Double lng, Integer radiusM) {
         return new InspectionResponse(id, code, planId, restaurantId, restaurantName, templateId, templateName, inspectorId,
-                inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, checkinLat,
+                inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, acceptedAt, checkinLat,
                 checkinLng, checkinDistanceM, checkinAt, submittedAt, completedAt, acknowledgedAt, totalCriteria,
                 passedCriteria, failedCriteria, naCriteria, complianceScore, adjustedComplianceScore, totalRiskScore,
                 maxRiskLevel, notes, createdAt, items, dueDate, lat, lng, radiusM);
@@ -134,6 +135,7 @@ public record InspectionResponse(
                 topicNames,
                 i.getStatus(),
                 i.getCancelReason(),
+                i.getAcceptedAt(),
                 i.getCheckinLat(),
                 i.getCheckinLng(),
                 i.getCheckinDistanceM(),
@@ -182,6 +184,7 @@ public record InspectionResponse(
                 topicNames,
                 i.getStatus(),
                 i.getCancelReason(),
+                i.getAcceptedAt(),
                 i.getCheckinLat(),
                 i.getCheckinLng(),
                 i.getCheckinDistanceM(),

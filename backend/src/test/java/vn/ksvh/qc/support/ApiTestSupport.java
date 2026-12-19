@@ -12,6 +12,8 @@ import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfig
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
@@ -19,8 +21,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import vn.ksvh.qc.media.service.ObjectStore;
 import vn.ksvh.qc.security.jwt.JwtService;
+import vn.ksvh.qc.security.permission.PermissionCodes;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -77,6 +81,19 @@ public abstract class ApiTestSupport {
     protected static JwtRequestPostProcessor as(Long uid, String... permissions) {
         return jwt().jwt(j -> j.claim(JwtService.CLAIM_UID, uid))
                 .authorities(Arrays.stream(permissions).<GrantedAuthority>map(SimpleGrantedAuthority::new).toList());
+    }
+
+    protected static JwtRequestPostProcessor asPlanner(long uid) {
+        return as(uid, PermissionCodes.PLAN_CREATE).jwt(j -> j
+                .claim(JwtService.CLAIM_UID, uid)
+                .claim(JwtService.CLAIM_PERMISSIONS, List.of(PermissionCodes.PLAN_CREATE)));
+    }
+
+    /** Chuyên viên nhận việc – bước bắt buộc trước khi check-in. */
+    protected void acceptInspection(long inspectionId, long inspectorId) throws Exception {
+        mvc.perform(MockMvcRequestBuilders.post("/api/v1/inspections/" + inspectionId + "/accept")
+                        .with(as(inspectorId, PermissionCodes.INSPECTION_PERFORM)))
+                .andExpect(MockMvcResultMatchers.status().isOk());
     }
 
     protected MockHttpServletRequestBuilder withJson(MockHttpServletRequestBuilder req, Object body) {

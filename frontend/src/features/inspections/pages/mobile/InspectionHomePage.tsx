@@ -1,5 +1,5 @@
-import { PlusOutlined } from '@ant-design/icons'
-import { Button, PullToRefresh } from 'antd-mobile'
+import { useQueryClient } from '@tanstack/react-query'
+import { PullToRefresh } from 'antd-mobile'
 import dayjs from 'dayjs'
 import { lazy, Suspense, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -12,10 +12,15 @@ import { PendingReviewsCard } from '@/features/inspections/components/mobile/Pen
 import { QcFindingList } from '@/features/inspections/components/mobile/QcFindingList'
 import { QcOverviewTab } from '@/features/inspections/components/mobile/QcOverviewTab'
 import { QcScheduleTab } from '@/features/inspections/components/mobile/QcScheduleTab'
+import { QcTodayWork } from '@/features/inspections/components/mobile/QcTodayWork'
 import {
+  inspectionKeys,
+  useFindingHistory,
   useFindings,
+  useInspectionHistory,
   useInspections,
   useMySchedule,
+  useMySubmissionsToday,
   useMyTasks,
   usePendingReviews,
 } from '@/features/inspections/hooks/useInspectionData'
@@ -25,11 +30,9 @@ import { PERMISSIONS, usePermission } from '@/permissions'
 const FindingActionModal = lazy(() =>
   import('@/features/inspections/components/FindingActionModal').then((m) => ({ default: m.FindingActionModal })),
 )
-const InspectionFormModal = lazy(() =>
-  import('@/features/inspections/components/InspectionFormModal').then((m) => ({ default: m.InspectionFormModal })),
-)
 
 export function InspectionHomePage() {
+  const queryClient = useQueryClient()
   const { user } = useSession()
   const { allows } = usePermission()
 
@@ -37,7 +40,6 @@ export function InspectionHomePage() {
   const canRespond = allows(PERMISSIONS.FINDING.RESPOND)
   const canRemediate = allows(PERMISSIONS.FINDING.REMEDIATE)
   const canVerify = allows(PERMISSIONS.FINDING.VERIFY)
-  const canCreateInspection = allows(PERMISSIONS.PLAN.CREATE) || canPerform
 
   const isStore = user?.roles?.includes('STORE_MANAGER') ?? false
   const [searchParams, setSearchParams] = useSearchParams()
@@ -47,26 +49,21 @@ export function InspectionHomePage() {
       ? rawTab
       : 'overview'
 
-  const setTab = (newTab: QcTabKey) => {
-    setSearchParams(
-      (prev) => {
-        prev.set('tab', newTab)
-        return prev
-      },
-      { replace: true },
-    )
-  }
+  const setTab = (newTab: QcTabKey) => setSearchParams({ tab: newTab })
 
   const scheduleFrom = dayjs().subtract(45, 'day').format('YYYY-MM-DD')
   const scheduleTo = dayjs().add(75, 'day').format('YYYY-MM-DD')
 
-  const { data: tasks = [], isLoading: loadingTasks, refetch: refetchTasks } = useMyTasks()
-  const { data: inspectionsPage, isLoading: loadingAllIns, refetch: refetchAllIns } = useInspections({ page: 0, size: 80 })
-  const { data: findingsPage, isLoading: loadingFindings, refetch: refetchFindings } = useFindings({ page: 0, size: 80 })
+  const { data: assignedTasks, isLoading: loadingTasks, isError: tasksError, refetch: refetchTasks } = useMyTasks()
+  const tasks = assignedTasks ?? []
+  const submissions = useMySubmissionsToday(canPerform && tab === 'overview')
+  const { data: inspectionsPage, refetch: refetchAllIns } = useInspections({ page: 0, size: 80 }, !canPerform && tab === 'overview')
+  const history = useInspectionHistory(canPerform ? user?.id : undefined, tab === 'tasks')
+  const { data: findingsPage, refetch: refetchFindings } = useFindings({ page: 0, size: 80 })
+  const findingHistory = useFindingHistory(tab === 'findings')
   const { data: pendingReviews = [], refetch: refetchReviews } = usePendingReviews()
   const { data: schedule = [], refetch: refetchSchedule } = useMySchedule({ from: scheduleFrom, to: scheduleTo })
 
-  const [createModal, setCreateModal] = useState(false)
   const [actionState, setActionState] = useState<{ open: boolean; action?: FindingActionType; finding?: FindingResponse }>({
     open: false,
   })
@@ -87,11 +84,26 @@ export function InspectionHomePage() {
   return (
     <PullToRefresh
       onRefresh={async () => {
-        await Promise.all([refetchTasks(), refetchAllIns(), refetchFindings(), refetchReviews(), refetchSchedule()])
+        if (tab === 'tasks') await Promise.all([refetchTasks(), history.refetch()])
+        else if (tab === 'findings') await Promise.all([findingHistory.refetch(), refetchReviews()])
+        else if (tab === 'schedule') await queryClient.invalidateQueries({ queryKey: [...inspectionKeys.plans(), 'my-schedule'] })
+        else if (canPerform) await Promise.all([refetchTasks(), submissions.refetch()])
+        else await Promise.all([refetchTasks(), refetchAllIns(), refetchFindings(), refetchReviews(), refetchSchedule()])
       }}
     >
-      <div className="qc-shell__container">
-        {tab === 'overview' && (
+      <div className="qc-shell__container qc-workbench">
+        {tab === 'overview' && (canPerform ? (
+          <QcTodayWork
+            fullName={user?.fullName}
+            roleTitle={roleTitle}
+            tasks={assignedTasks}
+            submissions={submissions.data}
+            tasksError={tasksError}
+            submissionsError={submissions.isError}
+            onRetryTasks={() => void refetchTasks()}
+            onRetrySubmissions={() => void submissions.refetch()}
+          />
+        ) : (
           <QcOverviewTab
             fullName={user?.fullName}
             roleTitle={roleTitle}
@@ -100,106 +112,65 @@ export function InspectionHomePage() {
             findings={allFindings}
             pendingReviews={pendingReviews}
             schedule={schedule}
-            canPerform={canPerform}
-            canCreateInspection={canCreateInspection}
             canRespond={canRespond}
             onSwitchTab={setTab}
-            onOpenCreate={() => setCreateModal(true)}
             onOpenFindingAction={onOpenAction}
           />
-        )}
+        ))}
 
         {tab === 'tasks' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              <div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
-                  Phiếu & Biên bản kiểm tra
-                </div>
-                <div style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.84)' }}>
-                  Quản lý toàn bộ phiếu kiểm tra được giao, đang thực hiện và đã hoàn thành
-                </div>
-              </div>
-              {canCreateInspection && (
-                <Button
-                  size="middle"
-                  style={{
-                    background: '#ffffff',
-                    color: '#0f172a',
-                    borderColor: '#ffffff',
-                    fontWeight: 700,
-                    borderRadius: 10,
-                  }}
-                  onClick={() => setCreateModal(true)}
-                >
-                  <PlusOutlined style={{ marginRight: 5 }} />
-                  Tạo phiếu kiểm tra
-                </Button>
-              )}
-            </div>
+          <section className="qc-page-section">
+            <header className="qc-page-heading">
+              <h1>{canPerform ? 'Việc của tôi' : 'Phiếu kiểm tra'}</h1>
+              {canPerform && <p>Nhận phiếu và theo dõi tiến độ kiểm tra.</p>}
+            </header>
 
             <InspectionTaskList
               tasks={tasks}
-              allInspections={allInspections}
-              loading={loadingTasks || loadingAllIns}
+              history={history.data?.pages.flatMap((page) => page.items)}
+              loading={loadingTasks || history.isLoading}
               canPerform={canPerform}
+              onRetry={tasksError || history.isError ? () => void Promise.all([refetchTasks(), history.refetch()]) : undefined}
+              loadMore={history.hasNextPage ? () => void history.fetchNextPage() : undefined}
+              loadingMore={history.isFetchingNextPage}
             />
-          </div>
+          </section>
         )}
 
         {tab === 'schedule' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
-                Lịch công tác kiểm tra
-              </div>
-              <div style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.84)' }}>
-                Theo dõi lịch phân công theo kế hoạch tháng, tiến độ đi cơ sở và phiếu đột xuất
-              </div>
-            </div>
+          <section className="qc-page-section">
+            <header className="qc-page-heading">
+              <h1>Lịch công tác</h1>
+              <p>Lịch kiểm tra được phân công cho bạn.</p>
+            </header>
             <QcScheduleTab canPerform={canPerform} />
-          </div>
+          </section>
         )}
 
         {tab === 'findings' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
-                Lỗi vi phạm & Nghiệm thu khắc phục
-              </div>
-              <div style={{ fontSize: 13, color: 'rgba(255, 255, 255, 0.84)' }}>
-                Xử lý điểm không phù hợp, thẩm định khiếu nại và nghiệm thu khắc phục tại nhà hàng
-              </div>
-            </div>
+          <section className="qc-page-section">
+            <header className="qc-page-heading">
+              <h1>Vi phạm & nghiệm thu</h1>
+              <p>Theo dõi lỗi và kết quả khắc phục tại nhà hàng.</p>
+            </header>
 
             <PendingReviewsCard pendingReviews={pendingReviews} onOpenAction={onOpenAction} />
             {canRespond && <AckInspectionList />}
 
             <QcFindingList
-              findings={allFindings}
-              loading={loadingFindings}
+              findings={findingHistory.data?.pages.flatMap((page) => page.items) ?? []}
+              loading={findingHistory.isLoading}
               canRespond={canRespond}
               canRemediate={canRemediate}
               canVerify={canVerify}
               onAction={onOpenAction}
+              onRetry={findingHistory.isError ? () => void findingHistory.refetch() : undefined}
+              loadMore={findingHistory.hasNextPage ? () => void findingHistory.fetchNextPage() : undefined}
+              loadingMore={findingHistory.isFetchingNextPage}
             />
-          </div>
+          </section>
         )}
 
-        {createModal && (
-          <Suspense fallback={null}>
-            <InspectionFormModal
-              open={createModal}
-              allowBatch={false}
-              onClose={() => {
-                setCreateModal(false)
-                void refetchTasks()
-                void refetchAllIns()
-                void refetchSchedule()
-              }}
-            />
-          </Suspense>
-        )}
         {actionState.open && actionState.action && actionState.finding && (
           <Suspense fallback={null}>
             <FindingActionModal
@@ -208,7 +179,7 @@ export function InspectionHomePage() {
               finding={actionState.finding}
               onClose={() => {
                 setActionState({ open: false })
-                void refetchFindings()
+                void queryClient.invalidateQueries({ queryKey: inspectionKeys.findings() })
                 void refetchReviews()
               }}
             />

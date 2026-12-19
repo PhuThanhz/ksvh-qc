@@ -443,6 +443,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inspections/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inspections/{id}/checkin": {
         parameters: {
             query?: never;
@@ -1596,6 +1612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inspections/my-submissions-today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mySubmissionsToday"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inspection-templates/options": {
         parameters: {
             query?: never;
@@ -2595,6 +2627,8 @@ export interface components {
             /** @enum {string} */
             status: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "AWAITING_ACK" | "COMPLETED" | "CANCELLED";
             cancelReason: string;
+            /** Format: date-time */
+            acceptedAt: string | null;
             /** Format: double */
             checkinLat: number;
             /** Format: double */
@@ -4978,6 +5012,28 @@ export interface operations {
             };
         };
     };
+    accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InspectionResponse"];
+                };
+            };
+        };
+    };
     checkin: {
         parameters: {
             query?: never;
@@ -6796,6 +6852,26 @@ export interface operations {
         };
     };
     myTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InspectionResponse"][];
+                };
+            };
+        };
+    };
+    mySubmissionsToday: {
         parameters: {
             query?: never;
             header?: never;

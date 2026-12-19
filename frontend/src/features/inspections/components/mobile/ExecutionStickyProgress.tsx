@@ -1,5 +1,3 @@
-import { CheckCircleOutlined } from '@ant-design/icons'
-
 interface Props {
   ratedCount: number
   totalCriteria: number
@@ -34,9 +32,7 @@ export function ExecutionStickyProgress({
             Đã chấm <b>{ratedCount}/{totalCriteria}</b>
           </span>
           {lastSavedAt && (
-            <span className="qc-draft-pill">
-              <CheckCircleOutlined /> Lưu nháp {formatTime(lastSavedAt)}
-            </span>
+            <span>Đã lưu {formatTime(lastSavedAt)}</span>
           )}
         </span>
         <span className="ios-progress__counts">

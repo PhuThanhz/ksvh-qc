@@ -54,6 +54,7 @@ export function useInspectionDraft(insId: number, status?: string) {
   const [overrides, setOverrides] = useState<Record<number, Partial<CriterionRating>>>(initialDraft.overrides)
 
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(initialDraft.savedAt)
+  const discardedRef = useRef(false)
   const latestRef = useRef({ overrides, insId, status })
   useEffect(() => {
     latestRef.current = { overrides, insId, status }
@@ -81,7 +82,8 @@ export function useInspectionDraft(insId: number, status?: string) {
     })
   }, [])
 
-  const { isOnline, pendingCount, isSyncing, syncError, syncPending } = useOfflineSync(insId, {
+  const editingId = status === 'IN_PROGRESS' ? insId : undefined
+  const { isOnline, pendingCount, isSyncing, syncError, syncPending } = useOfflineSync(editingId, {
     referencedIds,
     requiredIds,
     onSynced,
@@ -90,6 +92,7 @@ export function useInspectionDraft(insId: number, status?: string) {
   useEffect(() => {
     if (status === 'IN_PROGRESS' && Object.keys(overrides).length > 0) {
       const timer = window.setTimeout(() => {
+        if (discardedRef.current) return
         const saved = writePersistedDraft(insId, overrides)
         if (saved) setLastSavedAt(saved)
       }, SAVE_DEBOUNCE_MS)
@@ -99,12 +102,11 @@ export function useInspectionDraft(insId: number, status?: string) {
     }
   }, [overrides, insId, status])
 
-  // Flush draft immediately on unmount, app backgrounding (visibilitychange), or tab close (pagehide)
-  // so mobile Safari/Chrome never loses in-progress ratings when switching apps or losing signal.
+  // Lưu ngay khi rời màn chấm hoặc chuyển ứng dụng, kể cả khi chưa hết thời gian debounce.
   useEffect(() => {
     const flushNow = () => {
       const { overrides: cur, insId: curId, status: curStatus } = latestRef.current
-      if (curStatus === 'IN_PROGRESS' && Object.keys(cur).length > 0) {
+      if (!discardedRef.current && curStatus === 'IN_PROGRESS' && Object.keys(cur).length > 0) {
         writePersistedDraft(curId, cur)
       }
     }
@@ -133,6 +135,8 @@ export function useInspectionDraft(insId: number, status?: string) {
   }, [])
 
   const clearDraft = useCallback(() => {
+    // Sau khi nộp, timer và cleanup khi rời màn chấm đều phải bỏ qua bản nháp cũ.
+    discardedRef.current = true
     removePersistedDraft(insId)
   }, [insId])
 
@@ -142,7 +146,7 @@ export function useInspectionDraft(insId: number, status?: string) {
     comment?: string
     evidenceUrls?: string
   }): CriterionRating => {
-    const o = overrides[it.criterionId]
+    const o = status === 'IN_PROGRESS' ? overrides[it.criterionId] : undefined
     return {
       result: o?.result ?? it.result ?? 'UNRATED',
       comment: o?.comment ?? it.comment ?? '',

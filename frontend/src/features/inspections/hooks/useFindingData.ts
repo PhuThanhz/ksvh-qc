@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { findingsApi } from '@/features/inspections/api/inspection.api'
 import type {
   AppealReviewRequest,
@@ -24,6 +24,16 @@ export function useFindings(params?: {
     queryKey: inspectionKeys.findingList(params),
     queryFn: () => findingsApi.list(params),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useFindingHistory(enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: [...inspectionKeys.findings(), 'history'],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => findingsApi.list({ page: pageParam, size: 80 }),
+    getNextPageParam: (lastPage, _pages, page) => page + 1 < lastPage.totalPages ? page + 1 : undefined,
+    enabled,
   })
 }
 

@@ -33,46 +33,39 @@ export function useRoadRoute(
   targetLng?: number | null,
   straightDistanceM?: number | null,
 ): RoadRoute | null {
-  const [route, setRoute] = useState<RoadRoute | null>(null)
-  const shouldFetch =
-    userLat != null &&
-    userLng != null &&
-    targetLat != null &&
-    targetLng != null &&
-    straightDistanceM != null &&
-    straightDistanceM > 200
+  const [result, setResult] = useState<{ url: string; route: RoadRoute } | null>(null)
 
   // Làm tròn 4 chữ số thập phân (~11m) để tránh gọi lại liên tục khi GPS dao động nhẹ
   const uLat = userLat != null ? Number(userLat.toFixed(4)) : null
   const uLng = userLng != null ? Number(userLng.toFixed(4)) : null
   const tLat = targetLat != null ? Number(targetLat.toFixed(4)) : null
   const tLng = targetLng != null ? Number(targetLng.toFixed(4)) : null
+  const url = uLat != null && uLng != null && tLat != null && tLng != null && (straightDistanceM ?? 0) > 200
+    ? `https://router.project-osrm.org/route/v1/driving/${uLng},${uLat};${tLng},${tLat}?overview=full&geometries=geojson`
+    : null
 
   useEffect(() => {
-    if (!shouldFetch || uLat == null || uLng == null || tLat == null || tLng == null) return
+    if (!url) return
     const ctrl = new AbortController()
     const timer = window.setTimeout(() => ctrl.abort(), 5000)
-    const url = `https://router.project-osrm.org/route/v1/driving/${uLng},${uLat};${tLng},${tLat}?overview=full&geometries=geojson`
 
     fetch(url, { signal: ctrl.signal })
       .then((res) => (res.ok ? (res.json() as Promise<OsrmResponse>) : null))
       .then((data) => {
         const first = data?.code === 'Ok' ? data.routes?.[0] : undefined
         const coords = first?.geometry?.coordinates
-        if (first && coords && coords.length >= 2) {
-          setRoute({ coords, distanceM: first.distance, durationSec: first.duration })
-        } else {
-          setRoute(null)
+        if (!ctrl.signal.aborted && first && coords && coords.length >= 2) {
+          setResult({ url, route: { coords, distanceM: first.distance, durationSec: first.duration } })
         }
       })
-      .catch(() => setRoute(null))
+      .catch(() => undefined)
       .finally(() => window.clearTimeout(timer))
 
     return () => {
       window.clearTimeout(timer)
       ctrl.abort()
     }
-  }, [shouldFetch, uLat, uLng, tLat, tLng])
+  }, [url])
 
-  return shouldFetch ? route : null
+  return result?.url === url ? result.route : null
 }

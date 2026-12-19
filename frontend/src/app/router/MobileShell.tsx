@@ -1,6 +1,5 @@
 import {
   AlertOutlined,
-  BellOutlined,
   CalendarOutlined,
   CheckSquareOutlined,
   DashboardOutlined,
@@ -20,12 +19,13 @@ import { FloatingTabBar } from '@/components/layout/FloatingTabBar'
 import { SideNav } from '@/components/layout/SideNav'
 import { ROUTES } from '@/constants/routes'
 import { useLogout, useSession } from '@/features/auth'
+import { isAwaitingAcceptance } from '@/features/inspections/components/mobile/taskFilters'
 import { useFindings, useMyTasks } from '@/features/inspections/hooks/useInspectionData'
-import { NotificationBell, PushInvite, unregisterPushDevice, usePushSync, useUnreadCount } from '@/features/notifications'
+import { NotificationBell, PushInvite, unregisterPushDevice, usePushSync } from '@/features/notifications'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
 import { usePwa } from '@/hooks/usePwa'
-import { AREA_ACCESS, satisfies } from '@/permissions'
+import { AREA_ACCESS, PERMISSIONS, satisfies } from '@/permissions'
 import { requestInstall } from '@/lib/pwa/pwa'
 import { QcAccountSheet } from './QcAccountSheet'
 
@@ -73,7 +73,6 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const [searchParams] = useSearchParams()
 
   const [userMenuOpen, setUserMenuOpen] = useState(false)
-  const [notifOpen, setNotifOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const { isStandalone } = usePwa()
@@ -81,10 +80,9 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
 
   const { data: myTasks } = useMyTasks()
   const { data: findingsPage } = useFindings({ page: 0, size: 50 })
-  const { data: unreadData } = useUnreadCount()
-  const unreadCount = unreadData?.unreadCount ?? 0
 
-  const activeTaskCount = myTasks?.length ?? 0
+  const canPerform = satisfies(user, PERMISSIONS.INSPECTION.PERFORM)
+  const newTaskCount = myTasks?.filter(isAwaitingAcceptance).length ?? 0
   const urgentFindingCount = (findingsPage?.items ?? []).filter(
     (f) => f.status === 'OPEN' || f.status === 'CONFIRMED' || f.status === 'REMEDIATING' || f.status === 'PENDING_VERIFICATION',
   ).length
@@ -122,8 +120,8 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
       : 'overview'
 
   const navItems: { key: QcTabKey; label: string; shortLabel: string; icon: ReactNode; badge?: number }[] = [
-    { key: 'overview', label: 'Tổng quan', shortLabel: 'Tổng quan', icon: <HomeFilled /> },
-    { key: 'tasks', label: 'Phiếu kiểm tra', shortLabel: 'Kiểm tra', icon: <CheckSquareOutlined />, badge: activeTaskCount },
+    { key: 'overview', label: 'Trang chủ', shortLabel: 'Trang chủ', icon: <HomeFilled /> },
+    { key: 'tasks', label: canPerform ? 'Việc của tôi' : 'Phiếu kiểm tra', shortLabel: canPerform ? 'Việc của tôi' : 'Kiểm tra', icon: <CheckSquareOutlined />, badge: newTaskCount },
     { key: 'schedule', label: 'Lịch công việc', shortLabel: 'Lịch việc', icon: <CalendarOutlined /> },
     { key: 'findings', label: 'Lỗi & Nghiệm thu', shortLabel: 'Vi phạm', icon: <AlertOutlined />, badge: urgentFindingCount },
   ]
@@ -148,21 +146,18 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
     />
   )
 
-  // Điện thoại: 6 tab đều nhau kiểu Apple dock, Thông báo nằm ngay cạnh Tài khoản.
-  const byKey = (k: QcTabKey) => navItems.find((i) => i.key === k)!
   const tabBarItems = [
-    ...(['overview', 'tasks', 'schedule', 'findings'] as const).map((k) => ({ ...byKey(k), label: byKey(k).shortLabel })),
-    { key: 'notifications' as const, label: 'Thông báo', icon: <BellOutlined />, badge: unreadCount },
+    ...navItems.map((item) => ({ ...item, label: item.shortLabel })),
     { key: 'account' as const, label: 'Tài khoản', icon: <UserOutlined /> },
   ]
+  const activeMobileTab = userMenuOpen || location.pathname === ROUTES.qc.profile ? 'account' : currentTab
   const mobileFooter = isExecuteScreen ? null : (
     <FloatingTabBar
       ariaLabel="Điều hướng KSVH"
       items={tabBarItems}
-      activeKey={userMenuOpen ? 'account' : notifOpen ? 'notifications' : currentTab}
+      activeKey={activeMobileTab}
       onChange={(key) => {
         if (key === 'account') setUserMenuOpen(true)
-        else if (key === 'notifications') setNotifOpen(true)
         else navigate(`/qc?tab=${key}`)
       }}
     />
@@ -174,50 +169,36 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
         title={
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
             <AppLogo size={36} tile />
-            <div className="qc-shell__brand-text" style={{ lineHeight: 1.15 }}>
-              <div style={{ fontWeight: 700, fontSize: 15.5, letterSpacing: '0.06em', color: '#ffffff' }}>KSVH QC</div>
-              <div
-                style={{
-                  fontSize: 9,
-                  fontWeight: 500,
-                  letterSpacing: '0.2em',
-                  textTransform: 'uppercase',
-                  color: 'rgba(255, 255, 255, 0.72)',
-                }}
-              >
-                Kiểm soát vận hành
-              </div>
+            <div className="qc-shell__brand-text">
+              <div className="qc-shell__brand-title">KSVH QC</div>
+              <div className="qc-shell__brand-caption">Kiểm soát vận hành</div>
             </div>
           </div>
         }
         documentTitle="KSVH QC"
         rootPath={ROUTES.qc.root}
+        hideBack={isExecuteScreen}
         tabs={tabs}
         sidebar={sidebar}
         footer={mobileFooter}
         headerRight={
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="qc-shell__date-chip">{todayLabel}</span>
-            {/* Đổi chủ đề / hình nền nằm trong menu tài khoản (bấm vào tên) để thanh đầu gọn hơn. */}
-            <NotificationBell open={notifOpen} onOpenChange={setNotifOpen} />
-            <div
-              role="button"
-              tabIndex={0}
+            <NotificationBell />
+            <button
+              type="button"
               aria-label="Tài khoản cá nhân"
-              className="qc-shell__user-pill"
+              className={isExecuteScreen ? 'qc-shell__user-pill' : 'qc-shell__user-pill qc-shell__user-pill--desktop'}
               onClick={() => setUserMenuOpen(true)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') setUserMenuOpen(true)
-              }}
             >
-              <div className="qc-shell__user-label">
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: '#ffffff' }}>{displayName}</div>
-                <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.74)' }}>{roleLabel}</div>
-              </div>
-              <div className="qc-shell__avatar" aria-hidden>
+              <span className="qc-shell__user-label">
+                <span className="qc-shell__user-name">{displayName}</span>
+                <span className="qc-shell__user-role">{roleLabel}</span>
+              </span>
+              <span className="qc-shell__avatar" aria-hidden>
                 {userInitial}
-              </div>
-            </div>
+              </span>
+            </button>
 
             <QcAccountSheet
               open={userMenuOpen}

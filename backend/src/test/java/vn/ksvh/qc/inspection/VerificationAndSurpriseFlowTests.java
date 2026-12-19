@@ -63,6 +63,7 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
     @Test
     void completeVerificationInspectionLifecycle() throws Exception {
         long qcUser = insertUser("qc_ver", RoleCodes.KSVH_INSPECTOR);
+        long planner = insertUser("lead_ver", RoleCodes.KSVH_LEAD);
         long chtUser = insertUser("cht_ver", RoleCodes.STORE_MANAGER);
         long companyId = createCompany("C-VER-" + suffix);
         long storeId = createStore(companyId, "ST-VER-" + suffix, 10.762622, 106.660172, 150, chtUser);
@@ -103,7 +104,7 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
                 "VER-BAD-" + suffix, null, storeId, null, qcUser,
                 InspectionKind.VERIFICATION, InspectionMode.REMOTE, null, "Test", List.of(fRem.getId())
         );
-        mvc.perform(withJson(post("/api/v1/inspections"), badReq).with(as(qcUser, QC_PERMS)))
+        mvc.perform(withJson(post("/api/v1/inspections"), badReq).with(asPlanner(planner)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("chưa gửi bằng chứng khắc phục")));
 
@@ -121,7 +122,10 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
                 List.of(f1.getId(), f2.getId())
         );
 
-        String createRes = mvc.perform(withJson(post("/api/v1/inspections"), createReq).with(as(qcUser, QC_PERMS)))
+        mvc.perform(withJson(post("/api/v1/inspections"), createReq)
+                        .with(as(qcUser, PermissionCodes.INSPECTION_PERFORM, PermissionCodes.FINDING_VERIFY)))
+                .andExpect(status().isForbidden());
+        String createRes = mvc.perform(withJson(post("/api/v1/inspections"), createReq).with(asPlanner(planner)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.inspectionType").value("VERIFICATION"))
                 .andExpect(jsonPath("$.status").value("ASSIGNED"))
@@ -137,6 +141,7 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
                 .andExpect(jsonPath("$[0].remediationPlan").isNotEmpty());
 
         // 6. Checkin (REMOTE mode -> locationStatus REMOTE)
+        acceptInspection(verInsId, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + verInsId + "/checkin"), new InspectionCheckinRequest(null, null))
                         .with(as(qcUser, QC_PERMS)))
                 .andExpect(status().isOk())
@@ -183,6 +188,7 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
     @Test
     void verificationInspectionValidationErrors() throws Exception {
         long qcUser = insertUser("qc_err", RoleCodes.KSVH_INSPECTOR);
+        long planner = insertUser("lead_err", RoleCodes.KSVH_LEAD);
         long companyId = createCompany("C-ERR-" + suffix);
         long storeId = createStore(companyId, "ST-ERR-" + suffix, 10.762622, 106.660172, 150, qcUser);
 
@@ -199,7 +205,7 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
                 "Test rỗng"
         );
 
-        mvc.perform(withJson(post("/api/v1/inspections"), createReq).with(as(qcUser, QC_PERMS)))
+        mvc.perform(withJson(post("/api/v1/inspections"), createReq).with(asPlanner(planner)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Nhà hàng này hiện không có lỗi nào đang chờ nghiệm thu kết quả khắc phục"));
 
@@ -216,7 +222,7 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
                 "Batch verification"
         );
 
-        mvc.perform(withJson(post("/api/v1/inspections/batch"), batchReq).with(as(qcUser, QC_PERMS)))
+        mvc.perform(withJson(post("/api/v1/inspections/batch"), batchReq).with(asPlanner(planner)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Phiếu kiểm tra kết quả khắc phục chỉ được tạo đơn lẻ cho từng nhà hàng"));
     }

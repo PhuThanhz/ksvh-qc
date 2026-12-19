@@ -1,0 +1,43 @@
+/* ==========================================================================
+   VIÊN LỌC & THANH CHỌN dùng chung – components/data-entry/FilterChips.tsx, SegmentedTabs.tsx
+   Đang chọn: viên lọc xanh nhạt chữ xanh, thanh chọn phím trắng. Không dùng nền đen.
+   ========================================================================== */
+:is(.ui-chip, .ui-seg__item) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  font: inherit;
+  letter-spacing: -0.01em;
+  color: #1d1d1f;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+:is(.ui-chip, .ui-seg__item):active { opacity: 0.6; }
+.ui-count { font-weight: 400; font-variant-numeric: tabular-nums; color: #6e6e73; }
+
+.ui-chips { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ui-chips::-webkit-scrollbar, .ui-seg::-webkit-scrollbar { display: none; }
+.ui-chips--wrap { flex-wrap: wrap; }
+.ui-chip { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(118, 118, 128, 0.12); font-size: 14px; font-weight: 500; }
+.ui-chip:hover { background: rgba(118, 118, 128, 0.18); }
+.ui-chip[aria-selected='true'] { background: rgba(0, 122, 255, 0.13); color: #0066d6; font-weight: 600; }
+.ui-chip[aria-selected='true'] .ui-count { color: inherit; }
+.ui-chip__dot { width: 7px; height: 7px; border-radius: 50%; }
+
+.ui-seg { display: flex; gap: 2px; min-width: 0; padding: 2px; overflow-x: auto; scrollbar-width: none; border-radius: 10px; background: rgba(118, 118, 128, 0.12); }
+.ui-seg__item { flex: 1 0 auto; min-height: 36px; padding: 0 8px; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 500; }
+.ui-seg__item[aria-selected='true'] { background: #ffffff; font-weight: 600; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); }
+/* Nổi trên bản đồ */
+.ui-seg--floating { border-radius: 999px; background: rgba(235, 235, 240, 0.9); }
+.ui-seg--floating .ui-seg__item { min-height: 32px; padding: 0 12px; border-radius: 999px; }
+
+.notif-tabs { margin: 8px 10px 4px; }
+.criterion-mode-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.criterion-mode-bar .ui-seg__item { padding: 0 14px; }
+
+@media (min-width: 700px) { .ui-chips { flex-wrap: wrap; } }
+.qc-cal-toolbar .ui-seg { flex: 1 1 auto; }

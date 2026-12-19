@@ -32,6 +32,12 @@ public class InspectionAccess {
         return user.has(PermissionCodes.INSPECTION_READ_ALL);
     }
 
+    static void requireCreate(CurrentUser user) {
+        if (!user.has(PermissionCodes.PLAN_CREATE)) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED, "Bạn không có quyền tạo phiếu kiểm tra");
+        }
+    }
+
     /** Điều kiện lọc danh sách phiếu theo phạm vi người dùng; {@code null} = không giới hạn. */
     public Specification<Inspection> inspectionScope(CurrentUser user) {
         if (canReadAll(user)) {

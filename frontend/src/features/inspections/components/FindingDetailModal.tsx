@@ -19,6 +19,7 @@ import { FINDING_STATUS_TAG, type FindingResponse } from '@/features/inspections
 import { useFinding } from '@/features/inspections/hooks/useInspectionData'
 import { reportApi } from '@/features/reports/api/report.api'
 import { useNotify } from '@/hooks/useNotify'
+import { PERMISSIONS, usePermission } from '@/permissions'
 import { formatDate, formatDateTime } from '@/utils/format-date'
 
 interface Props {
@@ -88,6 +89,8 @@ export function FindingDetailModal({ open, findingId, onClose }: Props) {
   const { data: finding, isLoading } = useFinding(findingId)
   const [downloadingPdf, setDownloadingPdf] = useState(false)
   const notify = useNotify()
+  const { canAny } = usePermission()
+  const canExport = canAny([PERMISSIONS.REPORT.READ, PERMISSIONS.INSPECTION.READ_ALL, PERMISSIONS.FINDING.RESPOND])
 
   const handleExportM4Pdf = async () => {
     if (!finding?.id) return
@@ -127,7 +130,7 @@ export function FindingDetailModal({ open, findingId, onClose }: Props) {
       tabs={finding ? findingTabs(finding) : undefined}
       audit={finding && { createdAt: formatDateTime(finding.createdAt) }}
       actions={
-        finding?.riskLevelCode === 'M4' && (
+        canExport && finding?.riskLevelCode === 'M4' && (
           <Button danger icon={<FilePdfOutlined />} loading={downloadingPdf} onClick={handleExportM4Pdf}>
             Biên bản M4 (PDF)
           </Button>

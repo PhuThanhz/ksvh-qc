@@ -36,6 +36,10 @@ public class InspectionService {
         return queryService.listMyInspections(inspectorId);
     }
 
+    public List<InspectionResponse> listMySubmissionsToday(Long inspectorId) {
+        return queryService.listMySubmissionsToday(inspectorId);
+    }
+
     public List<InspectionResponse> listTeamTasks() {
         return queryService.listTeamTasks();
     }
@@ -58,6 +62,10 @@ public class InspectionService {
 
     public List<InspectionResponse> createBatch(InspectionBatchCreateRequest req, CurrentUser user) {
         return creationService.createBatch(req, user);
+    }
+
+    public InspectionResponse accept(Long id, CurrentUser user) {
+        return executionService.accept(id, user);
     }
 
     public InspectionResponse checkin(Long id, InspectionCheckinRequest req, CurrentUser user) {

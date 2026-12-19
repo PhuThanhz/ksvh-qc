@@ -1,4 +1,3 @@
-import { CheckCircleFilled, ShopOutlined } from '@ant-design/icons'
 import { Button } from 'antd-mobile'
 import dayjs from 'dayjs'
 import { getScheduleItemTone, getScheduleKindMeta } from './schedule.utils'
@@ -49,7 +48,6 @@ export function QcScheduleKanbanView({ items, canPerform, onOpenInspection }: Pr
                       </div>
 
                       <div className="qc-kanban__name">
-                        <ShopOutlined style={{ color: '#007aff', marginRight: 5, fontSize: 12.5 }} />
                         {it.restaurantName ?? `Nhà hàng #${it.restaurantId}`}
                       </div>
 
@@ -66,7 +64,6 @@ export function QcScheduleKanbanView({ items, canPerform, onOpenInspection }: Pr
                               className="qc-kanban__score"
                               style={{ color: Number(it.complianceScore) >= 85 ? '#248a3d' : '#c93400' }}
                             >
-                              <CheckCircleFilled style={{ marginRight: 4 }} />
                               {Number(it.complianceScore).toFixed(1)}%
                             </span>
                           ) : (
@@ -74,12 +71,10 @@ export function QcScheduleKanbanView({ items, canPerform, onOpenInspection }: Pr
                           )}
                           {it.inspectionId && (
                             <Button
-                              size="mini"
-                              color={isActionable ? 'primary' : 'default'}
-                              fill={isActionable ? 'solid' : 'outline'}
+                              className={`qc-btn qc-btn--small ${isActionable ? 'qc-btn--filled' : 'qc-btn--gray'}`}
                               onClick={() => onOpenInspection(it.inspectionId!)}
                             >
-                              {isActionable ? 'Chấm phiếu' : 'Xem phiếu'}
+                              {isActionable && it.inspectionStatus === 'IN_PROGRESS' ? 'Chấm tiếp' : 'Mở phiếu'}
                             </Button>
                           )}
                         </div>

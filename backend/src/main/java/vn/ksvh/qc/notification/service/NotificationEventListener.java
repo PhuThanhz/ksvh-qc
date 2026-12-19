@@ -98,7 +98,7 @@ public class NotificationEventListener {
                     NotificationType.INSPECTION_ASSIGNED,
                     "Bạn được phân công kiểm tra theo kế hoạch",
                     "Kế hoạch " + event.planCode() + " đã được duyệt. Bạn có phiếu kiểm tra mới được phân công.",
-                    "/qc?tab=tasks"
+                    "/qc?tab=tasks&task=receive"
             );
         }
     }
@@ -127,7 +127,7 @@ public class NotificationEventListener {
                 NotificationType.INSPECTION_ASSIGNED,
                 "Bạn được phân công phiếu kiểm tra mới",
                 "Phiếu " + event.inspectionCode() + " tại " + event.restaurantName() + " (" + kindLabel(event.inspectionType()) + ")",
-                "/qc?tab=tasks"
+                "/qc?tab=tasks&task=receive"
         );
     }
 

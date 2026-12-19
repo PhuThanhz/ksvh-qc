@@ -52,7 +52,7 @@ Dạng `module:action[:scope]`, khai báo trong `PermissionCodes` + `enum Permis
 | `criteria:read` | xem tiêu chí, mẫu phiếu, cấu hình rủi ro | ✓ | ✓ | ✓ | ✓ | ✓ | | | ✓ |
 | `criteria:manage` | sửa danh mục 5–9 | | ✓ | | | | | | |
 | `plan:read` | xem kế hoạch | | | ✓ | ✓ | | | | |
-| `plan:create` | lập, sửa, gửi duyệt kế hoạch | | | ✓ | | | | | |
+| `plan:create` | lập, sửa, gửi duyệt kế hoạch; tạo phiếu lẻ / hàng loạt | | | ✓ | | | | | |
 | `plan:approve` | duyệt / từ chối kế hoạch | | | | ✓ | | | | |
 | `inspection:read:all` | xem mọi phiếu | | ✓ | ✓ | ✓ | | | | ✓ |
 | `inspection:read:own` | xem phiếu liên quan (được giao / nhà hàng phụ trách) | | | | | ✓ | ✓ | ✓ | |
@@ -123,9 +123,11 @@ flowchart LR
   - Kế hoạch đột xuất có thể tick riêng từng tiêu chí trong chuyên đề (`inspection_plan_assignment_criteria`, `V20261120_1500`); rỗng = toàn bộ tiêu chí của chuyên đề.
   - Quản lý duyệt kế hoạch (`POST /inspection-plans/{id}/approve`) → server tự sinh phiếu định kỳ cho từng dòng (`InspectionStatus.ASSIGNED`, mã `PER-<yyMM>-<mã NH>-<stt>`, đủ tiêu chí của mẫu). Lỗi bất kỳ dòng nào sẽ rollback toàn bộ đợt duyệt.
   - Chặn tạo phiếu định kỳ (`PERIODIC`) mà không gắn với kế hoạch đã duyệt (áp dụng cho cả tạo đơn và tạo hàng loạt).
+  - **Đã chốt (20/12/2026):** chỉ người có quyền lập kế hoạch (`plan:create`) được tạo phiếu lẻ và tạo hàng loạt, gồm cả phiếu đột xuất và phiếu kiểm tra kết quả khắc phục. Chuyên viên không tự tạo phiếu, kể cả cho chính mình; chỉ nhận và chấm phiếu được giao.
   - Đã có module Thông báo trong ứng dụng (Plan 2): thông báo ngay cho Chuyên viên khi kế hoạch được duyệt và tự sinh phiếu.
 
 ### Bước 2 – Chấm tại nhà hàng [PDF s.10]
+- **Đã chốt (20/12/2026):** Chuyên viên phải bấm **Nhận việc** (`POST /inspections/{id}/accept`, lưu `inspections.accepted_at`) trước khi bắt đầu. Server từ chối check-in khi phiếu chưa được nhận, áp dụng cả phiếu tại nhà hàng và từ xa. Nhận việc không đổi trạng thái phiếu (vẫn `ASSIGNED`); nhận lại nhiều lần giữ giờ đầu tiên. Migration `V20261219_1000__inspection_acceptance.sql`.
 1. Bấm **Bắt đầu** → kiểm tra GPS: khoảng cách tới toạ độ nhà hàng ≤ bán kính. Server tự tính bằng `GeoUtils.distanceMeters`.
 2. Đánh giá từng tiêu chí:
    - **Đạt** – ghi nhận.
@@ -196,6 +198,7 @@ SUBMITTED ── không lỗi ──→ AWAITING_ACK → COMPLETED (CHT đã xem
 SUBMITTED ── có lỗi ─────→ AWAITING_RESPONSE → IN_RESOLUTION → COMPLETED
 ASSIGNED / IN_PROGRESS → CANCELLED (người có quyền huỷ, ghi lý do)
 ```
+- `ASSIGNED` gồm hai bước: chờ nhận việc (`accepted_at` trống) và đã nhận (`accepted_at` có giá trị); chỉ phiếu đã nhận mới sang được `IN_PROGRESS`.
 - `IN_RESOLUTION`: còn ít nhất 1 lỗi đang khiếu nại hoặc khắc phục.
 - `COMPLETED`: mọi lỗi CLOSED hoặc DISMISSED.
 - Từ `SUBMITTED` trở đi, kết quả chấm **bất biến** với Chuyên viên (CLAUDE.md quy tắc 4).

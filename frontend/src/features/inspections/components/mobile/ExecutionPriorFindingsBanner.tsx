@@ -1,4 +1,4 @@
-import { DownOutlined, UpOutlined, WarningFilled } from '@ant-design/icons'
+import { RightOutlined, WarningFilled } from '@ant-design/icons'
 import { useState } from 'react'
 import { useFindings } from '@/features/inspections/hooks/useInspectionData'
 
@@ -10,7 +10,7 @@ interface Props {
 const CLOSED_STATUSES = new Set(['CLOSED', 'DISMISSED'])
 const HIGH_RISK = new Set(['M3', 'M4'])
 
-/** Thanh cảnh báo lỗi tồn đọng kỳ trước tại nhà hàng (thu gọn 1 dòng kiểu Apple Banner). */
+/** Thanh cảnh báo lỗi tồn đọng kỳ trước tại nhà hàng (một dòng, bấm để mở danh sách). */
 export function ExecutionPriorFindingsBanner({ restaurantId, currentInspectionId }: Props) {
   const [expanded, setExpanded] = useState(false)
   const { data } = useFindings(
@@ -26,51 +26,33 @@ export function ExecutionPriorFindingsBanner({ restaurantId, currentInspectionId
   const highCount = openItems.filter((f) => f.riskLevelCode && HIGH_RISK.has(f.riskLevelCode)).length
 
   return (
-    <div className="qc-prior-banner">
-      <button
-        type="button"
-        className="qc-prior-banner__head"
-        onClick={() => setExpanded((v) => !v)}
-        aria-expanded={expanded}
-      >
-        <span className="qc-prior-banner__icon" aria-hidden="true">
-          <WarningFilled />
+    <div className="ios-card">
+      <button type="button" className="ios-prior__head" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
+        <WarningFilled className="ios-prior__icon" aria-hidden="true" />
+        <span className="ios-prior__text">
+          <strong>{openItems.length} lỗi tồn đọng</strong> kỳ trước{highCount > 0 ? ` · ${highCount} lỗi M3/M4` : ''}
         </span>
-        <span className="qc-prior-banner__text">
-          Cơ sở còn <strong>{openItems.length} lỗi tồn đọng</strong> kỳ trước
-          {highCount > 0 ? ` (${highCount} lỗi M3/M4)` : ''}
-        </span>
-        <span className="qc-prior-banner__toggle">
-          {expanded ? (
-            <>
-              Thu gọn <UpOutlined />
-            </>
-          ) : (
-            <>
-              Xem lưu ý <DownOutlined />
-            </>
-          )}
-        </span>
+        <RightOutlined className={expanded ? 'ios-prior__chevron ios-prior__chevron--open' : 'ios-prior__chevron'} aria-hidden="true" />
       </button>
 
       {expanded && (
-        <div className="qc-prior-banner__list">
+        <div className="ios-prior__list">
           {openItems.slice(0, 6).map((f) => {
             const isHigh = Boolean(f.riskLevelCode && HIGH_RISK.has(f.riskLevelCode))
             return (
-              <div key={f.id} className="qc-prior-row">
-                <span className={isHigh ? 'qc-prior-row__risk qc-prior-row__risk--high' : 'qc-prior-row__risk'}>
+              <div key={f.id} className="ios-prior-row">
+                <span className={isHigh ? 'ios-prior-row__risk ios-prior-row__risk--high' : 'ios-prior-row__risk'}>
                   {f.riskLevelCode || 'M1'}
                 </span>
-                <div className="qc-prior-row__info">
-                  <div className="qc-prior-row__name">{f.criterionName}</div>
-                  {f.description && <div className="qc-prior-row__desc">{f.description}</div>}
+                <div className="ios-prior-row__info">
+                  <div className="ios-prior-row__name">{f.criterionName}</div>
+                  {f.description && <div className="ios-prior-row__desc">{f.description}</div>}
                 </div>
               </div>
             )
           })}
           {openItems.length > 6 && (
-            <div className="qc-prior-banner__more">và {openItems.length - 6} lỗi tồn đọng khác…</div>
+            <div className="ios-prior__more">và {openItems.length - 6} lỗi tồn đọng khác…</div>
           )}
         </div>
       )}

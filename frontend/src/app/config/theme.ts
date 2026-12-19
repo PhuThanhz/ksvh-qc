@@ -64,18 +64,26 @@ export const antdTheme: ThemeConfig = {
       borderColor: 'rgba(15, 23, 42, 0.05)',
       rowHoverBg: 'rgba(15, 23, 42, 0.03)',
     },
-    /**
-     * Nút: nguồn style DUY NHẤT (không ghi đè .ant-btn bằng CSS !important).
-     * Cao 36px như ô nhập; nút chính xanh đặc có bóng nhẹ; nút phụ viền mảnh.
-     */
+    /** Nút kiểu Apple: phẳng, không viền, không bóng. Nút chính xanh đặc (buttons-soft.css), nút phụ xám nhạt. */
     Button: {
       fontWeight: 500,
-      borderRadius: 8,
-      paddingInline: 14,
-      primaryColor: '#0f172a',
-      primaryShadow: '0 1px 2px rgba(15, 23, 42, 0.18)',
+      borderRadius: 10,
+      borderRadiusSM: 8,
+      borderRadiusLG: 12,
+      paddingInline: 16,
+      primaryColor: '#ffffff',
+      primaryShadow: 'none',
       defaultShadow: 'none',
       dangerShadow: 'none',
+      defaultBg: 'rgba(118, 118, 128, 0.12)',
+      defaultBorderColor: 'transparent',
+      defaultColor: '#1d1d1f',
+      defaultHoverBg: 'rgba(118, 118, 128, 0.18)',
+      defaultHoverBorderColor: 'transparent',
+      defaultHoverColor: '#1d1d1f',
+      defaultActiveBg: 'rgba(118, 118, 128, 0.24)',
+      defaultActiveBorderColor: 'transparent',
+      defaultActiveColor: '#1d1d1f',
     },
     Tabs: {
       itemColor: '#64748b',

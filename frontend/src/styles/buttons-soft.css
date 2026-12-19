@@ -1,78 +1,26 @@
 /* ==========================================================================
-   Nút chính toàn hệ thống: kính ngọc kiểu Apple – nền xanh ngọc nhạt hơi trong, viền ngọc,
-   chữ xanh lá đậm. Không dùng xanh dương / đen. Nút trên nền ảnh đầu trang: kính trắng (theme-ambient.css).
+   BỘ NÚT CHUNG (antd) – kiểu Apple: phẳng, một màu nhấn xanh #007AFF, không viền, không bóng,
+   không chuyển màu. Nút phụ nền xám nhạt (khai báo bằng token trong app/config/theme.ts).
+   Đỏ chỉ dùng cho hành động xoá/huỷ. Nút của /qc: qc-ios.css (.qc-btn--*), cùng màu và bo góc.
    ========================================================================== */
+.ant-btn { letter-spacing: -0.01em; }
+.ant-btn:not(:disabled):active { opacity: 0.72; }
+
 .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) {
-  background: linear-gradient(180deg, rgba(110, 231, 183, 0.32) 0%, rgba(52, 211, 153, 0.22) 100%) !important;
-  border: 1px solid rgba(16, 185, 129, 0.55) !important;
-  color: #065f46 !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(6, 95, 70, 0.08), 0 4px 12px -6px rgba(16, 185, 129, 0.45) !important;
-  text-shadow: none !important;
+  border-color: transparent !important;
+  background: #007aff !important;
+  color: #ffffff !important;
   font-weight: 600 !important;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
 }
-.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) :is(.anticon, span) {
-  color: #065f46 !important;
-}
-.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover {
-  background: linear-gradient(180deg, rgba(110, 231, 183, 0.45) 0%, rgba(52, 211, 153, 0.32) 100%) !important;
-  border-color: rgba(16, 185, 129, 0.85) !important;
-  color: #064e3b !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 0 3px rgba(52, 211, 153, 0.18), 0 6px 14px -6px rgba(16, 185, 129, 0.5) !important;
-  transform: translateY(-1px);
-}
-.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover :is(.anticon, span) {
-  color: #064e3b !important;
-}
-.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):active {
-  background: rgba(52, 211, 153, 0.38) !important;
-  transform: translateY(0);
-}
-.ant-btn.ant-btn-primary.ant-btn-loading:not(.ant-btn-dangerous) {
-  color: #065f46 !important;
-}
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) :is(.anticon, span) { color: #ffffff !important; }
+.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover { background: #0071eb !important; }
+.ant-btn:focus-visible { outline: 3px solid rgba(0, 122, 255, 0.4) !important; outline-offset: 1px !important; }
 
-/* Viền focus khi dùng bàn phím: xanh ngọc thay cho vòng xanh dương mặc định của antd */
-.ant-btn.ant-btn-primary:not(.ant-btn-dangerous):focus-visible {
-  outline: 2px solid rgba(52, 211, 153, 0.75) !important;
-  outline-offset: 2px !important;
-}
-
-/* Ngoại lệ: nút đặc kiểu Apple (xanh hệ thống iOS, chữ trắng) cho hành động chính duy nhất của màn hình,
-   vd. nút Đăng nhập. Thêm className="btn-solid-ios" vào <Button type="primary">. */
-.ant-btn.ant-btn-primary.btn-solid-ios:not(.ant-btn-dangerous):not(:disabled) {
+/* Nút lớn cho hành động duy nhất của màn hình (vd. Đăng nhập): <Button type="primary" className="btn-solid-ios"> */
+.ant-btn.ant-btn-primary.btn-solid-ios {
   height: 50px;
   border-radius: 14px;
-  font-size: 16px !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.01em;
-  color: #ffffff !important;
-  background: #007aff !important;
-  border: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: 0 6px 16px -6px rgba(0, 122, 255, 0.55) !important;
-  transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease !important;
-}
-.ant-btn.ant-btn-primary.btn-solid-ios:not(.ant-btn-dangerous):not(:disabled) :is(.anticon, span) {
-  color: #ffffff !important;
-}
-.ant-btn.ant-btn-primary.btn-solid-ios:not(.ant-btn-dangerous):not(:disabled):hover {
-  background: #0a84ff !important;
-  box-shadow: 0 8px 20px -6px rgba(0, 122, 255, 0.6) !important;
-  transform: none;
-}
-.ant-btn.ant-btn-primary.btn-solid-ios:not(.ant-btn-dangerous):not(:disabled):active {
-  background: #0062cc !important;
-  transform: scale(0.98);
-}
-.ant-btn.ant-btn-primary.btn-solid-ios.ant-btn-loading {
-  color: #ffffff !important;
-  background: #007aff !important;
-  opacity: 0.85;
-}
-.ant-btn.ant-btn-primary.btn-solid-ios:focus-visible {
-  outline: 2px solid rgba(0, 122, 255, 0.5) !important;
+  font-size: 17px !important;
 }

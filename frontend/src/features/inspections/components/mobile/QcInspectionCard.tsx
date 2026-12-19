@@ -1,13 +1,17 @@
 import { ClockCircleOutlined, RightOutlined, ThunderboltFilled } from '@ant-design/icons'
 import { Button, Card } from 'antd-mobile'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useSession } from '@/features/auth'
+import { mobileToast } from '@/components/feedback/mobileFeedback'
+import { useAcceptInspection } from '@/features/inspections/hooks/useInspectionData'
 import type { InspectionResponse } from '@/features/inspections/inspection.types'
 import { INSPECTION_KIND_LABEL } from '@/features/inspections/inspection.types'
+import { getErrorMessage } from '@/lib/http'
 import { formatDate } from '@/utils/format-date'
 import { dueInfo, type DueTone } from './taskDue'
+import { isAwaitingAcceptance } from './taskFilters'
 
-/** Nhãn trạng thái phiếu và màu chữ kiểu iOS (chấm + chữ, không tô nền). */
+/** Nhãn và màu trạng thái phiếu. */
 const STATUS_META: Record<InspectionResponse['status'], { label: string; tone: string }> = {
   ASSIGNED: { label: 'Chưa chấm', tone: 'blue' },
   IN_PROGRESS: { label: 'Đang chấm', tone: 'orange' },
@@ -20,24 +24,39 @@ const STATUS_META: Record<InspectionResponse['status'], { label: string; tone: s
 const DUE_TONE: Record<DueTone, string> = { overdue: 'red', today: 'orange', soon: 'orange', normal: 'gray', none: 'gray' }
 
 const scoreTone = (score: number) => (score >= 85 ? 'green' : score >= 70 ? 'orange' : 'red')
+const SUBMISSION_TIME = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })
 
 interface Props {
   inspection: InspectionResponse
   canPerform?: boolean
+  showSubmissionTime?: boolean
 }
 
-export function QcInspectionCard({ inspection: t, canPerform = true }: Props) {
+export function QcInspectionCard({ inspection: t, canPerform = true, showSubmissionTime = false }: Props) {
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
   const { user } = useSession()
-  const meta = STATUS_META[t.status] ?? STATUS_META.ASSIGNED
+  const accept = useAcceptInspection()
+  const needsAcceptance = isAwaitingAcceptance(t)
+  const meta = t.status === 'ASSIGNED'
+    ? { label: needsAcceptance ? 'Chờ nhận việc' : 'Đã nhận', tone: 'blue' }
+    : STATUS_META[t.status]
   const isActive = t.status === 'ASSIGNED' || t.status === 'IN_PROGRESS'
   const ratedCount = t.passedCriteria + t.failedCriteria + t.naCriteria
   const score = t.adjustedComplianceScore ?? t.complianceScore
   // Danh sách có thể gồm phiếu của cả đội: chỉ người được giao mới có nút chấm, phiếu người khác hiện tên người chấm.
-  const isMine = user?.id === undefined || t.inspectorId == null || t.inspectorId === user.id
+  const isMine = Boolean(user && t.inspectorId === user.id)
   const canExecute = canPerform && isMine && isActive
   const due = isActive ? dueInfo(t.dueDate) : null
-  const open = () => navigate(`/qc/execute/${t.id}`)
+  const open = () => navigate(`/qc/execute/${t.id}`, { state: { returnTo: pathname + search } })
+  const onAccept = async () => {
+    try {
+      await accept.mutateAsync(t.id)
+      mobileToast.success('Đã nhận việc')
+    } catch (error) {
+      mobileToast.fail(getErrorMessage(error))
+    }
+  }
 
   const kind = INSPECTION_KIND_LABEL[t.inspectionType]
   const mode = t.inspectionMode === 'REMOTE' ? 'Từ xa' : 'Tại nhà hàng'
@@ -45,14 +64,15 @@ export function QcInspectionCard({ inspection: t, canPerform = true }: Props) {
   const progress = t.totalCriteria > 0 ? Math.round((ratedCount / t.totalCriteria) * 100) : 0
 
   return (
-    <Card className="qc-task-card">
+    <Card className="qc-task-card qc-work-card">
       <div>
         <div className="qc-card__top">
-          <div className="qc-card__title">{t.restaurantName ?? `Cơ sở #${t.restaurantId}`}</div>
+          <h3 className="qc-card__title">{t.restaurantName ?? `Cơ sở #${t.restaurantId}`}</h3>
           <span className={`qc-status qc-tone--${meta.tone}`}>{meta.label}</span>
         </div>
         <div className="qc-card__meta">
-          {t.code} · {t.inspectionType === 'SURPRISE' && <ThunderboltFilled className="qc-tone--orange" style={{ fontSize: 11 }} />}
+          <span>{t.code}</span> ·{' '}
+          {t.inspectionType === 'SURPRISE' && <ThunderboltFilled className="qc-tone--orange" style={{ fontSize: 11 }} aria-hidden="true" />}
           {kind} · {mode}
         </div>
         <div className="qc-card__sub qc-card__meta--clamp">{template}</div>
@@ -63,6 +83,9 @@ export function QcInspectionCard({ inspection: t, canPerform = true }: Props) {
         )}
 
         <div className="qc-card__facts">
+          {showSubmissionTime && t.submittedAt && (
+            <span className="qc-card__fact qc-tone--green">Đã nộp lúc {SUBMISSION_TIME.format(new Date(t.submittedAt))}</span>
+          )}
           {due && (
             <span className={`qc-card__fact qc-tone--${DUE_TONE[due.tone]}`}>
               <ClockCircleOutlined />
@@ -96,13 +119,18 @@ export function QcInspectionCard({ inspection: t, canPerform = true }: Props) {
 
       {canExecute ? (
         <div className="qc-card__actions">
-          <Button className={`qc-btn ${t.status === 'IN_PROGRESS' ? 'qc-btn--filled' : 'qc-btn--tinted'}`} onClick={open}>
-            {t.status === 'IN_PROGRESS' ? 'Tiếp tục chấm' : t.inspectionMode === 'REMOTE' ? 'Bắt đầu chấm từ xa' : 'Bắt đầu kiểm tra'}
+          {needsAcceptance && <Button className="qc-btn qc-btn--gray" onClick={open}>Xem phiếu</Button>}
+          <Button
+            className={`qc-btn ${needsAcceptance || t.status === 'IN_PROGRESS' ? 'qc-btn--filled' : 'qc-btn--tinted'}`}
+            onClick={needsAcceptance ? onAccept : open}
+            loading={accept.isPending}
+          >
+            {needsAcceptance ? 'Nhận việc' : t.status === 'IN_PROGRESS' ? 'Tiếp tục chấm' : t.inspectionMode === 'REMOTE' ? 'Bắt đầu chấm từ xa' : 'Mở check-in GPS'}
           </Button>
         </div>
       ) : (
         <button type="button" className="qc-link" onClick={open}>
-          Xem biên bản <RightOutlined />
+          Xem biên bản <RightOutlined aria-hidden="true" />
         </button>
       )}
     </Card>

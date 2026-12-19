@@ -17,6 +17,7 @@ import '@/styles/responsive.css'
 import '@/styles/qc-workspace.css'
 import '@/styles/qc-execution.css'
 import '@/styles/qc-ios.css'
+import '@/styles/qc-workbench.css'
 
 dayjs.locale('vi')
 

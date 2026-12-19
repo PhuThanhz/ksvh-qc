@@ -1,215 +1,71 @@
 /* ==========================================================================
-   TRANG ĐĂNG NHẬP — PHONG CÁCH APPLE LIGHT LIQUID GLASS
-   Nền sáng dịu tông bạc ngọc (macOS / iCloud Light), thẻ kính mờ nổi khối mềm.
+   TRANG ĐĂNG NHẬP – khung: components/layout/AuthLayout.tsx
+   Nền sáng trơn, hai ô nhập gộp một khung, một nút xanh. Không hình nền, không chuyển màu.
    ========================================================================== */
-
-.auth-apple-page {
-  position: relative;
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: calc(100vh / var(--app-zoom));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 16px;
-  overflow: hidden;
-  background-color: #e9edf3;
-  background-image:
-    radial-gradient(at 15% 15%, rgba(0, 122, 255, 0.13) 0px, transparent 50%),
-    radial-gradient(at 85% 18%, rgba(175, 82, 222, 0.10) 0px, transparent 50%),
-    radial-gradient(at 82% 86%, rgba(90, 200, 250, 0.15) 0px, transparent 52%),
-    radial-gradient(at 18% 84%, rgba(52, 199, 89, 0.08) 0px, transparent 48%),
-    linear-gradient(160deg, #eef1f6 0%, #e5eaf2 52%, #edf0f5 100%);
-}
-
-.auth-apple-card {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 420px;
-  padding: 36px 32px 32px;
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(40px) saturate(190%);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 24px 60px -16px rgba(15, 23, 42, 0.12),
-    0 2px 10px -2px rgba(15, 23, 42, 0.05);
-}
-
-.auth-apple-header {
-  text-align: center;
-  margin-bottom: 28px;
-}
-
-.auth-apple-logo-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 14px;
-  filter: drop-shadow(0 6px 16px rgba(0, 122, 255, 0.18));
-}
-
-.auth-apple-title.ant-typography {
-  margin: 0 !important;
-  font-weight: 700 !important;
-  font-size: 24px !important;
-  letter-spacing: -0.025em;
-  color: #1d1d1f !important;
-}
-
-.auth-apple-subtitle.ant-typography {
-  display: block;
-  margin-top: 6px;
-  font-size: 13.5px;
-  color: #6e6e73 !important;
-}
-
-/* Nhãn form & lỗi trên nền kính sáng Apple */
-.auth-apple-card .ant-form-item-label > label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #3a3a3c !important;
-}
-
-.auth-apple-card .ant-form-item-explain-error {
-  color: #d70015 !important;
-  font-size: 12.5px;
-}
-
-/* Ô nhập liệu kiểu macOS / iOS Light */
-.auth-apple-card .ant-input-affix-wrapper,
-.auth-apple-card .ant-input:not(.ant-input-affix-wrapper input) {
-  height: 44px;
-  border-radius: 12px !important;
-  background: rgba(118, 118, 128, 0.08) !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  color: #1d1d1f !important;
-  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
-}
-
-.auth-apple-card .ant-input-affix-wrapper:hover,
-.auth-apple-card .ant-input:not(.ant-input-affix-wrapper input):hover {
-  background: rgba(118, 118, 128, 0.11) !important;
-  border-color: rgba(0, 0, 0, 0.15) !important;
-}
-
-.auth-apple-card .ant-input-affix-wrapper-focused,
-.auth-apple-card .ant-input-affix-wrapper:focus-within,
-.auth-apple-card .ant-input:not(.ant-input-affix-wrapper input):focus {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border-color: #007aff !important;
-  box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.18) !important;
-}
-
-.auth-apple-card .ant-input-affix-wrapper input.ant-input {
-  color: #1d1d1f !important;
-  background: transparent !important;
-}
-
-.auth-apple-card input::placeholder {
-  color: #86868b !important;
-}
-
-.auth-apple-card .ant-input-prefix,
-.auth-apple-card .ant-input-password-icon {
-  color: #86868b !important;
-}
-
-.auth-apple-card .ant-input-password-icon:hover {
-  color: #1d1d1f !important;
-}
-
-/* Chống Chrome autofill làm lệch tông ô nhập */
-.auth-apple-card input:-webkit-autofill,
-.auth-apple-card input:-webkit-autofill:hover,
-.auth-apple-card input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #1d1d1f !important;
-  -webkit-box-shadow: 0 0 0 1000px #f2f2f7 inset !important;
-  transition: background-color 5000s ease-in-out 0s;
-}
-
-/* Checkbox & link Quên mật khẩu */
-.auth-apple-card .ant-checkbox-wrapper {
-  font-size: 13px;
-  color: #6e6e73 !important;
-}
-
-.auth-apple-card .ant-checkbox-inner {
-  background-color: rgba(255, 255, 255, 0.85);
-  border-color: rgba(0, 0, 0, 0.22);
-  border-radius: 5px;
-}
-
-.auth-apple-card .ant-checkbox-checked .ant-checkbox-inner {
-  background-color: #007aff;
-  border-color: #007aff;
-}
-
-.auth-apple-forgot.ant-btn-link {
-  font-size: 13px;
-  font-weight: 500;
-  color: #007aff !important;
-  padding: 0;
-  height: auto;
-}
-
-.auth-apple-forgot.ant-btn-link:hover {
-  color: #0051d5 !important;
-}
-
-/* Divider */
-.auth-apple-divider.ant-divider {
-  margin: 22px 0 16px !important;
-  font-size: 12px !important;
-  color: #86868b !important;
-  border-block-start-color: rgba(60, 60, 67, 0.12) !important;
-}
-
-/* Nút đăng nhập nhanh kiểu viên kính sáng Apple */
-.auth-apple-role-btn {
-  flex: 1;
-  padding: 10px 8px;
-  border-radius: 12px;
-  border: 1px solid rgba(60, 60, 67, 0.1);
-  background: rgba(118, 118, 128, 0.07);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 500;
+  min-height: calc(100dvh / var(--app-zoom));
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  background: #ffffff;
   color: #1d1d1f;
-  white-space: nowrap;
-  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
 }
+.auth-card { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 360px; }
+.auth-card__title { margin: 22px 0 32px; font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -0.025em; text-align: center; }
+.auth-card .ant-alert { width: 100%; margin-bottom: 16px; border: none; border-radius: 12px; }
+.auth-form { width: 100%; }
 
-.auth-apple-role-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(60, 60, 67, 0.16);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+/* Hai ô nhập chung một khung, ngăn bằng một đường mảnh */
+.auth-fields { border-radius: 14px; box-shadow: inset 0 0 0 1px #d2d2d7; }
+.auth-fields .ant-form-item { margin: 0; }
+.auth-fields .ant-form-item + .ant-form-item { border-top: 1px solid #d2d2d7; }
+.auth-fields :is(.ant-form-item-additional, .ant-form-item-margin-offset) { display: none; }
+.auth-fields .ant-form-item :is(.ant-input-affix-wrapper, input.ant-input:not(.ant-input-affix-wrapper input)) {
+  height: 54px;
+  padding: 0 18px;
+  border: none !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
-
-.auth-apple-role-btn:active:not(:disabled) {
-  transform: scale(0.97);
+/* Từ 16px trở lên để Safari trên iPhone không tự phóng to khi chạm vào ô */
+.auth-fields input.ant-input { font-size: 17px !important; letter-spacing: -0.01em; color: #1d1d1f !important; background: transparent; }
+.auth-fields input.ant-input::placeholder { color: #86868b; }
+.auth-fields .ant-form-item :is(.ant-input-affix-wrapper:focus-within, input.ant-input:not(.ant-input-affix-wrapper input):focus) {
+  box-shadow: 0 0 0 2px #007aff !important;
 }
+.auth-fields .ant-input-password-icon { font-size: 17px; color: #86868b !important; }
+/* Trình duyệt tự điền mật khẩu: giữ nguyên màu ô */
+.auth-fields input:-webkit-autofill { -webkit-text-fill-color: #1d1d1f; transition: background-color 99999s ease-in-out 0s; }
+.auth-error { margin: 10px 4px 0; font-size: 14px; color: #d70015; }
 
-.auth-apple-role-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
+.auth-form .btn-solid-ios { margin-top: 20px; }
+.auth-forgot.ant-btn { height: 44px; margin-top: 8px; font-size: 15px; font-weight: 400; color: #007aff; }
+
+/* Tài khoản mẫu: một nút nhỏ ở đáy trang, bấm mới mở danh sách */
+.auth-samples {
+  position: fixed;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: #86868b;
+  cursor: pointer;
 }
+.auth-samples:hover { color: #1d1d1f; }
 
-/* Alert trên nền kính sáng */
-.auth-apple-card .ant-alert {
-  border-radius: 12px;
-  margin-bottom: 16px;
+@media (max-height: 560px) {
+  .auth-page { flex-direction: column; }
+  .auth-samples { position: static; transform: none; }
 }
-
-@media (max-width: 480px) {
-  .auth-apple-card {
-    padding: 28px 20px 24px;
-    border-radius: 22px;
-  }
+@media (min-width: 600px) {
+  .auth-page { background: #f5f5f7; }
+  .auth-card { max-width: 460px; padding: 52px 50px 34px; border-radius: 32px; background: #ffffff; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.06); }
 }

@@ -1,10 +1,11 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { inspectionsApi } from '@/features/inspections/api/inspection.api'
 import type {
   InspectionCancelRequest,
   InspectionCheckinRequest,
   InspectionCreateRequest,
   InspectionBatchCreateRequest,
+  InspectionResponse,
   InspectionStatus,
   InspectionSubmitRequest,
 } from '@/features/inspections/inspection.types'
@@ -26,6 +27,7 @@ export const inspectionKeys = {
   inspections: () => [...inspectionKeys.all, 'records'] as const,
   inspectionList: (params?: Record<string, unknown>) => [...inspectionKeys.inspections(), 'list', params] as const,
   myTasks: () => [...inspectionKeys.inspections(), 'my-tasks'] as const,
+  mySubmissionsToday: () => [...inspectionKeys.inspections(), 'my-submissions-today'] as const,
   teamTasks: () => [...inspectionKeys.inspections(), 'team-tasks'] as const,
   inspection: (id: Id) => [...inspectionKeys.inspections(), 'detail', id] as const,
   items: (id: Id) => [...inspectionKeys.inspections(), 'items', id] as const,
@@ -44,11 +46,36 @@ export function useInspections(params?: {
   status?: InspectionStatus
   page?: number
   size?: number
-}) {
+}, enabled = true) {
   return useQuery({
     queryKey: inspectionKeys.inspectionList(params),
     queryFn: () => inspectionsApi.list(params),
     placeholderData: keepPreviousData,
+    enabled,
+  })
+}
+
+export function useInspectionHistory(inspectorId: number | undefined, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: [...inspectionKeys.inspections(), 'history', inspectorId],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => inspectionsApi.list({ inspectorId, page: pageParam, size: 80 }),
+    getNextPageParam: (lastPage, _pages, page) => page + 1 < lastPage.totalPages ? page + 1 : undefined,
+    enabled,
+  })
+}
+
+export function useAcceptInspection() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: Id) => inspectionsApi.accept(id),
+    onSuccess: (inspection) => {
+      qc.setQueryData(inspectionKeys.inspection(inspection.id), inspection)
+      qc.setQueryData<InspectionResponse[]>(inspectionKeys.myTasks(), (tasks) => tasks?.map((task) =>
+        task.id === inspection.id ? { ...task, acceptedAt: inspection.acceptedAt, status: inspection.status } : task,
+      ))
+      void qc.invalidateQueries({ queryKey: inspectionKeys.inspections() })
+    },
   })
 }
 
@@ -56,6 +83,16 @@ export function useMyTasks(enabled = true) {
   return useQuery({
     queryKey: inspectionKeys.myTasks(),
     queryFn: () => inspectionsApi.myTasks(),
+    enabled,
+  })
+}
+
+export function useMySubmissionsToday(enabled: boolean) {
+  return useQuery({
+    queryKey: inspectionKeys.mySubmissionsToday(),
+    queryFn: inspectionsApi.mySubmissionsToday,
+    staleTime: 0,
+    refetchInterval: 60_000,
     enabled,
   })
 }
@@ -85,6 +122,18 @@ export function useInspectionItems(id: Id | undefined) {
   })
 }
 
+export function useInspectionCheckin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: Id; body: InspectionCheckinRequest }) => inspectionsApi.checkin(id, body),
+    onSuccess: (inspection) => {
+      qc.setQueryData(inspectionKeys.inspection(inspection.id), inspection)
+      void qc.invalidateQueries({ queryKey: inspectionKeys.inspections() })
+      void qc.invalidateQueries({ queryKey: inspectionKeys.plans() })
+    },
+  })
+}
+
 export function useInspectionMutations() {
   const qc = useQueryClient()
   const create = useMutation({
@@ -94,12 +143,6 @@ export function useInspectionMutations() {
   const createBatch = useMutation({
     mutationFn: (body: InspectionBatchCreateRequest) => inspectionsApi.createBatch(body),
     onSuccess: () => qc.invalidateQueries({ queryKey: inspectionKeys.inspections() }),
-  })
-  const checkin = useMutation({
-    mutationFn: ({ id, body }: { id: Id; body: InspectionCheckinRequest }) => inspectionsApi.checkin(id, body),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: inspectionKeys.inspections() })
-    },
   })
   const submit = useMutation({
     mutationFn: ({ id, body }: { id: Id; body: InspectionSubmitRequest }) => inspectionsApi.submit(id, body),
@@ -116,5 +159,5 @@ export function useInspectionMutations() {
     mutationFn: (id: Id) => inspectionsApi.acknowledge(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: inspectionKeys.inspections() }),
   })
-  return { create, createBatch, checkin, submit, cancel, acknowledge }
+  return { create, createBatch, submit, cancel, acknowledge }
 }

@@ -6,6 +6,7 @@ import {
   ReloadOutlined,
   ShopOutlined,
 } from '@ant-design/icons'
+import { SegmentedTabs } from '@/components/data-entry/SegmentedTabs'
 import { useState } from 'react'
 import {
   buildMapTileUrl,
@@ -33,10 +34,10 @@ interface Props {
 }
 
 const OFFSETS = [-1, 0, 1] as const
-const FOCUS_TABS: readonly [FocusMode, string][] = [
-  ['both', 'Toàn cảnh'],
-  ['user', 'Hiện tại'],
-  ['target', 'Điểm đến'],
+const FOCUS_TABS: readonly { value: FocusMode; label: string }[] = [
+  { value: 'both', label: 'Toàn cảnh' },
+  { value: 'user', label: 'Hiện tại' },
+  { value: 'target', label: 'Điểm đến' },
 ]
 
 /** Bản đồ check-in 2 điểm (kéo thả tay, cuộn chuột thu phóng, vòng Geofence & chuyển góc nhìn). */
@@ -52,7 +53,7 @@ export function CheckinTileMap({
 }: Props) {
   const hasUser = userLat != null && userLng != null
   const hasTarget = targetLat != null && targetLng != null
-  const [focus, setFocus] = useState<FocusMode>(hasUser && hasTarget ? 'both' : hasUser ? 'user' : 'target')
+  const [focus, setFocus] = useState<FocusMode>('both')
   const [satellite, setSatellite] = useState(false)
   const [useOsmFallback, setUseOsmFallback] = useState(false)
 
@@ -115,12 +116,9 @@ export function CheckinTileMap({
     hasUser && accuracy != null
       ? Math.max(38, Math.min(140, Math.round(metersToPixels(accuracy, userLat, zoom) * 2)))
       : 44
-  const geofenceDiameter = hasTarget
-    ? Math.max(44, Math.min(220, Math.round(metersToPixels(checkinRadiusM ?? 200, targetLat, zoom) * 2)))
-    : 0
-  const mapsHref = hasTarget
-    ? `https://www.google.com/maps/dir/?api=1&destination=${targetLat},${targetLng}`
-    : `https://www.google.com/maps?q=${centerLat},${centerLng}`
+  const geofenceDiameter = hasTarget && checkinRadiusM != null && checkinRadiusM > 0
+    ? metersToPixels(checkinRadiusM, targetLat, zoom) * 2
+    : null
 
   return (
     <div
@@ -172,7 +170,7 @@ export function CheckinTileMap({
 
       {targetPt && (
         <div className="qc-checkin-target" style={{ transform: `translate(calc(-50% + ${targetPt.dx}px), calc(-50% + ${targetPt.dy}px))` }} aria-hidden="true">
-          <span className="qc-checkin-target__geofence" style={{ width: geofenceDiameter, height: geofenceDiameter }} />
+          {geofenceDiameter != null && <span className="qc-checkin-target__geofence" style={{ width: geofenceDiameter, height: geofenceDiameter }} />}
           <span className="qc-checkin-target__pin"><ShopOutlined /></span>
           {targetName && <span className="qc-checkin-target__label">{targetName}</span>}
         </div>
@@ -188,28 +186,12 @@ export function CheckinTileMap({
 
       <div className="qc-checkin-map__top-left">
         {hasUser && hasTarget && (
-          <div className="qc-checkin-map__seg" role="tablist" aria-label="Góc nhìn bản đồ">
-            <span
-              className="qc-checkin-map__seg-thumb"
-              style={{ transform: `translateX(${Math.max(0, FOCUS_TABS.findIndex(([k]) => k === activeFocus)) * 100}%)` }}
-              aria-hidden="true"
-            />
-            {FOCUS_TABS.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={activeFocus === key}
-                className={activeFocus === key ? 'qc-checkin-map__seg-btn qc-checkin-map__seg-btn--active' : 'qc-checkin-map__seg-btn'}
-                onClick={() => {
-                  setFocus(key)
-                  resetView()
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs label="Góc nhìn bản đồ" className="ui-seg--floating" value={activeFocus} options={FOCUS_TABS}
+            onChange={(key) => {
+              setFocus(key)
+              resetView()
+            }}
+          />
         )}
         {!useOsmFallback && (
           <button type="button" className="qc-checkin-map__layer-btn" onClick={() => setSatellite((s) => !s)}>
@@ -249,11 +231,13 @@ export function CheckinTileMap({
             ? `${formatDistance(roadRoute.distanceM)} · ${formatDuration(roadRoute.durationSec)}`
             : distanceM != null
               ? `Cách nhà hàng ${formatDistance(distanceM)}`
-              : `${centerLat.toFixed(5)}, ${centerLng.toFixed(5)}`}
+              : activeFocus === 'target' ? 'Vị trí nhà hàng' : 'Vị trí của bạn'}
         </span>
-        <a href={mapsHref} target="_blank" rel="noreferrer" className="qc-checkin-map__link">
-          Chỉ đường
-        </a>
+        {hasTarget && (
+          <a href={`https://www.google.com/maps/dir/?api=1&destination=${targetLat},${targetLng}`} target="_blank" rel="noreferrer" className="qc-checkin-map__link">
+            Chỉ đường
+          </a>
+        )}
       </div>
     </div>
   )

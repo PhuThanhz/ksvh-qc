@@ -3,6 +3,7 @@ import { Button, Empty, Flex, Spin, Tooltip, Typography } from 'antd'
 import dayjs from 'dayjs'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { SegmentedTabs } from '@/components/data-entry/SegmentedTabs'
 import {
   useNotificationMutations,
   useNotifications,
@@ -115,30 +116,13 @@ export function NotificationList({ onItemClick, fullWidth = false, isLive = fals
         )}
       </Flex>
 
-      <div className="notif-tabs" role="tablist" aria-label="Lọc thông báo">
-        {(
-          [
-            { key: 'all', label: 'Tất cả', count: notifications.length },
-            { key: 'unread', label: 'Chưa đọc', count: unreadCount },
-            { key: 'urgent', label: 'Khẩn cấp', count: urgentCount, danger: true },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            className={`notif-tabs__btn${tab === t.key ? ' is-active' : ''}`}
-            onClick={() => setTab(t.key)}
-          >
-            <span>{t.label}</span>
-            {t.count > 0 && (
-              <span className={`notif-tabs__badge${'danger' in t && t.danger ? ' notif-tabs__badge--danger' : ''}`}>
-                {t.count}
-              </span>
-            )}
-          </button>
-        ))}
+      <div className="notif-tabs">
+        <SegmentedTabs label="Lọc thông báo" value={tab} onChange={setTab}
+          options={[
+            { value: 'all', label: 'Tất cả', count: notifications.length || undefined },
+            { value: 'unread', label: 'Chưa đọc', count: unreadCount || undefined },
+            { value: 'urgent', label: 'Khẩn cấp', count: urgentCount || undefined },
+          ]} />
       </div>
 
       <div

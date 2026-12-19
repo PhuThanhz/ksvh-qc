@@ -102,7 +102,6 @@ export function InspectionListPage() {
   }
 
   const activeTab = (filters.status as string) || 'ALL'
-  const canCreateRule = { anyOf: [PERMISSIONS.PLAN.CREATE, PERMISSIONS.INSPECTION.PERFORM] }
 
   return (
     <PageContainer
@@ -113,7 +112,7 @@ export function InspectionListPage() {
           <Button className="btn-tint-excel" icon={<DownloadOutlined />} onClick={onExportInspections} disabled={!inspections.data?.items?.length}>
             Xuất CSV
           </Button>
-          <ProtectedAction access={canCreateRule}>
+          <ProtectedAction access={PERMISSIONS.PLAN.CREATE}>
             <CountBadge count={suggestions.data?.length}>
               <Button className="btn-tint-surprise" icon={<ThunderboltOutlined />} onClick={() => setSurpriseModal(true)}>
                 Cơ sở rủi ro cao
@@ -123,7 +122,7 @@ export function InspectionListPage() {
         </Space>
       }
       extra={
-        <ProtectedAction access={canCreateRule}>
+        <ProtectedAction access={PERMISSIONS.PLAN.CREATE}>
           <Button
             type="primary"
             onClick={() => {

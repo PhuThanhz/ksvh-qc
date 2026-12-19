@@ -54,6 +54,12 @@ public class InspectionController {
         return service.listMyInspections(CurrentUser.from(jwt).id());
     }
 
+    @GetMapping("/my-submissions-today")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.INSPECTION_PERFORM + "')")
+    public List<InspectionResponse> mySubmissionsToday(@AuthenticationPrincipal Jwt jwt) {
+        return service.listMySubmissionsToday(CurrentUser.from(jwt).id());
+    }
+
     /** Phiếu được giao / đang chấm của cả đội (lịch & trang chủ /qc cho quản lý). */
     @GetMapping("/team-tasks")
     @PreAuthorize("hasAuthority('" + PermissionCodes.INSPECTION_READ_ALL + "')")
@@ -75,16 +81,22 @@ public class InspectionController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.PLAN_CREATE + "', '" + PermissionCodes.INSPECTION_PERFORM + "')")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.PLAN_CREATE + "')")
     public InspectionResponse create(@Valid @RequestBody InspectionCreateRequest req, @AuthenticationPrincipal Jwt jwt) {
         return service.create(req, CurrentUser.from(jwt));
     }
 
     @PostMapping("/batch")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.PLAN_CREATE + "', '" + PermissionCodes.INSPECTION_PERFORM + "')")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.PLAN_CREATE + "')")
     public List<InspectionResponse> createBatch(@Valid @RequestBody InspectionBatchCreateRequest req, @AuthenticationPrincipal Jwt jwt) {
         return service.createBatch(req, CurrentUser.from(jwt));
+    }
+
+    @PostMapping("/{id}/accept")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.INSPECTION_PERFORM + "')")
+    public InspectionResponse accept(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return service.accept(id, CurrentUser.from(jwt));
     }
 
     @PostMapping("/{id}/checkin")

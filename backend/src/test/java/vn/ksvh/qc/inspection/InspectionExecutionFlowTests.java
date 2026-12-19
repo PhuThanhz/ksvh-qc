@@ -19,6 +19,7 @@ import vn.ksvh.qc.inspection.dto.FindingConcludeAppealRequest;
 import vn.ksvh.qc.inspection.dto.FindingRemediationPlanRequest;
 import vn.ksvh.qc.inspection.dto.FindingSubmitRemediationRequest;
 import vn.ksvh.qc.inspection.dto.FindingVerifyRequest;
+import vn.ksvh.qc.inspection.dto.InspectionBatchCreateRequest;
 import vn.ksvh.qc.inspection.dto.InspectionCancelRequest;
 import vn.ksvh.qc.inspection.dto.InspectionCheckinRequest;
 import vn.ksvh.qc.inspection.dto.InspectionCreateRequest;
@@ -29,9 +30,11 @@ import vn.ksvh.qc.inspection.dto.PlanCreateRequest;
 import vn.ksvh.qc.inspection.service.FindingService;
 import vn.ksvh.qc.security.permission.PermissionCodes;
 import vn.ksvh.qc.security.permission.RoleCodes;
+import vn.ksvh.qc.shared.util.BusinessDates;
 import vn.ksvh.qc.support.ApiTestSupport;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -75,6 +78,9 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
     @Autowired
     private FindingService findingService;
+
+    @Autowired
+    private Clock clock;
 
     @Test
     void completeEndToEndInspectionFlow() throws Exception {
@@ -151,6 +157,28 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalItems").value(0));
 
+        String acceptPath = "/api/v1/inspections/" + insId + "/accept";
+        mvc.perform(post(acceptPath).with(as(otherQc, OWN_QC_PERMS)))
+                .andExpect(status().isForbidden());
+        // Chưa nhận việc thì không được check-in
+        mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"), checkinReq).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INSPECTION_INVALID_STATE"))
+                .andExpect(jsonPath("$.detail").value("Bạn cần nhận việc trước khi bắt đầu kiểm tra"));
+        String acceptedResponse = mvc.perform(post(acceptPath).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ASSIGNED"))
+                .andExpect(jsonPath("$.acceptedAt").isString())
+                .andExpect(jsonPath("$.checkinAt").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        String acceptedAt = read(acceptedResponse).get("acceptedAt").asText();
+        mvc.perform(post(acceptPath).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.acceptedAt").value(acceptedAt));
+        mvc.perform(get("/api/v1/inspections/my-tasks").with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].acceptedAt").value(acceptedAt));
+
         // Chưa check-in thì không được gửi kết quả
         InspectionSubmitRequest earlySubmit = new InspectionSubmitRequest(
                 List.of(new InspectionSubmitItemRequest(c1, ItemResult.PASS, null, null),
@@ -161,6 +189,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"), checkinReq).with(as(qcUser, QC_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(InspectionStatus.IN_PROGRESS.name()))
+                .andExpect(jsonPath("$.acceptedAt").value(acceptedAt))
                 .andExpect(jsonPath("$.locationStatus").value("VERIFIED"));
 
         // Thiếu tiêu chí → từ chối; không đạt mà không có bằng chứng → từ chối
@@ -305,8 +334,37 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
     }
 
     @Test
+    void onlyPlannerCanCreateSingleAndBatchInspections() throws Exception {
+        long inspector = insertUser("qc_create", RoleCodes.KSVH_INSPECTOR);
+        long planner = insertUser("lead_create", RoleCodes.KSVH_LEAD);
+        long storeManager = insertUser("cht_create", RoleCodes.STORE_MANAGER);
+        long store = createStore(createCompany("CP-" + suffix), "SP-" + suffix, 10.76, 106.66, 150, storeManager);
+        long group = createCriterionGroup("GP-" + suffix);
+        createCriterion(group, "CP1-" + suffix, 2);
+        String singlePath = "/api/v1/inspections";
+        String batchPath = singlePath + "/batch";
+        var single = new InspectionCreateRequest("DX-" + suffix, null, store, null, inspector,
+                InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(group), null);
+        var batch = new InspectionBatchCreateRequest("DX-B-" + suffix, null, List.of(store), null, inspector,
+                InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(group), null);
+
+        mvc.perform(withJson(post(singlePath), single).with(as(inspector, OWN_QC_PERMS)))
+                .andExpect(status().isForbidden());
+        mvc.perform(withJson(post(batchPath), batch).with(as(inspector, OWN_QC_PERMS)))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(withJson(post(singlePath), single).with(asPlanner(planner)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.inspectorId").value(inspector));
+        mvc.perform(withJson(post(batchPath), batch).with(asPlanner(planner)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].inspectorId").value(inspector));
+    }
+
+    @Test
     void surpriseInspectionUsesTopicGroupsAndOnlyRecordsLocation() throws Exception {
         long qcUser = insertUser("qcs", RoleCodes.KSVH_INSPECTOR);
+        long planner = insertUser("leads", RoleCodes.KSVH_LEAD);
         long chtUser = insertUser("chts", RoleCodes.STORE_MANAGER);
         long companyId = createCompany("CS-" + suffix);
         long storeId = createStore(companyId, "SS-" + suffix, 10.762622, 106.660172, 100, chtUser);
@@ -321,15 +379,15 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
         // Đột xuất phải có chuyên đề; định kỳ không được làm từ xa
         mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("SX0-" + suffix, null, storeId, null, qcUser,
-                        InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(), null)).with(as(qcUser, QC_PERMS)))
+                        InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(), null)).with(asPlanner(planner)))
                 .andExpect(status().isBadRequest());
         mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("PX0-" + suffix, null, storeId, templateId, qcUser,
-                        InspectionKind.PERIODIC, InspectionMode.REMOTE, null, null)).with(as(qcUser, QC_PERMS)))
+                        InspectionKind.PERIODIC, InspectionMode.REMOTE, null, null)).with(asPlanner(planner)))
                 .andExpect(status().isBadRequest());
 
         // Chuyên đề tồn kho: chỉ 2 tiêu chí của nhóm, không lấy nhóm khác
         String res = mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("SX1-" + suffix, null, storeId, null, qcUser,
-                        InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(inventory), null)).with(as(qcUser, QC_PERMS)))
+                        InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(inventory), null)).with(asPlanner(planner)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.inspectionType").value("SURPRISE"))
                 .andExpect(jsonPath("$.totalCriteria").value(2))
@@ -338,6 +396,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long onSite = extractId(res);
 
         // Ngoài bán kính: vẫn cho bắt đầu, chỉ ghi nhận
+        acceptInspection(onSite, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + onSite + "/checkin"), new InspectionCheckinRequest(10.80, 106.70))
                         .with(as(qcUser, QC_PERMS)))
                 .andExpect(status().isOk())
@@ -346,19 +405,23 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
         // Nhà hàng chưa khai toạ độ, thiết bị không có GPS → chưa xác minh vị trí
         long unverified = extractId(mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("SX2-" + suffix, null, noGpsStore,
-                        null, qcUser, InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(inventory), null)).with(as(qcUser, QC_PERMS)))
+                        null, qcUser, InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(inventory), null)).with(asPlanner(planner)))
                 .andReturn().getResponse().getContentAsString());
+        acceptInspection(unverified, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + unverified + "/checkin"), new InspectionCheckinRequest(null, null))
                         .with(as(qcUser, QC_PERMS)))
                 .andExpect(jsonPath("$.locationStatus").value("UNVERIFIED"));
 
         // Từ xa
         long remote = extractId(mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("SX3-" + suffix, null, storeId,
-                        null, qcUser, InspectionKind.SURPRISE, InspectionMode.REMOTE, List.of(inventory), null)).with(as(qcUser, QC_PERMS)))
+                        null, qcUser, InspectionKind.SURPRISE, InspectionMode.REMOTE, List.of(inventory), null)).with(asPlanner(planner)))
                 .andReturn().getResponse().getContentAsString());
-        mvc.perform(withJson(post("/api/v1/inspections/" + remote + "/checkin"), new InspectionCheckinRequest(null, null))
+        acceptInspection(remote, qcUser);
+        mvc.perform(withJson(post("/api/v1/inspections/" + remote + "/checkin"), new InspectionCheckinRequest(10.80, 106.70))
                         .with(as(qcUser, QC_PERMS)))
-                .andExpect(jsonPath("$.locationStatus").value("REMOTE"));
+                .andExpect(jsonPath("$.locationStatus").value("REMOTE"))
+                .andExpect(jsonPath("$.checkinLat").doesNotExist())
+                .andExpect(jsonPath("$.checkinLng").doesNotExist());
     }
 
     @Test
@@ -371,6 +434,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long templateId = createTemplate("TPA-" + suffix, List.of(crit));
 
         long insId = createApprovedPlanWithAssignment(storeId, qcUser, templateId, TODAY);
+        acceptInspection(insId, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"), new InspectionCheckinRequest(10.762620, 106.660170))
                 .with(as(qcUser, QC_PERMS))).andExpect(status().isOk());
 
@@ -419,6 +483,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long ins1 = createApprovedPlanWithAssignment(store1, qcUser, templateId, TODAY);
         long ins2 = createApprovedPlanWithAssignment(store2, qcUser, templateId, TODAY);
         for (long id : List.of(ins1, ins2)) {
+            acceptInspection(id, qcUser);
             mvc.perform(withJson(post("/api/v1/inspections/" + id + "/checkin"), new InspectionCheckinRequest(10.762620, 106.660170))
                     .with(as(qcUser, QC_PERMS))).andExpect(status().isOk());
         }
@@ -452,6 +517,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long templateId = createTemplate("TPO-" + suffix, List.of(crit));
 
         long insId = createApprovedPlanWithAssignment(storeId, qcUser, templateId, TODAY);
+        acceptInspection(insId, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"), new InspectionCheckinRequest(10.762620, 106.660170))
                 .with(as(qcUser, QC_PERMS))).andExpect(status().isOk());
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/submit"), new InspectionSubmitRequest(List.of(
@@ -489,6 +555,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
     @Test
     void planAssignmentValidationAndPeriodicPlanRequirement() throws Exception {
         long qcUser = insertUser("qc_val", RoleCodes.KSVH_INSPECTOR);
+        long planner = insertUser("lead_val", RoleCodes.KSVH_LEAD);
         long chtUser = insertUser("cht_val", RoleCodes.STORE_MANAGER);
         long storeId1 = createStore(createCompany("CV1-" + suffix), "SV1-" + suffix, 10.76, 106.66, 150, chtUser);
         long storeId2 = createStore(createCompany("CV2-" + suffix), "SV2-" + suffix, 10.76, 106.66, 150, chtUser);
@@ -497,7 +564,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
         // 1. Tạo phiếu PERIODIC không có planId -> 400
         mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("PER-NOPLAN", null, storeId1,
-                        templateId, qcUser, InspectionKind.PERIODIC, null, null, null)).with(as(qcUser, QC_PERMS)))
+                        templateId, qcUser, InspectionKind.PERIODIC, null, null, null)).with(asPlanner(planner)))
                 .andExpect(status().isBadRequest());
 
         // 2. Gửi duyệt kế hoạch rỗng (0 phân công) -> 400
@@ -556,6 +623,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long insId = createApprovedPlanWithAssignment(storeId, inspector, templateId, TODAY);
 
         // Checkin & chấm FAIL cả 2 tiêu chí
+        acceptInspection(insId, inspector);
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"), new InspectionCheckinRequest(10.76, 106.66))
                 .with(as(inspector, QC_PERMS))).andExpect(status().isOk());
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/submit"), new InspectionSubmitRequest(List.of(
@@ -683,6 +751,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long tplId = createTemplate("IT-" + suffix, List.of(c1, c2, c3));
 
         long insId = createApprovedPlanWithAssignment(storeId, inspector, tplId, TODAY);
+        acceptInspection(insId, inspector);
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"),
                 new InspectionCheckinRequest(10.7769, 106.7009)).with(as(inspector, QC_PERMS))).andExpect(status().isOk());
 
@@ -757,6 +826,32 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
     }
 
     @Test
+    void mySubmissionsTodayIncludeOnlyMySubmittedInspectionsInVietnamBusinessDay() throws Exception {
+        long inspector = insertUser("qc_daily", RoleCodes.KSVH_INSPECTOR);
+        long other = insertUser("qc_other_daily", RoleCodes.KSVH_INSPECTOR);
+        long manager = insertUser("cht_daily", RoleCodes.STORE_MANAGER);
+        long store = createStore(createCompany("C-DAY-" + suffix), "ST-DAY-" + suffix, 10.76, 106.66, 150, manager);
+        long criterion = createCriterion(createCriterionGroup("G-DAY-" + suffix), "TC-DAY-" + suffix, 3);
+        long template = createTemplate("TPL-DAY-" + suffix, List.of(criterion));
+        var start = BusinessDates.today(clock).atStartOfDay(BusinessDates.ZONE).toOffsetDateTime();
+        String insert = "INSERT INTO inspections(code, restaurant_id, template_id, inspector_id, status, submitted_at) VALUES (?, ?, ?, ?, ?, ?)";
+        jdbc.update(insert, "D-MID-" + suffix, store, template, inspector, "AWAITING_ACK", start);
+        jdbc.update(insert, "D-NEW-" + suffix, store, template, inspector, "COMPLETED", start.plusHours(1));
+        jdbc.update(insert, "D-OLD-" + suffix, store, template, inspector, "SUBMITTED", start.minusSeconds(1));
+        jdbc.update(insert, "D-NEXT-" + suffix, store, template, inspector, "SUBMITTED", start.plusDays(1));
+        jdbc.update(insert, "D-OTHER-" + suffix, store, template, other, "SUBMITTED", start.plusHours(2));
+        jdbc.update(insert, "D-OPEN-" + suffix, store, template, inspector, "IN_PROGRESS", null);
+
+        mvc.perform(get("/api/v1/inspections/my-submissions-today").with(as(inspector, OWN_QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].code").value("D-NEW-" + suffix))
+                .andExpect(jsonPath("$[1].code").value("D-MID-" + suffix));
+        mvc.perform(get("/api/v1/inspections/my-submissions-today").with(as(manager, STORE_PERMS)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void myTasksExposeDueDateFromAssignmentOrPlanAndSortByIt() throws Exception {
         long qcUser = insertUser("qcdue", RoleCodes.KSVH_INSPECTOR);
         long chtUser = insertUser("chtdue", RoleCodes.STORE_MANAGER);
@@ -781,6 +876,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 .andExpect(jsonPath("$[1].dueDate").value(TODAY.plusDays(7).toString()));
 
         // Phiếu đang chấm luôn lên đầu dù hạn xa hơn
+        acceptInspection(insA, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + insA + "/checkin"), new InspectionCheckinRequest(10.762620, 106.660170))
                 .with(as(qcUser, QC_PERMS))).andExpect(status().isOk());
         mvc.perform(get("/api/v1/inspections/my-tasks").with(as(qcUser, OWN_QC_PERMS)))

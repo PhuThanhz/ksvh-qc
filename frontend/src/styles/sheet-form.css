@@ -129,26 +129,6 @@
 .form-section__card--grid > .ant-form-item:not(:last-child)::after { left: auto !important; right: 0 !important; top: 12px; bottom: 12px !important; width: 0.5px; height: auto !important; }
 
 /* ---------- Form Tiêu chí: rộng 2 cột, thanh chuyển chế độ rõ ràng ---------- */
-.criterion-mode-bar {
-  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; width: fit-content;
-  margin-bottom: 16px; padding: 4px; border-radius: 12px;
-  background: rgba(15, 23, 42, 0.06);
-}
-.criterion-mode-bar__btn {
-  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px;
-  border: 0; border-radius: 9px; background: transparent; color: #475569;
-  font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-.criterion-mode-bar__btn:focus { outline: none !important; }
-.criterion-mode-bar__btn:hover { color: #0f172a; background: rgba(255, 255, 255, 0.55); }
-.criterion-mode-bar__btn.is-active {
-  background: #ffffff; color: #0f172a;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
-}
-.criterion-mode-bar__btn--excel { color: #166534; }
-.criterion-mode-bar__btn--excel .anticon { color: #16a34a; }
-.criterion-mode-bar__btn--excel:hover { background: #ecfdf5; color: #14532d; }
 
 .criterion-form { display: flex; flex-direction: column; gap: 14px; }
 .criterion-form--2col { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 16px; align-items: start; }
@@ -290,17 +270,8 @@
   display: inline-flex; align-items: center; justify-content: center;
   background: #dcfce7; color: #15803d; font-size: 22px;
 }
-.excel-picker__download-btn.ant-btn {
-  height: 38px !important; padding: 0 18px !important; border-radius: 999px !important;
-  border: 0 !important; font-weight: 600 !important; font-size: 13.5px !important;
-  background: linear-gradient(180deg, #16a34a 0%, #15803d 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 6px 14px -6px rgba(22, 163, 74, 0.55) !important;
-  transition: filter 0.15s ease, transform 0.12s ease !important;
-}
-.excel-picker__download-btn.ant-btn :is(.anticon, span) { color: #ffffff !important; }
-.excel-picker__download-btn.ant-btn:hover:not(:disabled) { filter: brightness(1.06); }
-.excel-picker__download-btn.ant-btn:active:not(:disabled) { transform: scale(0.98); }
+.excel-picker__download-btn.ant-btn { border: none !important; background: rgba(118, 118, 128, 0.12) !important; color: #007aff !important; font-weight: 600 !important; }
+.excel-picker__download-btn.ant-btn :is(.anticon, span) { color: #007aff !important; }
 
 .excel-picker__dragger .ant-upload-drag {
   background: #f5f7fa !important;

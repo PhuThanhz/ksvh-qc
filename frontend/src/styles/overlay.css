@@ -10,7 +10,7 @@
   --ov-field: rgba(60, 60, 67, 0.13);
   --ov-text: #1d1d1f;
   --ov-text-2: #6e6e73;
-  --ov-blue: #2563eb;
+  --ov-blue: #007aff;
 }
 
 /* ---------- Khung ngăn kéo ---------- */
@@ -59,19 +59,6 @@
   border-radius: 10px !important;
   font-weight: 600 !important;
 }
-:is(.ant-modal, .ant-drawer) .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) {
-  background: var(--ov-blue) !important;
-  border: 1px solid var(--ov-blue) !important;
-  color: #ffffff !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: none !important;
-  transform: none;
-}
-:is(.ant-modal, .ant-drawer) .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) :is(.anticon, span) { color: #ffffff !important; }
-:is(.ant-modal, .ant-drawer) .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover { background: #1d4ed8 !important; border-color: #1d4ed8 !important; }
-:is(.ant-modal, .ant-drawer) .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):focus-visible { outline-color: rgba(37, 99, 235, 0.5) !important; }
-
 /* Nhóm trường: xem sheet-form.css */
 .form-note { padding: 12px 16px; border-bottom: 1px solid rgba(60, 60, 67, 0.1); font-size: 13px; color: var(--ov-text-2); }
 .form-note b { color: var(--ov-text); font-weight: 600; }

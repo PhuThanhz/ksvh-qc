@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button, Flex, Tag } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { SegmentedTabs } from '@/components/data-entry/SegmentedTabs'
 import { ExcelImportModal } from '@/components/excel'
 import { DetailDrawer } from '@/components/feedback/detail'
 import { useNotify } from '@/components/feedback/useNotify'
@@ -197,32 +198,13 @@ export function CriterionFormModal({
         }
       >
         {!criterion && (
-          <div className="criterion-mode-bar" role="tablist" aria-label="Cách nhập tiêu chí">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'single'}
-              className={`criterion-mode-bar__btn${mode === 'single' ? ' is-active' : ''}`}
-              onClick={() => setModeOverride('single')}
-            >
-              <PlusCircleOutlined /> Nhập từng tiêu chí
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'batch'}
-              className={`criterion-mode-bar__btn${mode === 'batch' ? ' is-active' : ''}`}
-              onClick={() => setModeOverride('batch')}
-            >
-              <UnorderedListOutlined /> Nhập nhiều dòng
-            </button>
-            <button
-              type="button"
-              className="criterion-mode-bar__btn criterion-mode-bar__btn--excel"
-              onClick={() => setExcelOpen(true)}
-            >
-              <FileExcelOutlined /> Nhập từ Excel
-            </button>
+          <div className="criterion-mode-bar">
+            <SegmentedTabs label="Cách nhập tiêu chí" value={mode} onChange={setModeOverride}
+              options={[
+                { value: 'single', label: 'Nhập từng tiêu chí' },
+                { value: 'batch', label: 'Nhập nhiều dòng' },
+              ]} />
+            <Button icon={<FileExcelOutlined />} onClick={() => setExcelOpen(true)}>Nhập từ Excel</Button>
           </div>
         )}
 

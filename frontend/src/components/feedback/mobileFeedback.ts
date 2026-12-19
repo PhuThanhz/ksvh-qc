@@ -10,7 +10,7 @@ export const mobileToast = {
     Toast.show({ icon: 'fail', content, duration })
   },
   info(content: ReactNode, duration = 2000) {
-    Toast.show({ content, duration })
+    Toast.show({ content, duration, position: 'bottom' })
   },
   loading(content: ReactNode = 'Đang xử lý…') {
     Toast.show({ icon: 'loading', content, duration: 0, maskClickable: false })

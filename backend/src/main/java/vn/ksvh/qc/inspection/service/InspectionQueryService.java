@@ -16,10 +16,12 @@ import vn.ksvh.qc.organization.api.OrgUnitLookupApi;
 import vn.ksvh.qc.organization.api.OrgUnitRef;
 import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.shared.error.NotFoundException;
+import vn.ksvh.qc.shared.util.BusinessDates;
 import vn.ksvh.qc.shared.web.PageResponse;
 import vn.ksvh.qc.user.api.UserAccountApi;
 import vn.ksvh.qc.user.api.UserSummary;
 
+import java.time.Clock;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -38,6 +40,7 @@ public class InspectionQueryService {
     private final InspectionAccess access;
     private final PlanAssignmentRepository planAssignmentRepository;
     private final InspectionPlanRepository inspectionPlanRepository;
+    private final Clock clock;
 
     public PageResponse<InspectionResponse> search(String keyword, Long restaurantId, Long inspectorId,
                                                   InspectionStatus status, Pageable pageable, CurrentUser user) {
@@ -124,6 +127,16 @@ public class InspectionQueryService {
 
     public List<InspectionResponse> listMyInspections(Long inspectorId) {
         return toTaskResponses(inspectionRepository.findByInspectorIdAndStatusIn(inspectorId, OPEN_TASK_STATUSES));
+    }
+
+    public List<InspectionResponse> listMySubmissionsToday(Long inspectorId) {
+        var today = BusinessDates.today(clock);
+        var start = today.atStartOfDay(BusinessDates.ZONE).toInstant();
+        var end = today.plusDays(1).atStartOfDay(BusinessDates.ZONE).toInstant();
+        var done = List.of(InspectionStatus.SUBMITTED, InspectionStatus.AWAITING_ACK, InspectionStatus.COMPLETED);
+        return toTaskResponses(inspectionRepository.findMySubmissions(inspectorId, start, end, done)).stream()
+                .sorted(Comparator.comparing(InspectionResponse::submittedAt).reversed())
+                .toList();
     }
 
     /** Phiếu được giao / đang chấm của mọi chuyên viên – chỉ dành cho người có quyền xem tất cả (kiểm ở controller). */

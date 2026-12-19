@@ -42,8 +42,8 @@ Hệ thống Quản lý và Kiểm soát Vận hành (KSVH QC) chuẩn hoá toà
 - **Người thực hiện:** Chuyên viên KSVH (`KSVH_INSPECTOR`).
 - **Thao tác trên điện thoại di động (`/qc`):**
   1. Đăng nhập vào hệ thống trên trình duyệt Safari / Chrome.
-  2. Tại trang chủ mobile, chọn phiếu kiểm tra được phân công.
-  3. **Check-in GPS:** Bấm nút check-in; hệ thống tự động đo khoảng cách thực tế giữa vị trí chuyên viên và toạ độ nhà hàng. Chuyên viên chỉ được chấm điểm khi nằm trong bán kính cho phép.
+  2. Mở **Việc của tôi → Nhận việc** và xác nhận phiếu được phân công. Phiếu chuyển sang **Đã nhận** để mở lại khi tới nhà hàng.
+  3. **Check-in GPS:** Khi tới nhà hàng, mở phiếu, bấm **Lấy vị trí GPS**, rồi **Đo lại GPS để xác nhận**. Xem điểm trên bản đồ, khoảng cách đến nhà hàng và sai số lần đo mới. Chọn **Đo lại GPS** nếu vị trí chưa đúng hoặc **Xác nhận vị trí và bắt đầu** nếu đã đúng. Vị trí ngoài bán kính vẫn cho bắt đầu và được ghi trên biên bản. Nếu GPS yếu hoặc thiết bị không cấp vị trí, có thể thử lại hoặc xác nhận bắt đầu với trạng thái **Chưa xác minh vị trí**. Phiếu từ xa bắt đầu mà không cần GPS.
   4. **Chấm điểm tiêu chí:** Lướt qua từng nhóm tiêu chí. Với tiêu chí KHÔNG ĐẠT:
      - Chọn mức độ vi phạm.
      - Chụp ảnh bằng chứng trực tiếp bằng camera điện thoại. Hệ thống tự động gắn watermark (thời gian thực, toạ độ GPS, tên chuyên viên và tên nhà hàng).
@@ -69,7 +69,7 @@ Hệ thống Quản lý và Kiểm soát Vận hành (KSVH QC) chuẩn hoá toà
 - **Thao tác:**
   1. Cửa hàng trưởng cập nhật Phương án khắc phục và tải lên Ảnh bằng chứng đã hoàn thành trước thời hạn quy định (M1: 7 ngày, M2: 5 ngày, M3: 3 ngày, M4: 1 ngày).
   2. Bấm **Nộp kết quả khắc phục**.
-  3. Chuyên viên KSVH kiểm tra bằng chứng (hoặc tạo phiếu Nghiệm thu `VERIFICATION` để tái kiểm tra thực tế):
+  3. Chuyên viên KSVH kiểm tra bằng chứng và nghiệm thu trên lỗi được giao. Nếu cần tái kiểm tra bằng phiếu `VERIFICATION`, người có quyền lập kế hoạch tạo và phân công phiếu cho chuyên viên:
      - **Nghiệm thu ĐẠT:** Lỗi được đóng (`CLOSED`).
      - **Nghiệm thu CHƯA ĐẠT:** Hệ thống tự động ghi nhận thêm 1 lần tần suất vi phạm và mở chu kỳ khắc phục mới.
   4. Nếu quá hạn khắc phục mà nhà hàng chưa hoàn thành, hệ thống tự động cộng +1 lần tần suất vi phạm.

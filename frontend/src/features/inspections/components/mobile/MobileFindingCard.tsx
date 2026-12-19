@@ -1,4 +1,4 @@
-import { ClockCircleOutlined } from '@ant-design/icons'
+import { ClockCircleOutlined, RightOutlined } from '@ant-design/icons'
 import { Button, Card } from 'antd-mobile'
 import dayjs from 'dayjs'
 import { FINDING_STATUS_META } from '../../constants/status'
@@ -12,6 +12,7 @@ interface Props {
   canRemediate: boolean
   canVerify?: boolean
   onAction: (finding: FindingResponse, action: FindingActionType) => void
+  onOpenDetails: (id: number) => void
 }
 
 /** Màu mức rủi ro M1–M4: xanh lá → cam → đỏ. */
@@ -25,7 +26,7 @@ function statusTone(status: FindingResponse['status']): string {
   return 'orange'
 }
 
-export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVerify = false, onAction }: Props) {
+export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVerify = false, onAction, onOpenDetails }: Props) {
   const isOpen = f.status !== 'CLOSED' && f.status !== 'DISMISSED'
   const overdueDays = f.deadlineDate && isOpen ? dayjs().startOf('day').diff(dayjs(f.deadlineDate), 'day') : 0
   const statusLabel = FINDING_STATUS_META[f.status]?.label ?? f.status
@@ -68,6 +69,9 @@ export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVer
         </div>
         {info && <div className="qc-card__note">{info}</div>}
       </div>
+      <button type="button" className="qc-finding-details" onClick={() => onOpenDetails(f.id)}>
+        Xem chi tiết <RightOutlined aria-hidden="true" />
+      </button>
 
       {f.status === 'OPEN' && canRespond && (
         <div className="qc-card__actions">

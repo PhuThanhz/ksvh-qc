@@ -139,18 +139,6 @@
 .qc-shell .qc-task-filter { padding: 12px; }
 .qc-shell .qc-task-search { background: var(--ios-fill); border-radius: 10px; height: 40px; }
 .qc-shell .qc-task-search__icon { color: var(--ios-label-2); }
-.qc-shell .qc-task-chip {
-  height: 34px;
-  border: none;
-  background: var(--ios-fill-2);
-  color: var(--ios-label);
-  font-size: 14px;
-  font-weight: 500;
-}
-.qc-shell .qc-task-chip__count { background: transparent; color: var(--ios-label-2); font-weight: 500; min-width: 0; padding: 0; }
-.qc-shell .qc-task-chip--alert .qc-task-chip__count { background: transparent; color: var(--ios-red); font-weight: 600; }
-.qc-shell .qc-task-chip--active { background: var(--ios-blue); color: #fff; }
-.qc-shell .qc-task-chip--active .qc-task-chip__count { background: transparent; color: rgba(255, 255, 255, 0.8); }
 
 /* ---- Lịch kiểu Calendar iOS ---- */
 .qc-shell .qc-calendar-day {
@@ -304,3 +292,23 @@
   height: 0.5px;
   background: var(--ios-separator, rgba(60, 60, 67, 0.29));
 }
+
+/* ---- Toast: không cắt giữa từ; thông báo chữ nằm gần đáy để không che nội dung ---- */
+.adm-toast-mask .adm-toast-wrap .adm-toast-main { max-width: min(340px, calc(100vw - 48px)); border-radius: 14px; background: rgba(28, 28, 30, 0.9); word-break: normal; overflow-wrap: anywhere; }
+.adm-toast-mask .adm-toast-wrap .adm-toast-main-text { padding: 12px 18px; }
+.adm-toast-mask .adm-toast-wrap .adm-toast-main-icon { max-width: 220px; padding: 24px 16px; }
+
+/* ==== BỘ NÚT /qc: chính = xanh đặc · phụ = xám nhạt · chữ = xanh không nền. Không viền, bóng, chuyển màu. ==== */
+.adm-button.qc-btn { --border-radius: 12px; min-height: 46px; border: none; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.adm-button.qc-btn::before { display: none; }
+.adm-button.qc-btn:active { opacity: 0.72; }
+.adm-button.qc-btn--small { --border-radius: 999px; min-height: 34px; padding: 0 16px; font-size: 14px; }
+.adm-button.qc-btn--tinted { background-color: var(--ios-fill); color: var(--ios-blue); }
+.qc-shell :is(.qc-cal-today-btn, .qc-cal-nav-btn, .qc-filter-trigger, .qc-ack-row__btn, .qc-see-all) { border: none; box-shadow: none; font-weight: 500; }
+.qc-shell .qc-cal-today-btn { background: var(--ios-fill); color: var(--ios-blue); }
+.qc-shell .qc-ack-row__btn { min-height: 34px; padding: 0 14px; background: var(--ios-fill); color: var(--ios-blue); font-size: 14px; font-weight: 600; }
+.qc-shell .qc-checkin-map__link { height: 34px; border-radius: 999px; background: var(--ios-fill); box-shadow: none; color: var(--ios-blue); font-size: 14px; }
+.qc-shell button:focus-visible { outline: 3px solid rgba(0, 122, 255, 0.4) !important; outline-offset: 1px; }
+.adm-dialog-action-row > .adm-dialog-button { height: 46px !important; line-height: 46px !important; font-size: 16px !important; }
+.qc-shell :is(button, input, textarea), .adm-dialog button, .adm-popup button { font-family: inherit; }
+.qc-shell .qc-ack-banner__toggle { background: transparent; color: var(--ios-blue); font-size: 14px; font-weight: 500; }

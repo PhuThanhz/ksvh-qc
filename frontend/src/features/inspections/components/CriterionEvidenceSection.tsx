@@ -31,8 +31,8 @@ export function CriterionEvidenceSection({
 
   return (
     <div className="ios-evidence">
-      <div className="ios-evidence__label">Ảnh / video bằng chứng ({evidenceList.length})</div>
-      <div className="ios-evidence__grid">
+      <div className="ios-evidence__label">Ảnh / video bằng chứng{evidenceList.length > 0 && ` (${evidenceList.length})`}</div>
+      <div className={evidenceList.length === 0 ? 'ios-evidence__grid ios-evidence__grid--empty' : 'ios-evidence__grid'}>
         {evidenceList.map((url) => (
           <div key={url} className="ios-evidence__tile">
             {isVideoUrl(url) ? (
@@ -60,7 +60,7 @@ export function CriterionEvidenceSection({
             ) : (
               <CameraOutlined style={{ fontSize: 22 }} />
             )}
-            {isBusy ? (photoStep === 'uploading' ? `${photoProgress}%` : 'Đang xử lý') : 'Chụp / quay'}
+            {isBusy ? (photoStep === 'uploading' ? `${photoProgress}%` : 'Đang xử lý') : evidenceList.length === 0 ? 'Chụp ảnh hoặc quay video' : 'Thêm'}
           </button>
         )}
       </div>
