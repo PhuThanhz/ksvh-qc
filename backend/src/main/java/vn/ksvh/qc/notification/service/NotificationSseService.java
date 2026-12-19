@@ -4,8 +4,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import vn.ksvh.qc.notification.dto.NotificationResponse;
+import vn.ksvh.qc.user.api.UserSessionsInvalidated;
 
 import java.io.IOException;
 import java.util.List;
@@ -60,6 +63,35 @@ public class NotificationSseService {
                 remove(userId, emitter);
             }
         }
+    }
+
+    /**
+     * Đóng mọi kênh SSE đang mở của người dùng khi phiên đăng nhập của họ bị thu hồi (khoá tài khoản, đặt lại mật khẩu).
+     * Chạy sau khi giao dịch thay đổi tài khoản commit thành công.
+     * Lưu ý: access token đã cấp vẫn hợp lệ tới khi hết hạn nên trình duyệt có thể kết nối lại trong khoảng đó;
+     * hết hạn thì làm mới token thất bại và trình duyệt dừng kết nối.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    void onSessionsInvalidated(UserSessionsInvalidated event) {
+        disconnect(event.userId());
+    }
+
+    public void disconnect(Long userId) {
+        if (userId == null) {
+            return;
+        }
+        List<SseEmitter> list = emitters.remove(userId);
+        if (list == null) {
+            return;
+        }
+        for (SseEmitter emitter : list) {
+            try {
+                emitter.complete();
+            } catch (IllegalStateException ignored) {
+                // emitter đã đóng trước đó
+            }
+        }
+        log.info("Đã đóng {} kênh SSE của user #{} do phiên bị thu hồi", list.size(), userId);
     }
 
     @Scheduled(fixedRate = 25_000)

@@ -25,6 +25,7 @@ import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.error.NotFoundException;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -33,6 +34,7 @@ public class InspectionCreationService {
     private final InspectionRepository inspectionRepository;
     private final InspectionPlanRepository planRepository;
     private final FindingRepository findingRepository;
+    private final InspectionItemRepository itemRepository;
     private final CriteriaLookupApi criteriaLookupApi;
     private final OrgUnitLookupApi orgUnitLookupApi;
     private final InspectionQueryService queryService;
@@ -44,6 +46,7 @@ public class InspectionCreationService {
             InspectionRepository inspectionRepository,
             InspectionPlanRepository planRepository,
             FindingRepository findingRepository,
+            InspectionItemRepository itemRepository,
             CriteriaLookupApi criteriaLookupApi,
             OrgUnitLookupApi orgUnitLookupApi,
             InspectionQueryService queryService,
@@ -54,6 +57,7 @@ public class InspectionCreationService {
         this.inspectionRepository = inspectionRepository;
         this.planRepository = planRepository;
         this.findingRepository = findingRepository;
+        this.itemRepository = itemRepository;
         this.criteriaLookupApi = criteriaLookupApi;
         this.orgUnitLookupApi = orgUnitLookupApi;
         this.queryService = queryService;
@@ -248,12 +252,31 @@ public class InspectionCreationService {
                             "Lỗi '%s' chưa gửi bằng chứng khắc phục, chưa thể kiểm tra kết quả".formatted(critName));
                 }
             }
+            List<InspectionItem> busy = itemRepository.findInOpenVerifications(req.findingIds());
+            if (!busy.isEmpty()) {
+                String detail = busy.stream()
+                        .map(it -> "'%s' (phiếu %s)".formatted(it.getCriterionName(), it.getInspection().getCode()))
+                        .distinct()
+                        .collect(Collectors.joining(", "));
+                throw new BusinessException(ErrorCode.VALIDATION_FAILED,
+                        "Lỗi %s đang nằm trong phiếu kiểm tra khắc phục chưa gửi; hoàn tất hoặc huỷ phiếu đó trước".formatted(detail));
+            }
             return list;
         }
-        List<Finding> list = findingRepository.findByRestaurantIdAndStatusIn(
+        List<Finding> pending = findingRepository.findByRestaurantIdAndStatusIn(
                 req.restaurantId(),
                 List.of(FindingStatus.PENDING_VERIFICATION)
         );
+        // Tự động gom: bỏ qua lỗi đã nằm trong một phiếu kiểm tra khắc phục khác còn mở.
+        Set<Long> busyIds = pending.isEmpty() ? Set.of()
+                : itemRepository.findInOpenVerifications(pending.stream().map(Finding::getId).toList()).stream()
+                .map(InspectionItem::getFindingId)
+                .collect(Collectors.toSet());
+        List<Finding> list = pending.stream().filter(f -> !busyIds.contains(f.getId())).toList();
+        if (list.isEmpty() && !busyIds.isEmpty()) {
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED,
+                    "Mọi lỗi chờ nghiệm thu của nhà hàng này đều đã nằm trong phiếu kiểm tra khắc phục chưa gửi");
+        }
         if (list.isEmpty()) {
             throw new BusinessException(ErrorCode.VALIDATION_FAILED,
                     "Nhà hàng này hiện không có lỗi nào đang chờ nghiệm thu kết quả khắc phục");

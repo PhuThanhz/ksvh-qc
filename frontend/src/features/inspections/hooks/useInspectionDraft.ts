@@ -55,6 +55,12 @@ export function useInspectionDraft(insId: number, status?: string) {
 
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(initialDraft.savedAt)
   const latestRef = useRef({ overrides, insId, status })
+  // Đã xoá nháp (nộp thành công): không ghi lại vào localStorage nữa, kể cả lúc unmount ngay sau khi navigate,
+  // khi status trong ref vẫn còn IN_PROGRESS vì query phiếu chưa kịp tải lại.
+  const clearedRef = useRef(false)
+  useEffect(() => {
+    clearedRef.current = false
+  }, [insId])
   useEffect(() => {
     latestRef.current = { overrides, insId, status }
   }, [overrides, insId, status])
@@ -89,6 +95,7 @@ export function useInspectionDraft(insId: number, status?: string) {
 
   useEffect(() => {
     if (status === 'IN_PROGRESS' && Object.keys(overrides).length > 0) {
+      if (clearedRef.current) return
       const timer = window.setTimeout(() => {
         const saved = writePersistedDraft(insId, overrides)
         if (saved) setLastSavedAt(saved)
@@ -104,7 +111,7 @@ export function useInspectionDraft(insId: number, status?: string) {
   useEffect(() => {
     const flushNow = () => {
       const { overrides: cur, insId: curId, status: curStatus } = latestRef.current
-      if (curStatus === 'IN_PROGRESS' && Object.keys(cur).length > 0) {
+      if (!clearedRef.current && curStatus === 'IN_PROGRESS' && Object.keys(cur).length > 0) {
         writePersistedDraft(curId, cur)
       }
     }
@@ -133,6 +140,7 @@ export function useInspectionDraft(insId: number, status?: string) {
   }, [])
 
   const clearDraft = useCallback(() => {
+    clearedRef.current = true
     removePersistedDraft(insId)
   }, [insId])
 

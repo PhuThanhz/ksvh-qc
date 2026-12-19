@@ -70,4 +70,24 @@ describe('useInspectionDraft', () => {
     rerender({ status: 'SUBMITTED' })
     expect(localStorage.getItem('qc_draft_ins_99')).toBeNull()
   })
+
+  it('không ghi lại nháp khi unmount ngay sau clearDraft (nộp xong rồi chuyển trang)', () => {
+    const { result, unmount } = renderHook(() => useInspectionDraft(7, 'IN_PROGRESS'))
+    act(() => {
+      result.current.setCriterionResult(1, 'FAIL')
+    })
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+    expect(localStorage.getItem('qc_draft_ins_7')).not.toBeNull()
+
+    // Trang nộp thành công: clearDraft() rồi navigate('/qc') – status trong hook vẫn là IN_PROGRESS
+    act(() => {
+      result.current.clearDraft()
+    })
+    unmount()
+
+    expect(localStorage.getItem('qc_draft_ins_7')).toBeNull()
+    expect(localStorage.getItem('qc_draft_ins_7_ts')).toBeNull()
+  })
 })

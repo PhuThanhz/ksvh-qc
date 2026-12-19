@@ -12,6 +12,20 @@ public interface InspectionRepository extends JpaRepository<Inspection, Long>, J
     List<Inspection> findByInspectorIdAndStatusIn(Long inspectorId, List<InspectionStatus> statuses);
 
     List<Inspection> findByStatusIn(List<InspectionStatus> statuses);
+
+    /**
+     * Phiếu thuộc kế hoạch có ngày dự kiến đúng {@code day}, cùng quy ước với màn lịch việc (MyScheduleQueryService):
+     * ngày kiểm tra của dòng phân công (kế hoạch cũ), trống thì lấy hạn hoàn thành của kế hoạch.
+     * Cột thứ hai là ngày kiểm tra của dòng phân công (null = chỉ có hạn hoàn thành).
+     */
+    @Query("""
+            select i, a.scheduledDate from Inspection i, PlanAssignment a, InspectionPlan p
+            where a.inspectionId = i.id and p.id = a.planId
+              and i.status in :statuses
+              and coalesce(a.scheduledDate, p.endDate) = :day
+            """)
+    List<Object[]> findPlannedOn(@Param("statuses") java.util.Collection<InspectionStatus> statuses,
+                                 @Param("day") java.time.LocalDate day);
     List<Inspection> findByRestaurantId(Long restaurantId);
 
     @Query("select i.id from Inspection i where i.inspectorId = :inspectorId")

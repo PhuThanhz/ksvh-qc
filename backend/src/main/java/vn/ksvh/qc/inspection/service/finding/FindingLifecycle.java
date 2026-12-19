@@ -43,6 +43,11 @@ public class FindingLifecycle {
         return findingRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy lỗi vi phạm #" + id));
     }
 
+    /** Đọc lỗi kèm khoá dòng tới hết giao dịch: các thao tác đồng thời trên cùng lỗi chạy tuần tự. */
+    public Finding loadForUpdate(Long id) {
+        return findingRepository.findByIdForUpdate(id).orElseThrow(() -> new NotFoundException("Không tìm thấy lỗi vi phạm #" + id));
+    }
+
     public List<Finding> loadAll(java.util.Collection<Long> ids) {
         return findingRepository.findAllById(ids);
     }

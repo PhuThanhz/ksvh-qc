@@ -39,6 +39,7 @@ function getIconAndColor(type: NotificationType): { icon: ReactNode; color: stri
     case 'FINDING_OVERDUE':
       return { icon: <AlertOutlined />, color: '#ff4d4f' }
     case 'FINDING_REMINDER_DUE':
+    case 'DAILY_SCHEDULE_REMINDER':
       return { icon: <ClockCircleOutlined />, color: '#fa8c16' }
     case 'FINDING_APPEALED':
     case 'APPEAL_MEETING_REQUIRED':

@@ -56,9 +56,12 @@ public class InspectionVerificationService {
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
+        // Khoá các lỗi ngay trong giao dịch gửi phiếu: job quá hạn hoặc nghiệm thu lẻ (/findings/{id}/verify)
+        // chạy đồng thời phải chờ, rồi kiểm tra lại trạng thái để không +1 tần suất hai lần / mở lại lỗi đã đóng.
         Map<Long, Finding> findingMap = findingIds.isEmpty() ? Map.of()
-                : findingRepository.findAllById(findingIds).stream()
+                : findingRepository.findAllByIdForUpdate(findingIds).stream()
                 .collect(Collectors.toMap(Finding::getId, Function.identity()));
+        requireAllPendingVerification(inspection, findingMap);
 
         for (InspectionItem item : inspection.getItems()) {
             InspectionSubmitItemRequest sub = item.getId() != null ? submitByItem.get(item.getId()) : null;
@@ -105,5 +108,27 @@ public class InspectionVerificationService {
                 res.id(), res.code(), res.restaurantId(), res.restaurantName(), res.inspectorId(), failedCount, true
         ));
         return res;
+    }
+
+    /**
+     * Mọi lỗi trong phiếu phải còn chờ nghiệm thu. Lỗi đã được xử lý ở nơi khác (quá hạn → vòng mới,
+     * đã nghiệm thu lẻ) thì từ chối cả phiếu, không ghi gì: Chuyên viên/Quản lý huỷ phiếu này và tạo phiếu mới nếu cần.
+     */
+    private void requireAllPendingVerification(Inspection inspection, Map<Long, Finding> findingMap) {
+        List<String> stale = inspection.getItems().stream()
+                .filter(it -> it.getFindingId() != null)
+                .filter(it -> {
+                    Finding f = findingMap.get(it.getFindingId());
+                    return f == null || f.getStatus() != FindingStatus.PENDING_VERIFICATION;
+                })
+                .map(InspectionItem::getCriterionName)
+                .toList();
+        if (!stale.isEmpty()) {
+            throw new BusinessException(ErrorCode.FINDING_INVALID_STATE,
+                    ("Không thể gửi phiếu nghiệm thu: lỗi của %s không còn ở trạng thái chờ nghiệm thu "
+                            + "(đã được nghiệm thu hoặc đã quá hạn chuyển sang vòng khắc phục mới). "
+                            + "Vui lòng huỷ phiếu này và tạo phiếu kiểm tra khắc phục mới nếu cần.")
+                            .formatted(String.join(", ", stale)));
+        }
     }
 }

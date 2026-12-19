@@ -221,6 +221,97 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
                 .andExpect(jsonPath("$.detail").value("Phiếu kiểm tra kết quả khắc phục chỉ được tạo đơn lẻ cho từng nhà hàng"));
     }
 
+    /**
+     * Lỗi đã được nghiệm thu ở nơi khác (POST /findings/{id}/verify) trong lúc phiếu nghiệm thu còn mở:
+     * gửi phiếu phải bị chặn, không ghi thêm finding_occurrence lần hai, không đổi trạng thái lỗi.
+     */
+    @Test
+    void submitVerificationRejectsFindingNoLongerPendingVerification() throws Exception {
+        long qcUser = insertUser("qc_ver2", RoleCodes.KSVH_INSPECTOR);
+        long chtUser = insertUser("cht_ver2", RoleCodes.STORE_MANAGER);
+        long companyId = createCompany("C-VER2-" + suffix);
+        long storeId = createStore(companyId, "ST-VER2-" + suffix, 10.762622, 106.660172, 150, chtUser);
+        long groupId = createCriterionGroup("GRP-VER2-" + suffix);
+        long c1 = createCriterion(groupId, "C1-VER2-" + suffix, 2);
+        long templateId = createTemplate("TPL-VER2-" + suffix, List.of(c1));
+        long origInsId = createInspectionDirectly("ORIG2-INS-" + suffix, storeId, qcUser, templateId);
+        InspectionItem origItem = itemRepository.findAll().stream()
+                .filter(it -> it.getInspection().getId().equals(origInsId)).findFirst().orElseThrow();
+        Finding f1 = createFindingDirectly(origInsId, origItem.getId(), storeId, c1, (short) 2, "M2", FindingStatus.PENDING_VERIFICATION);
+
+        InspectionCreateRequest createReq = new InspectionCreateRequest(
+                "VER2-" + suffix, null, storeId, null, qcUser,
+                InspectionKind.VERIFICATION, InspectionMode.REMOTE, null, "Nghiệm thu", List.of(f1.getId())
+        );
+        long verInsId = extractId(mvc.perform(withJson(post("/api/v1/inspections"), createReq).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        mvc.perform(withJson(post("/api/v1/inspections/" + verInsId + "/checkin"), new InspectionCheckinRequest(null, null))
+                        .with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk());
+
+        // Trong lúc phiếu còn mở, lỗi được nghiệm thu "Chưa đạt" qua đường khác -> +1 lần (CONFIRMED)
+        mvc.perform(withJson(post("/api/v1/findings/" + f1.getId() + "/verify"),
+                        new vn.ksvh.qc.inspection.dto.FindingVerifyRequest(false, "Chưa đạt"))
+                        .with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk());
+        Integer occBefore = jdbc.queryForObject("SELECT count(*) FROM finding_occurrences WHERE finding_id = ?", Integer.class, f1.getId());
+
+        InspectionItem verItem = itemRepository.findAll().stream()
+                .filter(it -> it.getInspection().getId().equals(verInsId)).findFirst().orElseThrow();
+        InspectionSubmitRequest submitReq = new InspectionSubmitRequest(
+                List.of(new InspectionSubmitItemRequest(verItem.getId(), verItem.getCriterionId(), ItemResult.FAIL, "Chưa đạt", null, f1.getId())),
+                null
+        );
+        mvc.perform(withJson(post("/api/v1/inspections/" + verInsId + "/submit"), submitReq).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("FINDING_INVALID_STATE"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Tiêu chí C1-VER2-" + suffix)));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM finding_occurrences WHERE finding_id = ?", Integer.class, f1.getId()))
+                .isEqualTo(occBefore);
+        assertThat(findingRepository.findById(f1.getId()).orElseThrow().getStatus()).isEqualTo(FindingStatus.CONFIRMED);
+    }
+
+    /** Lỗi đang nằm trong một phiếu nghiệm thu còn mở thì không được đưa vào phiếu nghiệm thu thứ hai. */
+    @Test
+    void cannotCreateSecondVerificationForFindingInOpenVerification() throws Exception {
+        long qcUser = insertUser("qc_ver3", RoleCodes.KSVH_INSPECTOR);
+        long chtUser = insertUser("cht_ver3", RoleCodes.STORE_MANAGER);
+        long companyId = createCompany("C-VER3-" + suffix);
+        long storeId = createStore(companyId, "ST-VER3-" + suffix, 10.762622, 106.660172, 150, chtUser);
+        long groupId = createCriterionGroup("GRP-VER3-" + suffix);
+        long c1 = createCriterion(groupId, "C1-VER3-" + suffix, 2);
+        long templateId = createTemplate("TPL-VER3-" + suffix, List.of(c1));
+        long origInsId = createInspectionDirectly("ORIG3-INS-" + suffix, storeId, qcUser, templateId);
+        InspectionItem origItem = itemRepository.findAll().stream()
+                .filter(it -> it.getInspection().getId().equals(origInsId)).findFirst().orElseThrow();
+        Finding f1 = createFindingDirectly(origInsId, origItem.getId(), storeId, c1, (short) 2, "M2", FindingStatus.PENDING_VERIFICATION);
+
+        InspectionCreateRequest first = new InspectionCreateRequest(
+                "VER3A-" + suffix, null, storeId, null, qcUser,
+                InspectionKind.VERIFICATION, InspectionMode.REMOTE, null, "Lần 1", List.of(f1.getId())
+        );
+        mvc.perform(withJson(post("/api/v1/inspections"), first).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isCreated());
+
+        // Chọn đích danh lỗi đang nằm trong phiếu mở -> báo lỗi
+        InspectionCreateRequest explicitDup = new InspectionCreateRequest(
+                "VER3B-" + suffix, null, storeId, null, qcUser,
+                InspectionKind.VERIFICATION, InspectionMode.REMOTE, null, "Lần 2", List.of(f1.getId())
+        );
+        mvc.perform(withJson(post("/api/v1/inspections"), explicitDup).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("VER3A-" + suffix)));
+
+        // Tự động gom: lỗi đã nằm trong phiếu mở bị loại -> không còn lỗi nào để gom
+        InspectionCreateRequest autoDup = new InspectionCreateRequest(
+                "VER3C-" + suffix, null, storeId, null, qcUser,
+                InspectionKind.VERIFICATION, InspectionMode.REMOTE, null, "Lần 3"
+        );
+        mvc.perform(withJson(post("/api/v1/inspections"), autoDup).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void surpriseInspectionSuggestionsDetectsHighRisk() throws Exception {
         long qcUser = insertUser("qc_sug", RoleCodes.KSVH_INSPECTOR);

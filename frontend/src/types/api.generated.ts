@@ -1467,6 +1467,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kênh SSE nhận thông báo real-time cho người dùng hiện tại */
+        get: operations["stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/push/public-key": {
         parameters: {
             query?: never;
@@ -2397,7 +2414,7 @@ export interface components {
             id: number;
             code: string;
             name: string;
-            englishName?: string;
+            englishName: string;
             active: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -2458,7 +2475,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            type: "PLAN_SUBMITTED" | "PLAN_APPROVED" | "PLAN_REJECTED" | "INSPECTION_ASSIGNED" | "INSPECTION_SUBMITTED" | "FINDING_APPEALED" | "APPEAL_MEETING_REQUIRED" | "FINDING_APPEAL_CONCLUDED" | "REMEDIATION_SUBMITTED" | "FINDING_VERIFIED" | "FINDING_REMINDER_DUE" | "FINDING_OVERDUE" | "FINDING_M4_ALERT" | "SYSTEM";
+            type: "PLAN_SUBMITTED" | "PLAN_APPROVED" | "PLAN_REJECTED" | "INSPECTION_ASSIGNED" | "DAILY_SCHEDULE_REMINDER" | "INSPECTION_SUBMITTED" | "FINDING_APPEALED" | "APPEAL_MEETING_REQUIRED" | "FINDING_APPEAL_CONCLUDED" | "REMEDIATION_SUBMITTED" | "FINDING_VERIFIED" | "FINDING_REMINDER_DUE" | "FINDING_OVERDUE" | "FINDING_M4_ALERT" | "SYSTEM";
             title: string;
             body: string;
             link: string;
@@ -2597,6 +2614,12 @@ export interface components {
             items: components["schemas"]["InspectionItemResponse"][];
             /** Format: date */
             dueDate: string | null;
+            /** Format: double */
+            restaurantLat: number | null;
+            /** Format: double */
+            restaurantLng: number | null;
+            /** Format: int32 */
+            restaurantCheckinRadiusM: number | null;
         };
         InspectionSubmitItemRequest: {
             /** Format: int64 */
@@ -2776,6 +2799,9 @@ export interface components {
             appealRound: number;
             appealReviews: components["schemas"]["AppealReviewResponse"][];
             history: components["schemas"]["FindingEventResponse"][];
+            inspectorName: string;
+            storeManagerName: string;
+            obmName: string;
         };
         FindingSubmitRemediationRequest: {
             remediationEvidenceUrls: string;
@@ -3297,6 +3323,10 @@ export interface components {
             /** Format: int64 */
             unreadCount: number;
         };
+        SseEmitter: {
+            /** Format: int64 */
+            timeout: number;
+        };
         PushConfigResponse: {
             enabled: boolean;
             publicKey: string;
@@ -3690,6 +3720,7 @@ export type PageResponseOrgUnitResponse = components['schemas']['PageResponseOrg
 export type Pageable = components['schemas']['Pageable'];
 export type PageResponseNotificationResponse = components['schemas']['PageResponseNotificationResponse'];
 export type UnreadCountResponse = components['schemas']['UnreadCountResponse'];
+export type SseEmitter = components['schemas']['SseEmitter'];
 export type PushConfigResponse = components['schemas']['PushConfigResponse'];
 export type PageResponseInspectionResponse = components['schemas']['PageResponseInspectionResponse'];
 export type SurpriseInspectionSuggestion = components['schemas']['SurpriseInspectionSuggestion'];
@@ -6595,6 +6626,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UnreadCountResponse"];
+                };
+            };
+        };
+    };
+    stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SseEmitter"];
                 };
             };
         };
