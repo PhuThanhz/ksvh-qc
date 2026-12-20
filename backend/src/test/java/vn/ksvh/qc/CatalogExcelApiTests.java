@@ -66,13 +66,73 @@ class CatalogExcelApiTests extends ApiTestSupport {
     }
 
     @Test
+    void companyImportCreatesThenUpdates() throws Exception {
+        String[] perms = {PermissionCodes.ORGANIZATION_READ, PermissionCodes.ORGANIZATION_MANAGE};
+        byte[] tpl = download("/api/v1/companies/import-template", perms);
+        var create = ExcelTestFiles.fill(tpl, Map.of("Công ty", List.of(row("CT-" + suffix, "Công ty A", "Company A", "Có"))));
+        mvc.perform(multipart("/api/v1/companies/import").file(create).param("commit", "true").with(as(1L, perms)))
+                .andExpect(jsonPath("$.committed").value(true))
+                .andExpect(jsonPath("$.created").value(1));
+        var update = ExcelTestFiles.fill(tpl, Map.of("Công ty", List.of(row("ct-" + suffix, "Công ty B", "Company B", "Không"))));
+        mvc.perform(multipart("/api/v1/companies/import").file(update).param("commit", "true").with(as(1L, perms)))
+                .andExpect(jsonPath("$.committed").value(true))
+                .andExpect(jsonPath("$.updated").value(1));
+        assertThat(jdbc.queryForObject("SELECT name FROM companies WHERE lower(code) = lower(?)", String.class, "CT-" + suffix))
+                .isEqualTo("Công ty B");
+
+        mvc.perform(multipart("/api/v1/companies/import").file(update).with(as(1L, PermissionCodes.ORGANIZATION_READ)))
+                .andExpect(status().isForbidden());
+        try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(
+                download("/api/v1/companies/export", PermissionCodes.ORGANIZATION_READ)))) {
+            assertThat(wb.getSheet("Công ty")).isNotNull();
+            assertThat(wb.getSheet("Nhà hàng - Phòng ban")).isNull();
+        }
+    }
+
+    @Test
+    void jobTitleImportGeneratesCodeAndRenamesByCode() throws Exception {
+        String[] perms = {PermissionCodes.EMPLOYEE_READ, PermissionCodes.EMPLOYEE_MANAGE};
+        byte[] tpl = download("/api/v1/job-titles/import-template", perms);
+        var create = ExcelTestFiles.fill(tpl, Map.of("Chức danh", List.of(row(null, "Thu ngân " + suffix, "Không"))));
+        mvc.perform(multipart("/api/v1/job-titles/import").file(create).param("commit", "true").with(as(1L, perms)))
+                .andExpect(jsonPath("$.committed").value(true))
+                .andExpect(jsonPath("$.created").value(1));
+        String code = jdbc.queryForObject("SELECT code FROM job_titles WHERE name = ?", String.class, "Thu ngân " + suffix);
+        assertThat(code).startsWith("CD-");
+
+        // Giữ mã, đổi tên; bỏ trống cột trạng thái → giữ nguyên trạng thái cũ
+        var rename = ExcelTestFiles.fill(tpl, Map.of("Chức danh", List.of(row(code, "Thu ngân trưởng " + suffix))));
+        mvc.perform(multipart("/api/v1/job-titles/import").file(rename).param("commit", "true").with(as(1L, perms)))
+                .andExpect(jsonPath("$.committed").value(true))
+                .andExpect(jsonPath("$.updated").value(1));
+        Map<String, Object> saved = jdbc.queryForMap("SELECT name, active FROM job_titles WHERE code = ?", code);
+        assertThat(saved).containsEntry("name", "Thu ngân trưởng " + suffix).containsEntry("active", false);
+
+        var unknown = ExcelTestFiles.fill(tpl, Map.of("Chức danh", List.of(row("KC-" + suffix, "Lạ " + suffix))));
+        mvc.perform(multipart("/api/v1/job-titles/import").file(unknown).param("commit", "true").with(as(1L, perms)))
+                .andExpect(jsonPath("$.committed").value(false))
+                .andExpect(jsonPath("$.errors[0].column").value("Mã chức danh"));
+        mvc.perform(multipart("/api/v1/job-titles/import").file(create).with(as(1L, PermissionCodes.EMPLOYEE_READ)))
+                .andExpect(status().isForbidden());
+        download("/api/v1/job-titles/export", PermissionCodes.EMPLOYEE_READ);
+    }
+
+    @Test
     void employeeImportResolvesUnitAndAccount() throws Exception {
         String[] perms = {PermissionCodes.EMPLOYEE_READ, PermissionCodes.EMPLOYEE_MANAGE};
         insertUser("nv_" + suffix, RoleCodes.KSVH_INSPECTOR);
         long company = jdbc.queryForObject("INSERT INTO companies(code, name) VALUES (?, 'C') RETURNING id", Long.class, "C-" + suffix);
         jdbc.update("INSERT INTO org_units(company_id, code, name, unit_type) VALUES (?, ?, 'PB', 'DEPARTMENT')", company, "PB-" + suffix);
+        // Chức danh không có trong danh mục → lỗi, không ghi gì
+        var unknownTitle = ExcelTestFiles.fill(download("/api/v1/employees/import-template", perms), Map.of(
+                "Nhân viên", List.of(row("NV0-" + suffix, "Nguyễn Văn B", "Không có " + suffix))));
+        mvc.perform(multipart("/api/v1/employees/import").file(unknownTitle).param("commit", "true").with(as(1L, perms)))
+                .andExpect(jsonPath("$.committed").value(false))
+                .andExpect(jsonPath("$.errors[0].column").value("Chức danh"));
+
+        jdbc.update("INSERT INTO job_titles(code, name) VALUES (?, ?)", "CD-" + suffix, "Chức danh " + suffix);
         var file = ExcelTestFiles.fill(download("/api/v1/employees/import-template", perms), Map.of(
-                "Nhân viên", List.of(row("NV-" + suffix, "Nguyễn Văn A", "Chuyên viên", "PB-" + suffix, "0909 123 456",
+                "Nhân viên", List.of(row("NV-" + suffix, "Nguyễn Văn A", "chức danh " + suffix, "PB-" + suffix, "0909 123 456",
                         "a@ksvh.vn", "nv_" + suffix, "Có"))));
         mvc.perform(multipart("/api/v1/employees/import").file(file).param("commit", "true").with(as(1L, perms)))
                 .andExpect(jsonPath("$.errors.length()").value(0))

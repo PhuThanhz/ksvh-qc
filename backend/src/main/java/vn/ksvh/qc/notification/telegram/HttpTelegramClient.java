@@ -41,12 +41,13 @@ class HttpTelegramClient implements TelegramClient {
         body.put("link_preview_options", Map.of("is_disabled", true));
         if (buttonUrl != null) {
             body.put("reply_markup", Map.of("inline_keyboard",
-                    List.of(List.of(Map.of("text", "Mở trong KSVH QC", "url", buttonUrl)))));
+                    List.of(List.of(Map.of("text", TelegramMessageFormatter.buttonText(buttonUrl), "url", buttonUrl)))));
         }
         JsonNode res = call("sendMessage", body, 10);
         return res.path("ok").asBoolean(false)
                 ? new SendResult(200, null)
-                : new SendResult(res.path("error_code").asInt(500), res.path("description").asString(""));
+                : new SendResult(res.path("error_code").asInt(500), res.path("description").asString(""),
+                        optionalId(res.path("parameters").path("migrate_to_chat_id")));
     }
 
     @Override
@@ -59,13 +60,18 @@ class HttpTelegramClient implements TelegramClient {
         List<Update> updates = new ArrayList<>();
         for (JsonNode u : res.path("result")) {
             JsonNode message = u.path("message");
-            boolean privateChat = "private".equals(message.path("chat").path("type").asString(""));
-            updates.add(new Update(u.path("update_id").asLong(),
-                    privateChat ? message.path("chat").path("id").asLong() : null,
-                    senderName(message.path("from")),
-                    message.path("text").asString("")));
+            JsonNode chat = message.path("chat");
+            updates.add(new Update(u.path("update_id").asLong(), optionalId(chat.path("id")),
+                    senderName(message.path("from")), message.path("text").asString(""),
+                    chat.path("type").asString(""), chat.path("title").asString(""),
+                    optionalId(message.path("migrate_to_chat_id")),
+                    optionalId(message.path("migrate_from_chat_id"))));
         }
         return updates;
+    }
+
+    private static Long optionalId(JsonNode value) {
+        return value.isIntegralNumber() ? value.asLong() : null;
     }
 
     private static String senderName(JsonNode from) {

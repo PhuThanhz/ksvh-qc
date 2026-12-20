@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,6 +42,14 @@ public interface InspectionRepository extends JpaRepository<Inspection, Long>, J
             """)
     List<Object[]> findPlannedOn(@Param("statuses") java.util.Collection<InspectionStatus> statuses,
                                  @Param("day") java.time.LocalDate day);
+    @Query("""
+            select distinct i from Inspection i, PlanAssignment a, InspectionPlan p
+            where a.inspectionId = i.id and p.id = a.planId and i.status in :statuses
+              and coalesce(a.scheduledDate, p.endDate) < :day
+            order by i.id
+            """)
+    List<Inspection> findPlannedBefore(Collection<InspectionStatus> statuses, java.time.LocalDate day);
+
     List<Inspection> findByRestaurantId(Long restaurantId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

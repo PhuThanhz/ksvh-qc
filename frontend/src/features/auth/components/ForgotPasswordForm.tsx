@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Alert, Button, Form } from 'antd'
+import { Button, Form } from 'antd'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { FormInput } from '@/components/data-entry/FormInput'
@@ -47,10 +47,12 @@ export function ForgotPasswordForm({ initialUsername, onBack }: ForgotPasswordFo
       setCooldown(res.resendAfterSeconds)
       setTtlMinutes(res.codeTtlMinutes)
     },
+    onError: (err) => notify.error(getErrorMessage(err)),
   })
   const reset = useMutation({
     mutationFn: (v: ResetPasswordValues & { username: string }) =>
       authApi.resetPassword({ username: v.username, code: v.code.trim(), newPassword: v.newPassword }),
+    onError: (err) => notify.error(getErrorMessage(err)),
   })
 
   // Đếm ngược cho nút "Gửi lại mã"
@@ -64,7 +66,6 @@ export function ForgotPasswordForm({ initialUsername, onBack }: ForgotPasswordFo
     const error = requestForm.formState.errors.username?.message
     return (
       <AuthLayout key="request" title="Quên mật khẩu?" hint="Mã xác nhận sẽ được gửi tới email của tài khoản.">
-        {sendCode.isError && <Alert type="error" showIcon title={getErrorMessage(sendCode.error)} />}
         <Form onFinish={requestForm.handleSubmit((v) => sendCode.mutate(v.username.trim()))} className="auth-form">
           <div className="auth-fields">
             <FormInput control={requestForm.control} name="username" size="large" placeholder="Tên đăng nhập"
@@ -90,12 +91,10 @@ export function ForgotPasswordForm({ initialUsername, onBack }: ForgotPasswordFo
       },
     }),
   )
-  const requestError = reset.error ?? sendCode.error
 
   return (
     <AuthLayout key="reset" title="Đặt mật khẩu mới"
       hint={`Nếu tài khoản “${username}” có email, mã 6 số đã được gửi và có hiệu lực ${ttlMinutes} phút. Không thấy thư? Xem mục thư rác hoặc liên hệ quản trị hệ thống.`}>
-      {requestError && <Alert type="error" showIcon title={getErrorMessage(requestError)} />}
       <Form onFinish={submitReset} className="auth-form">
         <div className="auth-fields">
           <FormInput control={resetForm.control} name="code" size="large" placeholder="Mã 6 số" aria-label="Mã xác nhận 6 số"

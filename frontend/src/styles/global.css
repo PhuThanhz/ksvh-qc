@@ -5,6 +5,8 @@
 @import './layout.css';
 @import './components.css';
 @import './data-display.css';
+@import './dashboard.css';
+@import './risk-profile.css';
 @import './batch-sheet.css';
 @import './detail-drawer.css';
 @import './plan-form.css';

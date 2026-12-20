@@ -14,6 +14,9 @@ import org.springframework.web.bind.annotation.*;
 import vn.ksvh.qc.employee.dto.EmployeeRequest;
 import vn.ksvh.qc.employee.dto.EmployeeResponse;
 import vn.ksvh.qc.employee.service.EmployeeService;
+import vn.ksvh.qc.media.api.AvatarApi;
+import vn.ksvh.qc.media.api.AvatarKeyRequest;
+import vn.ksvh.qc.media.api.AvatarUploadRequest;
 import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.security.permission.PermissionCodes;
 import vn.ksvh.qc.shared.web.ApiPaths;
@@ -31,10 +34,12 @@ public class EmployeeController {
     public PageResponse<EmployeeResponse> search(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long orgUnitId,
+            @RequestParam(required = false) Long jobTitleId,
+            @RequestParam(required = false) Boolean hasAccount,
             @RequestParam(required = false) Boolean active,
             @ParameterObject @PageableDefault(size = 20, sort = "employeeCode", direction = Sort.Direction.ASC)
             Pageable pageable) {
-        return employeeService.search(keyword, orgUnitId, active, pageable);
+        return employeeService.search(keyword, orgUnitId, jobTitleId, hasAccount, active, pageable);
     }
 
     @GetMapping("/{id}")
@@ -55,6 +60,26 @@ public class EmployeeController {
     public EmployeeResponse update(@PathVariable Long id, @Valid @RequestBody EmployeeRequest request,
                                    @AuthenticationPrincipal Jwt jwt) {
         return employeeService.update(id, request, CurrentUser.from(jwt).id());
+    }
+
+    /** Ảnh của nhân viên chưa có tài khoản. Bước 1: xin link tải ảnh lên. */
+    @PostMapping("/{id}/avatar/presign")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.EMPLOYEE_MANAGE + "')")
+    public AvatarApi.AvatarUpload presignAvatar(@PathVariable Long id, @Valid @RequestBody AvatarUploadRequest request) {
+        return employeeService.presignAvatar(id, request.contentType(), request.sizeBytes());
+    }
+
+    @PutMapping("/{id}/avatar")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.EMPLOYEE_MANAGE + "')")
+    public EmployeeResponse updateAvatar(@PathVariable Long id, @Valid @RequestBody AvatarKeyRequest request,
+                                         @AuthenticationPrincipal Jwt jwt) {
+        return employeeService.updateAvatar(id, request.objectKey(), CurrentUser.from(jwt).id());
+    }
+
+    @DeleteMapping("/{id}/avatar")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.EMPLOYEE_MANAGE + "')")
+    public EmployeeResponse removeAvatar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return employeeService.removeAvatar(id, CurrentUser.from(jwt).id());
     }
 
     @DeleteMapping("/{id}")

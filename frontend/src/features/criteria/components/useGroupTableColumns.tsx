@@ -38,16 +38,14 @@ export function useGroupTableColumns({
       className: 'col-code',
       dataIndex: 'code',
       key: 'code',
-      sorter: true,
-      width: 140,
+      width: 175,
       render: (code: string) => <span className="code-tag--blue">{code}</span>,
     },
     {
       title: 'Tên nhóm tiêu chí',
       dataIndex: 'name',
       key: 'name',
-      sorter: true,
-      width: 280,
+      width: 500,
       render: (name: string, g: CriterionGroup) => (
         <Tooltip title="Xem chi tiết nhóm và danh sách tiêu chí kiểm soát">
           <span
@@ -67,14 +65,14 @@ export function useGroupTableColumns({
       title: 'Công ty áp dụng',
       dataIndex: 'companyName',
       key: 'companyName',
-      width: 180,
+      width: 230,
       render: (comp?: string | null) => comp ?? 'Dùng chung toàn hệ thống',
     },
     {
       title: 'Số lượng tiêu chí',
       dataIndex: 'criterionCount',
       key: 'criterionCount',
-      width: 150,
+      width: 175,
       render: (count: number, g: CriterionGroup) => (
         <button type="button" className="count-link" onClick={() => onViewCriteria(g)}>
           {count} tiêu chí

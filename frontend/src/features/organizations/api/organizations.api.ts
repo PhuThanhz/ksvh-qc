@@ -16,6 +16,9 @@ const PATH = {
   excelTemplate: '/organizations/import-template',
   excelImport: '/organizations/import',
   companies: '/companies',
+  companyExport: '/companies/export',
+  companyTemplate: '/companies/import-template',
+  companyImport: '/companies/import',
   company: (id: Id) => `/companies/${id}`,
   orgUnits: '/org-units',
   orgUnit: (id: Id) => `/org-units/${id}`,
@@ -54,4 +57,11 @@ export const organizationExcelApi = {
   export: () => downloadFile(PATH.excelExport),
   template: () => downloadFile(PATH.excelTemplate),
   import: (file: File, commit: boolean) => uploadExcel(PATH.excelImport, file, commit),
+}
+
+/** Nhập / xuất Excel riêng danh mục công ty. */
+export const companiesExcelApi = {
+  export: () => downloadFile(PATH.companyExport),
+  template: () => downloadFile(PATH.companyTemplate),
+  import: (file: File, commit: boolean) => uploadExcel(PATH.companyImport, file, commit),
 }

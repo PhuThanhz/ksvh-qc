@@ -53,6 +53,12 @@ describe('Màn Cửa hàng trưởng', () => {
     expect(screen.queryByText('Tiêu chí 3')).toBeNull()
   })
 
+  it('link thông báo có ?finding= mở thẳng chi tiết lỗi', async () => {
+    show(<QcFindingList canRespond={false} canRemediate={false} canVerify onAction={() => {}} findings={[finding(1, 'OPEN')]} />,
+      '/qc?tab=findings&finding=1')
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
   it('biên bản bỏ phiếu chưa chấm xong, đưa phiếu chờ xác nhận lên đầu và giấu tên người chấm', () => {
     show(<StoreReportList awaiting={[report(1, 'AWAITING_ACK')]} loading={false}
       history={[report(2, 'COMPLETED'), report(3, 'ASSIGNED'), report(4, 'IN_PROGRESS'), report(5, 'CANCELLED')]} />)

@@ -17,7 +17,7 @@ export interface StatusBadgeProps<S extends string> {
   meta: Record<S, { label: string; tone: BadgeTone }>
 }
 
-/** Nhãn trạng thái: viên màu nhạt theo tông, không chấm, không biểu tượng (màu ở .status-tag--*). */
+/** Nhãn trạng thái: viên nền nhạt, chữ đậm cùng tông, không viền, không chấm, không biểu tượng (màu ở .status-tag--*). */
 function BaseStatusBadge<S extends string>({ status, meta }: StatusBadgeProps<S>) {
   const m = meta[status]
   return (

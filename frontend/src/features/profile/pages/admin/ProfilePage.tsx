@@ -1,6 +1,5 @@
-import { BellOutlined, EditOutlined, KeyOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Col, Descriptions, Empty, Row, Skeleton, Space, Tag } from 'antd'
-import { useState } from 'react'
+import { Alert, Card, Col, Empty, Row, Skeleton, Tag } from 'antd'
+import { useState, type ReactNode } from 'react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { ChangePasswordModal } from '@/features/auth'
 import { NotificationPreferenceModal } from '@/features/notifications'
@@ -15,7 +14,22 @@ import { getErrorMessage } from '@/lib/http'
 
 type Dialog = 'email' | 'phone' | 'password' | 'notifications' | null
 
-const dash = (v?: string | null) => v || '—'
+const dash = (v?: string | null) => v || <span className="profile-rows__empty">Chưa có</span>
+
+/** Một dòng thông tin: nhãn trái, giá trị phải, nút sửa (nếu có) ở mép phải. */
+function InfoRow({ label, children, action, onAction }: { label: string; children?: ReactNode; action?: string; onAction?: () => void }) {
+  return (
+    <div className="profile-rows__row">
+      <span className="profile-rows__label">{label}</span>
+      <span className="profile-rows__value">{children}</span>
+      {action && (
+        <button type="button" className="profile-rows__action" aria-label={`${action} ${label.toLowerCase()}`} onClick={onAction}>
+          {action}
+        </button>
+      )}
+    </div>
+  )
+}
 
 /** Hồ sơ cá nhân (/admin/profile): thông tin tài khoản, hồ sơ nhân viên, bảo mật, thiết bị đang đăng nhập. */
 export function ProfilePage() {
@@ -27,70 +41,61 @@ export function ProfilePage() {
   const employee = profile?.employee
 
   return (
-    <PageContainer title="Hồ sơ cá nhân" subtitle="Thông tin tài khoản, liên hệ và các thiết bị đang đăng nhập">
+    <PageContainer title="Hồ sơ cá nhân">
       {isError && <Alert type="error" showIcon title={getErrorMessage(error)} style={{ marginBottom: 16 }} />}
       <Row gutter={[16, 16]}>
-        <Col xs={24} xl={12}>
-          <Card title="Tài khoản" style={{ height: '100%' }}>
+        <Col xs={24}>
+          <Card className="profile-hero">
             {isLoading || !profile ? (
-              <Skeleton active />
+              <Skeleton active avatar={{ size: 84 }} paragraph={{ rows: 1 }} />
             ) : (
-              <>
               <AvatarEditor profile={profile} notify={{ success: notify.success, error: notify.error }} />
-              <Descriptions column={1} size="small" colon={false} labelStyle={{ width: 150 }}>
-                <Descriptions.Item label="Tên đăng nhập">{profile.username}</Descriptions.Item>
-                <Descriptions.Item label="Email">
-                  <Space wrap>
-                    <span>{dash(profile.email)}</span>
-                    <Button size="small" icon={<EditOutlined />} onClick={() => setDialog('email')}>
-                      {profile.email ? 'Đổi email' : 'Thêm email'}
-                    </Button>
-                  </Space>
-                </Descriptions.Item>
-                <Descriptions.Item label="Email khôi phục">
-                  {profile.resetEmail ?? <Tag color="orange">Chưa có email – hãy thêm để tự lấy lại mật khẩu</Tag>}
-                </Descriptions.Item>
-              </Descriptions>
-              </>
             )}
-            <Space wrap style={{ marginTop: 16 }}>
-              <Button icon={<KeyOutlined />} onClick={() => setDialog('password')}>
-                Đổi mật khẩu
-              </Button>
-              <Button icon={<BellOutlined />} onClick={() => setDialog('notifications')}>
-                Cài đặt thông báo
-              </Button>
-            </Space>
           </Card>
         </Col>
 
         <Col xs={24} xl={12}>
-          <Card title="Hồ sơ nhân viên" style={{ height: '100%' }}>
+          <Card title="Tài khoản" className="profile-card">
+            {isLoading || !profile ? (
+              <Skeleton active />
+            ) : (
+              <div className="profile-rows">
+                <InfoRow label="Tên đăng nhập">{profile.username}</InfoRow>
+                <InfoRow label="Email" action={profile.email ? 'Đổi' : 'Thêm'} onAction={() => setDialog('email')}>
+                  {dash(profile.email)}
+                </InfoRow>
+                <InfoRow label="Email khôi phục">
+                  {profile.resetEmail ?? <Tag color="orange">Chưa có, hãy thêm email</Tag>}
+                </InfoRow>
+                <InfoRow label="Mật khẩu" action="Đổi" onAction={() => setDialog('password')}>••••••••</InfoRow>
+                <InfoRow label="Thông báo" action="Cài đặt" onAction={() => setDialog('notifications')} />
+              </div>
+            )}
+          </Card>
+        </Col>
+
+        <Col xs={24} xl={12}>
+          <Card title="Hồ sơ nhân viên" className="profile-card">
             {isLoading ? (
               <Skeleton active />
             ) : !employee ? (
               <Empty description="Tài khoản chưa liên kết hồ sơ nhân viên. Liên hệ Quản trị nghiệp vụ để liên kết." />
             ) : (
-              <Descriptions column={1} size="small" colon={false} labelStyle={{ width: 150 }}>
-                <Descriptions.Item label="Mã nhân viên">{employee.employeeCode}</Descriptions.Item>
-                <Descriptions.Item label="Chức danh">{dash(employee.jobTitle)}</Descriptions.Item>
-                <Descriptions.Item label="Nhà hàng / phòng ban">{dash(employee.orgUnitName)}</Descriptions.Item>
-                <Descriptions.Item label="Số điện thoại">
-                  <Space wrap>
-                    <span>{dash(employee.phone)}</span>
-                    <Button size="small" icon={<EditOutlined />} onClick={() => setDialog('phone')}>
-                      Sửa
-                    </Button>
-                  </Space>
-                </Descriptions.Item>
-                <Descriptions.Item label="Email nhân sự">{dash(employee.email)}</Descriptions.Item>
-              </Descriptions>
+              <div className="profile-rows">
+                <InfoRow label="Mã nhân viên">{employee.employeeCode}</InfoRow>
+                <InfoRow label="Chức danh">{dash(employee.jobTitle)}</InfoRow>
+                <InfoRow label="Đơn vị">{dash(employee.orgUnitName)}</InfoRow>
+                <InfoRow label="Số điện thoại" action={employee.phone ? 'Sửa' : 'Thêm'} onAction={() => setDialog('phone')}>
+                  {dash(employee.phone)}
+                </InfoRow>
+                <InfoRow label="Email nhân sự">{dash(employee.email)}</InfoRow>
+              </div>
             )}
           </Card>
         </Col>
 
         <Col xs={24}>
-          <Card title="Thiết bị đang đăng nhập">
+          <Card title="Thiết bị đang đăng nhập" className="profile-card">
             <SessionList
               confirm={(title, content) => confirm({ title, content, okText: 'Đăng xuất', danger: true })}
               notify={{ success: notify.success, error: notify.error }}

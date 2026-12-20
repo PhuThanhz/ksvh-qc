@@ -14,6 +14,7 @@ import vn.ksvh.qc.security.permission.RoleCodes;
 import vn.ksvh.qc.user.api.UserAccountApi;
 import vn.ksvh.qc.user.api.UserSummary;
 
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -35,6 +36,7 @@ public class NotificationEventListener {
 
     /** Trang lỗi & nghiệm thu trên giao diện điện thoại (CHT, OBM, Chuyên viên). */
     private static final String QC_FINDINGS = "/qc?tab=findings";
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String QC_HOME = "/qc";
     private static final String QC_SCHEDULE = "/qc?tab=schedule";
 
@@ -78,7 +80,7 @@ public class NotificationEventListener {
                 NotificationType.PLAN_SUBMITTED,
                 "Kế hoạch kiểm tra mới chờ duyệt",
                 "Kế hoạch " + event.planCode() + " - " + event.title() + " đã được gửi duyệt bởi " + event.createdByName(),
-                "/admin/inspections/plans"
+                "/admin/plans?plan=" + event.planId()
         );
     }
 
@@ -93,7 +95,7 @@ public class NotificationEventListener {
                     "Kế hoạch kiểm tra đã được phê duyệt",
                     "Kế hoạch " + event.planCode() + " đã được phê duyệt bởi " + event.approverName()
                             + ". " + event.createdInspectionCount() + " phiếu kiểm tra định kỳ đã được khởi tạo.",
-                    "/admin/inspections/plans"
+                    "/admin/plans?plan=" + event.planId()
             );
         }
         if (event.assignedInspectorIds() != null && !event.assignedInspectorIds().isEmpty()) {
@@ -120,7 +122,7 @@ public class NotificationEventListener {
                     NotificationType.PLAN_REJECTED,
                     "Kế hoạch kiểm tra bị từ chối",
                     "Kế hoạch " + event.planCode() + " bị từ chối bởi " + event.approverName() + ". Lý do: " + event.reason(),
-                    "/admin/inspections/plans"
+                    "/admin/plans?plan=" + event.planId()
             );
         }
     }
@@ -149,7 +151,7 @@ public class NotificationEventListener {
         if (res.storeManagerUserId() != null) targets.add(res.storeManagerUserId());
         if (res.obmUserId() != null) targets.add(res.obmUserId());
         String where = "Phiếu " + event.inspectionCode() + " tại " + event.restaurantName();
-        String findingsAdmin = "/admin/inspections/findings?inspectionId=" + event.inspectionId();
+        String findingsAdmin = "/admin/findings?inspectionId=" + event.inspectionId();
 
         if (event.verification()) {
             // Phiếu nghiệm thu khắc phục: kết quả từng lỗi đã có thông báo FINDING_VERIFIED, đây là tóm tắt.
@@ -159,7 +161,7 @@ public class NotificationEventListener {
                             : "Kết quả nghiệm thu: " + event.findingsCount() + " lỗi chưa đạt",
                     allPassed ? where + " đã nghiệm thu, các lỗi đều khắc phục đạt và được đóng."
                             : where + " đã nghiệm thu, " + event.findingsCount()
-                            + " lỗi chưa đạt (+1 lần tần suất), cần khắc phục lại.",
+                            + " lỗi chưa đạt (+1 lần tần suất), vui lòng xem lại để xác nhận hoặc khiếu nại.",
                     findingsAdmin, QC_FINDINGS);
         } else if (event.findingsCount() > 0) {
             notifyEach(targets, NotificationType.INSPECTION_SUBMITTED,
@@ -170,7 +172,7 @@ public class NotificationEventListener {
             notifyEach(targets, NotificationType.INSPECTION_SUBMITTED,
                     "Phiếu kiểm tra đạt chuẩn (không có lỗi)",
                     where + " đã hoàn thành, không phát hiện lỗi vi phạm.",
-                    "/admin/inspections", QC_HOME);
+                    "/admin/inspections?inspection=" + event.inspectionId(), QC_HOME);
         }
     }
 
@@ -184,7 +186,8 @@ public class NotificationEventListener {
                 "Yêu cầu thẩm định khiếu nại lỗi vi phạm",
                 "Nhà hàng " + event.restaurantName() + " khiếu nại lỗi " + event.criterionName()
                         + " (#" + event.findingId() + "). Vui lòng thẩm định.",
-                "/admin/inspections/findings?status=PENDING_REVIEW", QC_FINDINGS
+                "/admin/findings?status=PENDING_REVIEW&finding=" + event.findingId(),
+                QC_FINDINGS + "&finding=" + event.findingId()
         );
     }
 
@@ -200,7 +203,7 @@ public class NotificationEventListener {
                 "Hội đồng thẩm định bất đồng ý kiến về lỗi #" + event.findingId()
                         + " (" + event.criterionName() + ") tại " + event.restaurantName()
                         + ". Cần Quản lý KSVH chủ trì họp.",
-                "/admin/inspections/findings?status=APPEAL_MEETING"
+                "/admin/findings?status=APPEAL_MEETING&finding=" + event.findingId()
         );
     }
 
@@ -218,7 +221,7 @@ public class NotificationEventListener {
                 "Kết quả thẩm định khiếu nại lỗi #" + event.findingId(),
                 "Khiếu nại lỗi " + event.criterionName() + " đã có kết luận: "
                         + (upheld ? "Giữ nguyên lỗi (Bác khiếu nại)" : "Chấp nhận khiếu nại (Huỷ bỏ lỗi)"),
-                "/admin/inspections/findings", QC_FINDINGS
+                "/admin/findings?finding=" + event.findingId(), QC_FINDINGS + "&finding=" + event.findingId()
         );
     }
 
@@ -232,7 +235,7 @@ public class NotificationEventListener {
                 "Nhà hàng đã nộp bằng chứng khắc phục",
                 "Nhà hàng " + event.restaurantName() + " đã nộp bằng chứng khắc phục lỗi #" + event.findingId()
                         + " (" + event.criterionName() + "). Vui lòng nghiệm thu.",
-                "/admin/inspections/findings", QC_FINDINGS
+                "/admin/findings?finding=" + event.findingId(), QC_FINDINGS + "&finding=" + event.findingId()
         );
     }
 
@@ -248,8 +251,8 @@ public class NotificationEventListener {
                 NotificationType.FINDING_VERIFIED,
                 "Kết quả nghiệm thu khắc phục lỗi #" + event.findingId(),
                 "Lỗi " + event.criterionName() + " tại " + event.restaurantName() + " đã được chuyên viên nghiệm thu: "
-                        + (event.passed() ? "ĐẠT YÊU CẦU (Đã đóng lỗi)" : "CHƯA ĐẠT (Tăng 1 lần tần suất vi phạm)"),
-                "/admin/inspections/findings", QC_FINDINGS
+                        + (event.passed() ? "ĐẠT YÊU CẦU (Đã đóng lỗi)" : "CHƯA ĐẠT (Tăng 1 lần tần suất vi phạm). Vui lòng xem lại để xác nhận hoặc khiếu nại."),
+                "/admin/findings?finding=" + event.findingId(), QC_FINDINGS + "&finding=" + event.findingId()
         );
     }
 
@@ -264,7 +267,7 @@ public class NotificationEventListener {
                 "CẢNH BÁO: Phát hiện lỗi rủi ro nghiêm trọng M4",
                 "Lỗi #" + event.findingId() + " (" + event.criterionName() + ") tại " + event.restaurantName()
                         + " đạt mức rủi ro nghiêm trọng M4 (" + event.calculatedScore() + " điểm). Hạn khắc phục: 1 ngày.",
-                "/admin/inspections/findings", QC_FINDINGS
+                "/admin/findings?finding=" + event.findingId(), QC_FINDINGS + "&finding=" + event.findingId()
         );
     }
 
@@ -285,8 +288,22 @@ public class NotificationEventListener {
                 "Quá hạn khắc phục: Lỗi #" + event.findingId() + " đã bị +1 tần suất",
                 "Lỗi " + event.criterionName() + " tại " + event.restaurantName()
                         + " đã quá hạn khắc phục. Hệ thống đã tự động ghi nhận +1 tần suất vi phạm (điểm mới: "
-                        + event.newScore() + " điểm).",
-                "/admin/inspections/findings", QC_FINDINGS
+                        + event.newScore() + " điểm)."
+                        + (event.newDeadline() == null ? "" : " Hạn khắc phục mới: " + DATE.format(event.newDeadline()) + "."),
+                "/admin/findings?finding=" + event.findingId(), QC_FINDINGS + "&finding=" + event.findingId()
+        );
+    }
+
+    @EventListener
+    @Transactional
+    public void onFindingResponseReminder(FindingResponseReminderEvent event) {
+        notificationService.create(
+                event.storeManagerId(),
+                NotificationType.FINDING_RESPONSE_REMINDER,
+                "Nhắc phản hồi biên bản · " + event.restaurantName(),
+                event.restaurantName() + " có " + event.findingCount()
+                        + " lỗi đã chờ phản hồi ít nhất 24 giờ. Vui lòng xác nhận hoặc gửi khiếu nại.",
+                QC_FINDINGS
         );
     }
 
@@ -306,8 +323,8 @@ public class NotificationEventListener {
                 NotificationType.FINDING_REMINDER_DUE,
                 "Nhắc nhở: Lỗi #" + event.findingId() + " sắp đến hạn khắc phục",
                 "Lỗi " + event.criterionName() + " tại " + event.restaurantName()
-                        + " sẽ hết hạn khắc phục vào ngày " + event.deadlineDate() + ". Vui lòng hoàn thành khắc phục đúng hạn.",
-                "/admin/inspections/findings", QC_FINDINGS
+                        + " sẽ hết hạn khắc phục vào ngày " + DATE.format(event.deadlineDate()) + ". Vui lòng hoàn thành khắc phục đúng hạn.",
+                "/admin/findings?finding=" + event.findingId(), QC_FINDINGS + "&finding=" + event.findingId()
         );
     }
 

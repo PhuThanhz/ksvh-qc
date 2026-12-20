@@ -1,10 +1,9 @@
 import { ClockCircleOutlined } from '@ant-design/icons'
 import { Card } from 'antd-mobile'
-import dayjs from 'dayjs'
 import { FINDING_STATUS_META } from '../../constants/status'
 import type { FindingActionType } from '@/features/inspections/components/FindingActionModal'
 import type { FindingResponse } from '@/features/inspections/inspection.types'
-import { formatDate } from '@/utils/format-date'
+import { getFindingDue } from './findingDue'
 import { QcCardFooter, type QcCardAction } from './QcCardFooter'
 import { RestaurantLogo } from './RestaurantLogo'
 
@@ -26,13 +25,11 @@ function statusTone(status: FindingResponse['status']): string {
 }
 
 export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVerify = false, onAction, onOpenDetails }: Props) {
-  const isOpen = f.status !== 'CLOSED' && f.status !== 'DISMISSED'
-  const overdueDays = f.deadlineDate && isOpen ? dayjs().startOf('day').diff(dayjs(f.deadlineDate), 'day') : 0
+  const due = getFindingDue(f)
   const statusLabel = FINDING_STATUS_META[f.status]?.label ?? f.status
   // Mô tả tự sinh ("Phát hiện lỗi [mã] tại …: tên tiêu chí") chỉ lặp lại tiêu chí → ẩn; chỉ hiện ghi chú thật của chuyên viên.
   const rawNote = f.description?.trim()
   const note = rawNote && !rawNote.startsWith('Phát hiện lỗi') && !rawNote.includes(f.criterionName) ? rawNote : null
-  const dueTone = overdueDays > 0 ? 'red' : overdueDays >= -2 ? 'orange' : 'gray'
 
   const info =
     f.status === 'APPEALED'
@@ -41,7 +38,9 @@ export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVer
         ? 'Đang họp thống nhất · Quản lý KSVH chủ trì'
         : f.status === 'PENDING_VERIFICATION' && !canVerify
           ? 'Đã gửi khắc phục · Chờ Chuyên viên KSVH nghiệm thu'
-          : null
+          : f.status === 'OPEN' && f.verificationComment
+            ? `Khắc phục chưa đạt: ${f.verificationComment}`
+            : null
 
   const actions: QcCardAction[] = []
   if (f.status === 'OPEN' && canRespond) {
@@ -57,10 +56,10 @@ export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVer
       <div>
         <div className="qc-card__bar">
           <span className={`qc-status qc-tone--${statusTone(f.status)}`}>{statusLabel}</span>
-          {f.deadlineDate && isOpen && (
-            <span className={`qc-card__fact qc-tone--${dueTone}`}>
+          {due && (
+            <span className={`qc-card__fact qc-tone--${due.tone}`}>
               <ClockCircleOutlined aria-hidden="true" />
-              {overdueDays > 0 ? `Quá hạn ${overdueDays} ngày` : `Hạn ${formatDate(f.deadlineDate)}`}
+              {due.label}
             </span>
           )}
         </div>

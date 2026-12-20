@@ -4,12 +4,16 @@
    Nạp sau cùng để thống nhất các kiểu rời ở components.css / detail-drawer.css / buttons-soft.css.
    ========================================================================== */
 :root {
-  --ov-bg: #f5f5f7;
-  --ov-card: #ffffff;
+  /* Tông sáng hơi ánh xanh, dùng chung cho form, hộp chi tiết và bảng: không trắng tinh (chói), không ám xám.
+     Thẻ tách khỏi nền bằng bóng mềm. Chỉnh độ sáng toàn phần mềm tại đây, không viết cứng màu nền ở trang. */
+  --ov-bg: #eff2f8;
+  --ov-card: #fbfcfe;
+  --ov-head: #f3f5fa;
+  --ov-ring: 0 0 0 1px rgba(30, 50, 90, 0.05), 0 4px 16px -6px rgba(30, 50, 90, 0.1);
   --ov-line: rgba(60, 60, 67, 0.08);
-  --ov-field: rgba(60, 60, 67, 0.13);
+  --ov-field: rgba(40, 64, 120, 0.14);
   --ov-text: #1d1d1f;
-  --ov-text-2: #6e6e73;
+  --ov-text-2: #57575d;
   --ov-blue: #007aff;
 }
 
@@ -24,11 +28,12 @@
 .detail-drawer .ant-drawer-header {
   background: var(--ov-bg) !important;
   border-bottom: 0 !important;
+  box-shadow: none;
   padding: 22px 28px 10px !important;
 }
-.detail-drawer .ant-drawer-body { padding: 10px 28px 28px !important; }
+.detail-drawer .ant-drawer-body { padding: 10px 28px 28px !important; overflow-x: hidden; }
 .detail-drawer .ant-drawer-footer {
-  background: var(--ov-card) !important;
+  background: var(--ov-bg) !important;
   border-top: 1px solid var(--ov-line) !important;
   padding: 14px 28px !important;
 }
@@ -38,8 +43,59 @@
 .detail-drawer__extra { flex: none; }
 .detail-drawer__extra .ant-btn { height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 500; }
 .detail-drawer__subtitle { font-size: 13.5px; font-weight: 400; color: var(--ov-text-2); margin-top: 4px; white-space: normal; }
-.detail-drawer :is(.detail-section, .detail-stat, .detail-hero) { background: var(--ov-card); border-color: transparent; box-shadow: none; }
+.detail-drawer :is(.detail-section, .detail-hero) { background: var(--ov-card); border-color: transparent; box-shadow: var(--ov-ring); }
+.detail-drawer :is(.plan-overview__facts, .plan-overview__loads li, .record-rows, .info-rows, .progress-steps) { box-shadow: var(--ov-ring); }
 .detail-drawer .detail-section__title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; text-transform: none; color: var(--ov-text); }
+
+/* Chữ phụ đậm hơn một bậc để vẫn đọc rõ trên nền đã hạ sáng */
+.detail-drawer :is(.detail-item__label, .detail-hero__eyebrow, .detail-hero__chip .anticon, .detail-drawer__footer-note, .plan-cell-sub) { color: var(--ov-text-2); }
+.detail-drawer .detail-hero__avatar, .detail-drawer .detail-hero__chip { background: rgba(96, 116, 156, 0.12); border-color: transparent; }
+
+/* Tab: rãnh xám, tab đang chọn nổi nhẹ; viền bàn phím ôm cả tab thay vì đè lên chữ */
+.detail-drawer .ant-tabs-nav.ant-tabs-nav { background: rgba(96, 116, 156, 0.12) !important; border-color: transparent !important; }
+.detail-drawer .ant-tabs-tab.ant-tabs-tab-active { background: #ffffff !important; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14) !important; }
+.detail-drawer .ant-tabs-tab .ant-tabs-tab-btn:focus-visible { outline: none !important; }
+.detail-drawer .ant-tabs-tab:has(.ant-tabs-tab-btn:focus-visible) { outline: 2px solid var(--ov-blue); outline-offset: 1px; }
+
+/* Một tông duy nhất: nút phụ, ô tìm, phân trang không dùng nền trắng chen giữa thẻ xám */
+.detail-drawer:not(.detail-drawer--form) .ant-drawer-footer .ant-btn:not(.ant-btn-primary) { border-color: transparent !important; background: rgba(96, 116, 156, 0.12) !important; color: var(--ov-text) !important; box-shadow: none !important; }
+.detail-drawer:not(.detail-drawer--form) .ant-drawer-footer .ant-btn:not(.ant-btn-primary):hover { background: rgba(96, 116, 156, 0.2) !important; }
+.detail-drawer .detail-search { width: 280px; max-width: 100%; height: 36px; border-color: transparent !important; border-radius: 10px !important; background: var(--field-bg) !important; }
+.detail-drawer .detail-search:focus-within { box-shadow: var(--field-ring) !important; }
+.detail-drawer:not(.detail-drawer--form) .ant-pagination :is(.ant-pagination-item, .ant-select, .ant-select-selector, .ant-select-content) { background: transparent !important; }
+.detail-drawer .detail-section--flush { overflow: hidden; }
+
+/* Bảng trong ngăn kéo: cùng nền với thẻ, tiêu đề cột viết thường */
+.detail-drawer:not(.detail-drawer--form) .ant-table-wrapper .ant-table,
+.detail-drawer:not(.detail-drawer--form) .ant-table-wrapper .ant-table :is(th, td).ant-table-cell { background: var(--ov-card) !important; }
+.detail-drawer:not(.detail-drawer--form) .ant-table-wrapper .ant-table { border-radius: 14px !important; overflow: hidden; }
+.detail-drawer:not(.detail-drawer--form) .ant-table-wrapper .ant-table-thead > tr > th { font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: #5b5b60 !important; }
+.detail-drawer:not(.detail-drawer--form) .ant-table-wrapper .ant-table-thead > tr > th::before { display: none; }
+.detail-drawer:not(.detail-drawer--form) .ant-table-wrapper .ant-table-tbody > tr:last-child > td { border-bottom: 0 !important; }
+
+/* Trang đọc ít thông tin: hẹp vừa tầm mắt, không kéo chữ ra hai mép màn hình */
+.detail-drawer--read .ant-drawer-content-wrapper { max-width: 1080px !important; }
+
+/* Chi tiết ít nội dung (fit): nằm giữa màn hình như ngăn kéo nhập liệu, không dồn xuống đáy.
+   Điện thoại vẫn giữ kiểu tấm trượt sát đáy. */
+@media (min-width: 641px) {
+  .detail-drawer--fit:not(.detail-drawer--form) .ant-drawer-content-wrapper { top: 0 !important; bottom: 0 !important; margin: auto !important; height: fit-content !important; max-height: calc(100vh / var(--app-zoom) - 48px) !important; box-shadow: none !important; }
+  .detail-drawer--fit:not(.detail-drawer--form) :is(.ant-drawer-section, .ant-drawer-content) { max-height: calc(100vh / var(--app-zoom) - 48px) !important; border-radius: 24px !important; box-shadow: 0 32px 72px -16px rgba(8, 11, 24, 0.55) !important; }
+
+  /* Khung có tab hoặc nút chuyển chế độ: neo mép trên để chỗ bấm đứng yên, chỉ mép dưới co giãn */
+  .detail-drawer.detail-drawer--fit.detail-drawer--pin-top .ant-drawer-content-wrapper { top: 24px !important; bottom: auto !important; margin: 0 auto !important; }
+
+  /* Khung nằm giữa thì không trượt từ đáy (trượt hết chiều cao vẫn còn giữa màn hình rồi biến mất đột ngột):
+     hiện dần + nở nhẹ khi mở, mờ hẳn khi đóng; nền mờ chạy cùng nhịp. */
+  .detail-drawer:is(.detail-drawer--fit, .detail-drawer--form) :is(.ant-drawer-panel-motion-bottom-enter, .ant-drawer-panel-motion-bottom-appear) { opacity: 0; transform: translateY(14px) scale(0.97); }
+  .detail-drawer:is(.detail-drawer--fit, .detail-drawer--form) :is(.ant-drawer-panel-motion-bottom-enter, .ant-drawer-panel-motion-bottom-appear):is(.ant-drawer-panel-motion-bottom-enter-active, .ant-drawer-panel-motion-bottom-appear-active) { opacity: 1; transform: none; transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  .detail-drawer:is(.detail-drawer--fit, .detail-drawer--form) .ant-drawer-panel-motion-bottom-leave { opacity: 1; transform: none; }
+  .detail-drawer:is(.detail-drawer--fit, .detail-drawer--form) .ant-drawer-panel-motion-bottom-leave.ant-drawer-panel-motion-bottom-leave-active { opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity 0.2s ease-out, transform 0.2s ease-out; }
+  .detail-drawer:is(.detail-drawer--fit, .detail-drawer--form) .ant-drawer-mask-motion-leave.ant-drawer-mask-motion-leave-active { transition: opacity 0.2s ease-out; }
+}
+@media (min-width: 641px) and (prefers-reduced-motion: reduce) {
+  .detail-drawer:is(.detail-drawer--fit, .detail-drawer--form) :is(.ant-drawer-panel-motion-bottom-enter, .ant-drawer-panel-motion-bottom-appear, .ant-drawer-panel-motion-bottom-leave, .ant-drawer-panel-motion-bottom-leave-active) { transform: none !important; }
+}
 
 /* ---------- Khung modal ---------- */
 .ant-modal :is(.ant-modal-content, .ant-modal-container) { background: var(--ov-card) !important; border: 0 !important; border-radius: 20px !important; }
@@ -47,8 +103,8 @@
 .ant-modal .ant-modal-title { font-size: 18px !important; font-weight: 700 !important; color: var(--ov-text) !important; }
 .ant-modal .ant-modal-body { padding: 14px 24px 12px !important; }
 .ant-modal .ant-modal-footer { background: transparent !important; border-top: 1px solid var(--ov-line) !important; padding: 14px 24px !important; }
-.ant-modal .ant-modal-close { top: 18px !important; inset-inline-end: 18px !important; width: 32px; height: 32px; border-radius: 50%; background: rgba(118, 118, 128, 0.12); }
-.ant-modal .ant-modal-close:hover { background: rgba(118, 118, 128, 0.2); }
+.ant-modal .ant-modal-close { top: 18px !important; inset-inline-end: 18px !important; width: 32px; height: 32px; border-radius: 50%; background: rgba(96, 116, 156, 0.12); }
+.ant-modal .ant-modal-close:hover { background: rgba(96, 116, 156, 0.2); }
 .ant-modal-confirm .ant-modal-body { padding: 24px !important; }
 
 /* ---------- Nút ở chân ---------- */
@@ -71,7 +127,7 @@
 :is(.ant-modal, .detail-drawer) .ant-form:not(.plan-form, .sheet-form) :is(
   input.ant-input:not(.ant-input-affix-wrapper input), textarea.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-picker, .ant-select.ant-select-outlined
 ) {
-  background: var(--ov-card) !important;
+  background: var(--field-bg) !important;
   border-radius: 10px !important;
   box-shadow: none;
 }
@@ -85,18 +141,6 @@
 ):not(:focus, :focus-within, [class*='-status-']) { border-color: var(--ov-field) !important; }
 
 /* ---------- Thẻ chọn loại đơn vị ---------- */
-.choice-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-.choice-card {
-  display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; text-align: left; cursor: pointer; font: inherit;
-  background: var(--ov-card); border: 0; border-radius: 16px; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 0.15s ease;
-}
-.choice-card:hover { box-shadow: inset 0 0 0 1px var(--ov-field); }
-.choice-card.is-selected { box-shadow: inset 0 0 0 2px var(--ov-blue); }
-.choice-card:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.35); outline-offset: 2px; }
-.choice-card__text { flex: 1; min-width: 0; }
-.choice-card__check { flex: none; margin-top: 3px; font-size: 16px; color: var(--ov-blue); }
-.choice-card__title { display: block; font-size: 14.5px; font-weight: 600; color: var(--ov-text); }
-.choice-card__sub { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--ov-text-2); }
 
 @media (max-width: 640px) {
   .detail-drawer .ant-drawer-content-wrapper { width: 100% !important; max-width: 100% !important; }
@@ -106,5 +150,4 @@
   .detail-drawer__head:has(.detail-drawer__extra) .detail-drawer__heading { flex-basis: 100%; }
   .detail-drawer .ant-drawer-body { padding: 8px 16px 20px !important; }
   .detail-drawer .ant-drawer-footer { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) !important; }
-  .choice-cards { grid-template-columns: 1fr; }
 }

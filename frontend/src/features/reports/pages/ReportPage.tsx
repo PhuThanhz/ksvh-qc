@@ -49,7 +49,6 @@ export function ReportPage() {
   return (
     <PageContainer
       title="Báo cáo & Phân tích kiểm soát"
-      subtitle="Tổng hợp dữ liệu điều hành, đánh giá mức độ tuân thủ và phân tích chất lượng vận hành toàn hệ thống"
     >
       <Flex vertical gap={16}>
         <ViewTabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} />

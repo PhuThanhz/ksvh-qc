@@ -163,6 +163,7 @@ export function CriterionFormModal({
         open={open}
         onClose={handleClose}
         fit
+        pinTop={!criterion}
         form="wide"
         maskClosable={false}
         closeText="Huỷ"
@@ -207,7 +208,7 @@ export function CriterionFormModal({
                 { value: 'single', label: 'Nhập từng tiêu chí' },
                 { value: 'batch', label: 'Nhập nhiều dòng' },
               ]} />
-            <Button icon={<FileExcelOutlined />} onClick={() => setExcelOpen(true)}>Nhập từ Excel</Button>
+            <Button className="criterion-mode-bar__excel" icon={<FileExcelOutlined />} onClick={() => setExcelOpen(true)}>Nhập từ Excel</Button>
           </div>
         )}
 

@@ -28,13 +28,15 @@ public record PlanAssignmentResponse(
         /** Tiêu chí cụ thể đã tick của dòng đột xuất (rỗng = toàn bộ tiêu chí của chuyên đề). */
         List<Long> criterionIds,
         /** Hạn hoàn thành riêng cho từng nhà hàng trong phân công (tuỳ chọn). Trống = dùng hạn của kế hoạch. */
-        @Schema(nullable = true) LocalDate deadline
+        @Schema(nullable = true) LocalDate deadline,
+        /** Lý do dòng này chưa tạo được phiếu; trống = hợp lệ. Chỉ có khi kế hoạch chưa duyệt. */
+        @Schema(nullable = true) String issue
 ) {
     public PlanAssignmentResponse(
             Long id, Long restaurantId, String restaurantCode, String restaurantName,
             Long inspectorId, String inspectorName, Long templateId, String templateName,
             LocalDate scheduledDate, Long inspectionId, String inspectionCode, InspectionStatus inspectionStatus) {
         this(id, restaurantId, restaurantCode, restaurantName, inspectorId, inspectorName,
-                templateId, templateName, scheduledDate, inspectionId, inspectionCode, inspectionStatus, 0, List.of(), List.of(), List.of(), null);
+                templateId, templateName, scheduledDate, inspectionId, inspectionCode, inspectionStatus, 0, List.of(), List.of(), List.of(), null, null);
     }
 }

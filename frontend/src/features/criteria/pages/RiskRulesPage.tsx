@@ -45,16 +45,16 @@ export function RiskRulesPage({ defaultTab = 'frequency' }: { defaultTab?: RiskC
   return (
     <PageContainer
       title="Cấu hình rủi ro"
-      subtitle="Quản lý thang phân loại rủi ro (M1–M4), kỳ đếm tần suất tái phạm và quy tắc nâng / hạ mức ảnh hưởng"
       headerExtra={
-        active.key === 'levels' ? (
-          <Flex gap={8} align="center">
+        // Tab khác không dùng các nút này nhưng vẫn giữ chỗ, để tiêu đề và thanh tab đứng yên
+        (
+          <Flex gap={8} align="center" inert={active.key !== 'levels'} style={active.key === 'levels' ? undefined : { visibility: 'hidden' }}>
             <Button icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
               Lịch sử
             </Button>
             <RiskLevelExcelActions />
           </Flex>
-        ) : undefined
+        )
       }
       extra={
         <ProtectedAction access={PERMISSIONS.CRITERIA.MANAGE}>

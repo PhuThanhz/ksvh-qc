@@ -153,11 +153,13 @@ class TelegramNotificationTests extends ApiTestSupport {
     }
 
     @Test
-    void localAddressesGetNoButton() {
+    void buttonNeedsAddressTelegramAccepts() {
         assertThat(new TelegramMessageFormatter("http://localhost:5273").buttonUrl("/qc")).isNull();
-        assertThat(new TelegramMessageFormatter("https://192.168.1.5:5273").buttonUrl("/qc")).isNull();
+        assertThat(new TelegramMessageFormatter("http://127.0.0.1:5273").buttonUrl("/qc")).isEqualTo("http://127.0.0.1:5273/qc");
         assertThat(new TelegramMessageFormatter("https://qc.example.vn/").buttonUrl("//evil.com")).isNull();
         assertThat(new TelegramMessageFormatter("https://qc.example.vn/").buttonUrl("/qc")).isEqualTo("https://qc.example.vn/qc");
+        assertThat(TelegramMessageFormatter.buttonText("https://qc.example.vn/admin/plans?plan=1")).isEqualTo("Xem kế hoạch");
+        assertThat(TelegramMessageFormatter.buttonText("https://qc.example.vn/qc?tab=findings&finding=1")).isEqualTo("Xem chi tiết lỗi");
     }
 
     private String newCode(long uid) throws Exception {

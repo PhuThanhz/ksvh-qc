@@ -6,30 +6,20 @@ import { ForgotPasswordForm } from '@/features/auth/components/ForgotPasswordFor
 import { LoginForm } from '@/features/auth/components/LoginForm'
 import { useLogin } from '@/features/auth/hooks/useLogin'
 import { useSession } from '@/features/auth/hooks/useSession'
+import type { LoginFormValues } from '@/features/auth/schemas/login.schema'
 import { useNotify } from '@/hooks/useNotify'
 import { getErrorMessage } from '@/lib/http'
 import { getHomePath } from '@/permissions/areas'
 import { safeRedirectPath } from '@/utils/safe-redirect'
 
+/** Tài khoản thử của môi trường dev, khớp `app.seed.users` trong application-dev.yml. */
 const QUICK_ROLES = [
-  {
-    key: 'admin',
-    fullName: 'Quản trị viên (admin)',
-    user: 'admin',
-    pass: 'Admin@123',
-  },
-  {
-    key: 'inspector',
-    fullName: 'Chuyên viên QC (inspector)',
-    user: 'inspector',
-    pass: 'Inspector@123',
-  },
-  {
-    key: 'store',
-    fullName: 'Cửa hàng trưởng (store)',
-    user: 'store',
-    pass: 'Store@123',
-  },
+  { user: 'admin', label: 'Super Admin – Quản trị viên', pass: 'Admin@123' },
+  { user: 'manager', label: 'Quản lý Kiểm soát Vận hành', pass: 'Manager@123' },
+  { user: 'lead', label: 'Trưởng nhóm KSVH', pass: 'Lead@123' },
+  { user: 'inspector', label: 'Nhân viên KSVH', pass: 'Inspector@123' },
+  { user: 'store', label: 'Cửa hàng trưởng', pass: 'Store@123' },
+  { user: 'obm', label: 'OBM', pass: 'Obm@123' },
 ]
 
 export function LoginPage() {
@@ -41,17 +31,14 @@ export function LoginPage() {
   const [username, setUsername] = useState('')
   const [forgot, setForgot] = useState(false)
 
-  const handleQuickLogin = (username: string, password: string) => {
-    login.mutate(
-      { username, password },
-      {
-        onSuccess: (session) => {
-          notify.success(`Đăng nhập thành công! Xin chào ${session.user.fullName}`)
-          navigate(safeRedirectPath(params.get('redirect')) ?? getHomePath(session.user), { replace: true })
-        },
+  const submit = (values: LoginFormValues) =>
+    login.mutate(values, {
+      onSuccess: (session) => {
+        notify.success(`Đăng nhập thành công! Xin chào ${session.user.fullName}`)
+        navigate(safeRedirectPath(params.get('redirect')) ?? getHomePath(session.user), { replace: true })
       },
-    )
-  }
+      onError: (err) => notify.error(getErrorMessage(err)),
+    })
 
   if (forgot) return <ForgotPasswordForm initialUsername={username} onBack={() => setForgot(false)} />
 
@@ -62,9 +49,9 @@ export function LoginPage() {
       disabled={login.isPending}
       menu={{
         items: QUICK_ROLES.map((role) => ({
-          key: role.key,
-          label: role.fullName,
-          onClick: () => handleQuickLogin(role.user, role.pass),
+          key: role.user,
+          label: `${role.label} (${role.user})`,
+          onClick: () => submit({ username: role.user, password: role.pass }),
         })),
       }}
     >
@@ -74,20 +61,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout title="Đăng nhập KSVH QC" footer={sampleAccounts}>
-      {login.isError ? (
-        <Alert
-          type="error"
-          showIcon
-          title={getErrorMessage(login.error)}
-        />
-      ) : (
-        endReason === 'expired' && (
-          <Alert
-            type="warning"
-            showIcon
-            title="Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"
-          />
-        )
+      {endReason === 'expired' && (
+        <Alert type="warning" showIcon title="Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại" />
       )}
 
       <LoginForm
@@ -98,14 +73,7 @@ export function LoginPage() {
           setUsername(name)
           setForgot(true)
         }}
-        onSubmit={(values) =>
-          login.mutate(values, {
-            onSuccess: (session) => {
-              notify.success(`Đăng nhập thành công! Xin chào ${session.user.fullName}`)
-              navigate(safeRedirectPath(params.get('redirect')) ?? getHomePath(session.user), { replace: true })
-            },
-          })
-        }
+        onSubmit={submit}
       />
     </AuthLayout>
   )

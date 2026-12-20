@@ -208,6 +208,7 @@ export function QcScheduleCalendarCard({
             selectedDate={selectedDate}
             byDate={byDate}
             onSelectDate={onSelectDate}
+            storeView={storeView}
           />
         </div>
       )}

@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { formatDecimal } from '@/utils/format-number'
 import { FileExcelOutlined } from '@ant-design/icons'
 import { Button, Card, Flex, Table, Tag, Typography } from 'antd'
@@ -172,7 +173,7 @@ export function CriteriaViolationTab() {
         <Table
           rowKey="criterionId"
           dataSource={items}
-          columns={columns}
+          columns={withClientSort(columns)}
           loading={isLoading}
           pagination={{ pageSize: 20, showSizeChanger: true }}
           size="middle"

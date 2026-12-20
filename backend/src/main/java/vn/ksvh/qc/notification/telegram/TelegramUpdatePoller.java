@@ -21,6 +21,7 @@ class TelegramUpdatePoller implements SmartLifecycle {
     private final TelegramProperties properties;
     private final TelegramClient client;
     private final TelegramService service;
+    private final TelegramGroupService groups;
 
     private volatile boolean running;
     private Thread worker;
@@ -71,7 +72,7 @@ class TelegramUpdatePoller implements SmartLifecycle {
     /** Một tin lỗi không được làm dừng việc đọc các tin sau. */
     void process(TelegramClient.Update update) throws InterruptedException {
         try {
-            String reply = service.handle(update);
+            String reply = update.isGroup() ? groups.handle(update) : service.handle(update);
             if (reply != null) {
                 client.sendMessage(update.chatId(), reply, null);
             }

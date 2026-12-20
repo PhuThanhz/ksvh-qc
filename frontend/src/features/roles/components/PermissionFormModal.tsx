@@ -109,7 +109,7 @@ export function PermissionFormModal({
       onCancel={onClose}
     >
       <SheetForm onSubmit={submitForm}>
-        <FormSection>
+        <FormSection hint="Lưu xong, gán quyền này cho vai trò ở trang Vai trò người dùng.">
           <FormInput control={control} name="description" label="Tên quyền" required autoFocus={!permission} placeholder="VD: Xem danh sách phiếu chấm" maxLength={150} />
           <FormSelect control={control} name="module" label="Thuộc module" required placeholder="Chọn module" options={MODULE_OPTIONS} />
           <FormSelect control={control} name="method" label="Thao tác" required placeholder="Chọn thao tác" options={METHOD_OPTIONS} />

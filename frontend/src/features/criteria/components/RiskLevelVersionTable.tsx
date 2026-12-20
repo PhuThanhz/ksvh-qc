@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { Space, Table } from 'antd'
 import { TableActions } from '@/components/data-display/TableActions'
 import { TableCard } from '@/components/data-display/TableCard'
@@ -32,7 +33,7 @@ export function RiskLevelVersionTable({
         dataSource={dataSource as RiskLevelVersion[]}
         pagination={false}
         scroll={{ x: 980 }}
-        columns={[
+        columns={withClientSort<RiskLevelVersion>([
           {
             title: '#',
             key: 'index',
@@ -102,7 +103,7 @@ export function RiskLevelVersionTable({
               />
             ),
           },
-        ]}
+        ], { title: (v) => v.effectiveFrom, levels: (v) => v.levels, updated: (v) => v.updatedAt })}
       />
     </TableCard>
   )

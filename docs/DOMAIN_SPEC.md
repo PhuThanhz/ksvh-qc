@@ -59,7 +59,8 @@ Dạng `module:action[:scope]`, khai báo trong `PermissionCodes` + `enum Permis
 | `inspection:perform` | check-in GPS, chấm phiếu được giao | | | | | ✓ | | | |
 | `inspection:cancel` | huỷ phiếu (để lập phiếu mới) | | | | ✓ | | | | |
 | `finding:respond` | xác nhận / khiếu nại lỗi | | | | | | ✓ | | |
-| `finding:review-appeal` | thẩm định khiếu nại được chọn | | | | ✓ | ✓ | | ✓ | |
+| `finding:review-appeal` | thẩm định khiếu nại được chọn | | | ✓ | ✓ | ✓ | | ✓ | |
+| `finding:assign-reviewers` | mời thêm người thẩm định | | | ✓ | ✓ | | | | |
 | `finding:conclude-appeal` | chốt kết luận sau họp | | | | ✓ | | | | |
 | `finding:remediate` | đánh dấu đã khắc phục (bằng chứng + ghi chú) | | | | | | ✓ | | |
 | `finding:verify` | nghiệm thu khắc phục | | | | | ✓ | | | |
@@ -70,8 +71,8 @@ Dạng `module:action[:scope]`, khai báo trong `PermissionCodes` + `enum Permis
 Ghi chú:
 - Quản trị trên giao diện (`/admin`, nhóm "Quản trị hệ thống"): xem danh mục permission (chỉ xem – permission định nghĩa trong code), tạo vai trò mới và sửa quyền của vai trò (8 vai trò gốc không xoá / đổi mã; SYSTEM_ADMIN luôn giữ `user:manage`, `role:manage`), quản lý tài khoản, hồ sơ nhân viên. Bảng trên là cấu hình ban đầu.
 - Ban Giải pháp nhập dữ liệu tiêu chí ban đầu: gán **thêm** role BUSINESS_ADMIN tạm thời (một user nhiều role), không mở `criteria:manage` cho SYSTEM_ADMIN.
-- **Đã chốt 15/12/2026:** Trưởng nhóm **không** tham gia thẩm định khiếu nại (không có trong danh sách ứng viên, server từ chối nếu được chọn).
-- Chưa chắc chắn, cần xác nhận khi trả lời Q6: ai được huỷ phiếu (hiện chỉ Quản lý); CHT chọn người thẩm định cần quyền xem danh sách nào.
+- **Đã chốt 20/12/2026 (thay quyết định 15/12/2026):** Trưởng nhóm KSVH **có** thẩm định khiếu nại. CHT không chọn người thẩm định; hệ thống tự chọn, xem §5.3.
+- Chưa chắc chắn, cần xác nhận khi trả lời Q6: ai được huỷ phiếu (hiện chỉ Quản lý).
 - Giao diện: có quyền dashboard (`user:read`, `organization:manage`, `criteria:manage`, `plan:read`, `inspection:read:all`, `report:read`) → `/admin`; còn lại → `/qc` (`frontend/src/permissions/areas.ts`).
 
 Phạm vi dữ liệu ("mỗi người chỉ thấy phần việc của mình" [PDF s.4]) kiểm tra trong service: Chuyên viên → phiếu được giao; CHT/OBM → nhà hàng mình phụ trách; người thẩm định → khiếu nại được chọn.
@@ -94,7 +95,7 @@ Phạm vi dữ liệu ("mỗi người chỉ thấy phần việc của mình" [
 |---|---|---|---|
 | 1 | Công ty | Ban Giải pháp | mã, tên |
 | 2 | Nhà hàng / phòng ban | Ban Giải pháp | mã, tên, công ty, **CHT phụ trách, OBM phụ trách, vĩ độ, kinh độ, bán kính GPS (m)**, loại nhà hàng [ĐỀ XUẤT, cần cho mẫu phiếu] |
-| 3 | Chức danh và phân quyền | Ban Giải pháp | chức danh → tập quyền |
+| 3 | Chức danh và phân quyền | Ban Giải pháp | mã (tự sinh), tên; không gắn vai trò, quyền theo vai trò của tài khoản |
 | 4 | Người dùng | Ban Giải pháp | tài khoản, chức danh, nhà hàng / phòng ban |
 | 5 | Nhóm tiêu chí & tiêu chí | Phòng KSVH | nhóm, mã, tên, **cách kiểm tra, bằng chứng yêu cầu, mức ảnh hưởng gốc** (70 tiêu chí) |
 | 6 | Mẫu phiếu chấm | Phòng KSVH | bộ tiêu chí theo **loại nhà hàng / loại kiểm tra** |
@@ -149,12 +150,13 @@ flowchart LR
 ### Bước 3 – CHT xác nhận [PDF s.11]
 - Phần mềm thông báo CHT. CHT xem **từng lỗi** và bằng chứng. **Mỗi lỗi xử lý độc lập**.
 - **Xác nhận** → ghi nhận lỗi, **tần suất +1** → khắc phục (bước 5).
-- **Khiếu nại** → giải trình, bằng chứng, **chọn người xét** → bước 4.
+- **Khiếu nại** → giải trình, bằng chứng → bước 4. CHT thấy trước ai sẽ xét, không phải chọn.
 - Phiếu không có lỗi: CHT chỉ cần **xác nhận đã xem** → phiếu hoàn thành.
 - **Đã làm (17/11/2026):** phiếu không lỗi sau khi gửi ở `AWAITING_ACK`; CHT của nhà hàng gọi `POST /inspections/{id}/acknowledge` → `COMPLETED`, lưu `acknowledged_by/at`. Màn `/qc` của CHT có mục "Phiếu chờ bạn xác nhận đã xem". Điểm tuân thủ trên dashboard tính cả phiếu `AWAITING_ACK`.
 
 ### Bước 4 – Xử lý khiếu nại [PDF s.12]
-1. CHT gửi khiếu nại, chọn **N người thẩm định**; danh sách **bắt buộc có 1 đại diện KSVH**.
+1. CHT gửi khiếu nại. PDF ghi CHT chọn **N người thẩm định**, **bắt buộc có 1 đại diện KSVH**.
+   - **Đã chốt (20/12/2026):** người bị chấm không tự chọn người xét. Hệ thống tự đưa vào **OBM phụ trách nhà hàng** và **Trưởng nhóm KSVH**; Trưởng nhóm hoặc Quản lý KSVH mời thêm người khi cần (tối đa 5 người).
 2. Mỗi người đánh giá lại: lỗi đúng hay sai.
 3. Tất cả thống nhất → chốt kết luận. Không thống nhất → **họp để thống nhất** (Quản lý KSVH chủ trì [PDF s.6]) → chốt.
 4. Kết luận:
@@ -164,15 +166,33 @@ flowchart LR
      - **Đã làm (17/11/2026):** Khi giữ lỗi sau khiếu nại (`UPHELD`), hạn khắc phục được tính lại từ ngày chốt (`hôm nay + số ngày khắc phục theo mức rủi ro`) để nhà hàng có đủ thời gian khắc phục và tránh bị job quá hạn phạt +1 oan. Ghi chú vào lịch sử xử lý lỗi và quy định: **(chờ KSVH xác nhận)**.
    - **[ĐỀ XUẤT]** "Lỗi bị xoá" = đổi trạng thái DISMISSED, **không xoá dòng** (giữ lịch sử).
 
+**Nhắc phản hồi biên bản.** Mỗi sáng lúc 08:00 giờ Việt Nam, nếu có lỗi `OPEN` từ biên bản nộp ít nhất 24 giờ trước, hệ thống gửi một tin cho Cửa hàng trưởng của từng nhà hàng. Tin mở mục Lỗi vi phạm trong app. Từng lỗi ngừng được tính vào tin nhắc sau khi được xác nhận hoặc khiếu nại. Cửa hàng trưởng vẫn tự phản hồi trong app.
+
 ### Bước 5 – Khắc phục & nghiệm thu [PDF s.13]
 1. ~~CHT lập kế hoạch khắc phục kèm ngày hẹn. **Ngày hẹn ≤ hạn khắc phục của mức rủi ro** (vd M3 = 7 ngày).~~
 2. CHT khắc phục, gửi ảnh bằng chứng.
    - **Đã đổi (20/12/2026, theo yêu cầu người dùng – chờ KSVH xác nhận vì khác PDF s.13):** bỏ bước lập kế hoạch. Lỗi `CONFIRMED` → CHT bấm **"Đánh dấu đã khắc phục"**, gửi ảnh/video bằng chứng (bắt buộc) + ghi chú (không bắt buộc, cột `remediation_note`) → `PENDING_VERIFICATION`. Lý do: ngày hẹn không ảnh hưởng tới job quá hạn/nhắc việc (đều tính theo hạn của mức rủi ro), lỗi sửa nhanh phải mở 2 form. Đã gỡ `POST /findings/{id}/remediation-plan` và `/findings/batch-remediation-plan`. Trạng thái `REMEDIATING`, cột `remediation_plan` / `remediation_target_date` và action `REMEDIATION_PLANNED` chỉ còn ở dữ liệu cũ; lỗi cũ đang `REMEDIATING` vẫn đánh dấu khắc phục được. Migration `V20261220_0900__finding_remediation_note.sql`.
+   - **Đã chốt (20/12/2026, theo yêu cầu người dùng – chờ KSVH xác nhận):** lỗi mức **M3, M4** khi đánh dấu đã khắc phục bắt buộc ghi thêm **nguyên nhân** (`root_cause`) và **cách phòng tái diễn** (`preventive_action`), thay cho bước lập kế hoạch riêng; M1, M2 không cần. Máy chủ xét theo mức hiện tại của lỗi; nội dung từng vòng lưu trong lịch sử `REMEDIATION_SUBMITTED`. Migration `V20261220_1800__finding_root_cause.sql`.
 3. Chuyên viên nghiệm thu:
    - **Đạt** → đóng lỗi. Mọi lỗi của phiếu đã đóng (hoặc bị bỏ) → **phiếu hoàn thành**.
-   - **Chưa đạt** → phần mềm **tự +1 tần suất**, mở vòng mới, CHT khắc phục lại.
+   - **Chưa đạt** → phần mềm **tự +1 tần suất**, lỗi quay về `OPEN` để CHT xem lại: xác nhận rồi khắc phục, hoặc khiếu nại lần nữa (§5.3).
 4. **Quá hạn** mà chưa nghiệm thu đạt → phần mềm **tự +1 tần suất** [PDF s.7, s.13] → cần job định kỳ.
    - **Đã làm (17/11/2026):** `FindingOverdueJob` chạy 00:05 hằng ngày (giờ VN): lỗi `CONFIRMED` / `REMEDIATING` / `PENDING_VERIFICATION` có hạn < hôm nay → ghi `finding_occurrence` nguồn `OVERDUE`, tính lại điểm/mức, **hạn mới = hôm nay + số ngày của mức mới**, về `CONFIRMED` (vòng mới), lịch sử action `OVERDUE` (người thực hiện = hệ thống). Hạn mới ở tương lai nên mỗi vòng chỉ +1 một lần. Lưu ý: tính cả lỗi đang chờ nghiệm thu (theo §5.3) – nếu Chuyên viên nghiệm thu chậm thì nhà hàng vẫn bị +1; cần Phòng KSVH xác nhận.
+   - **Thông báo lúc 08:00 giờ Việt Nam.** Hệ thống đọc các sự kiện `OVERDUE` trong ngày để báo cho Cửa hàng trưởng và OBM, kể cả khi hạn khắc phục đã được cập nhật lúc 00:05.
+
+---
+
+### Thông báo qua nhóm Telegram
+
+| Nhóm | Thành viên | Tin gửi |
+|---|---|---|
+| KSVH Phân công | Trưởng nhóm, Chuyên viên | 07:30. Lịch kiểm tra trong ngày và phiếu chưa nộp đã qua ngày dự kiến. |
+| KSVH Phê duyệt | Trưởng nhóm, Quản lý KSVH | Ngay khi có kế hoạch chờ duyệt, khiếu nại mới hoặc khiếu nại cần họp. |
+| KSVH Khắc phục | OBM, Quản lý KSVH | 08:00. Lỗi quá hạn và lỗi đến hạn ngày mai. Báo M4 ngay khi nộp biên bản có lỗi M4. |
+
+Lịch gửi dùng giờ Việt Nam. Bot chỉ gửi bản tổng hợp khi có việc, tối đa 15 dòng mỗi danh sách. Tin nhóm gồm nội dung ngắn và đường dẫn vào app. Báo cáo khắc phục chỉ dùng dữ liệu từ phiếu đã nộp. Lỗi vừa quá hạn chỉ báo là quá hạn (tin riêng ghi kèm hạn mới), không tính thêm vào lỗi đến hạn ngày mai trong cùng buổi sáng. Ảnh bằng chứng xem trong app.
+
+Cửa hàng trưởng nhận Telegram qua tin riêng nếu đã kết nối. Ban Giám đốc nhận cảnh báo M4 qua app và email. Quyền `system:config` quản lý kết nối nhóm. Một nhóm chỉ gắn với một mục đích nghiệp vụ. Quản trị cập nhật thành viên trực tiếp trong Telegram khi nhân sự thay đổi.
 
 ---
 
@@ -181,17 +201,19 @@ flowchart LR
 |---|---|---|---|
 | Định kỳ tháng (`PERIODIC`) | Theo kế hoạch tháng đã duyệt | Đủ mọi tiêu chí của mẫu phiếu (vd 70 điểm), không ngoại lệ | Thực tế tại nhà hàng |
 | Đột xuất (`SURPRISE`) | Rủi ro cao / dấu hiệu bất thường | Chỉ **chuyên đề** được kích hoạt = các **nhóm tiêu chí** được chọn | Thực tế hoặc từ xa |
-| Kiểm tra kết quả khắc phục (`VERIFICATION`) | Sau khi nhà hàng gửi bằng chứng / lỗi chờ nghiệm thu | Các lỗi cần xác minh | Thực tế hoặc từ xa — **Đã làm (17/11/2026)**: gom các lỗi của nhà hàng vào 1 phiếu; chỉ nhận lỗi `PENDING_VERIFICATION` (đã gửi bằng chứng khắc phục, chờ KSVH xác nhận); kết quả Đạt đóng lỗi `CLOSED`, Chưa đạt phạt +1 `CONFIRMED` mở chu kỳ mới |
+| Kiểm tra kết quả khắc phục (`VERIFICATION`) | Sau khi nhà hàng gửi bằng chứng / lỗi chờ nghiệm thu | Các lỗi cần xác minh | Thực tế hoặc từ xa — **Đã làm (17/11/2026)**: gom các lỗi của nhà hàng vào 1 phiếu; chỉ nhận lỗi `PENDING_VERIFICATION` (đã gửi bằng chứng khắc phục, chờ KSVH xác nhận); kết quả Đạt đóng lỗi `CLOSED`, Chưa đạt phạt +1, về `OPEN` để CHT xem lại |
 
 - **Bỏ "loại nhà hàng"**; mẫu phiếu chỉ còn giới hạn theo công ty.
 - **GPS chưa bắt buộc:** nhà hàng không bắt buộc khai toạ độ; khi bắt đầu kiểm tra hệ thống chỉ **ghi nhận** vị trí (`VERIFIED` / `OUTSIDE_RADIUS` / `UNVERIFIED` / `REMOTE`), không chặn.
 - **Điểm tuân thủ** (NT03) = tổng trọng số tiêu chí Đạt / tổng trọng số Đạt + Không đạt × 100, N/A không tính; trọng số = mức ảnh hưởng gốc 1–5. Khác và không thay thế điểm rủi ro.
 - **Công thức rủi ro giữ theo PDF** (§6); các số trong Word (ngưỡng 1/6/12/20, hạ mức sau 2 kỳ, hệ số tái phạm 1,0–2,0, Phó/Trưởng phòng phê duyệt mức rủi ro) chỉ là minh hoạ — chưa áp dụng.
 - **Đã làm Plan 5 (17/11/2026):**
-  - **Phiếu kiểm tra kết quả khắc phục (`VERIFICATION`):** Gom các lỗi chờ nghiệm thu của nhà hàng vào một phiếu kiểm tra (thực tế hoặc từ xa). **Quy định (chờ KSVH xác nhận):** Chỉ nhận lỗi ở trạng thái `PENDING_VERIFICATION` (nhà hàng đã gửi bằng chứng), từ chối lỗi `REMEDIATING` (chưa gửi bằng chứng). Chuyên viên chấm: Đạt (`PASS` → `CLOSED`), Chưa đạt (`FAIL` → `CONFIRMED` +1 vi phạm mở vòng mới).
+  - **Phiếu kiểm tra kết quả khắc phục (`VERIFICATION`):** Gom các lỗi chờ nghiệm thu của nhà hàng vào một phiếu kiểm tra (thực tế hoặc từ xa). **Quy định (chờ KSVH xác nhận):** Chỉ nhận lỗi ở trạng thái `PENDING_VERIFICATION` (nhà hàng đã gửi bằng chứng), từ chối lỗi `REMEDIATING` (chưa gửi bằng chứng). Chuyên viên chấm: Đạt (`PASS` → `CLOSED`), Chưa đạt (`FAIL` → `OPEN`, +1 vi phạm, CHT xem lại).
   - **Đề xuất kiểm tra đột xuất (`SurpriseInspectionSuggestion`):** Hệ thống tự động phân tích điểm rủi ro, phát hiện nhà hàng có lỗi M4/M3 chưa khắc phục hoặc tiêu chí bị nâng mức, gợi ý các chuyên đề vi phạm cần kiểm tra. Nút "Gợi ý đột xuất" kèm Badge trên trang Danh sách phiếu kiểm tra cho phép 1 chạm tạo phiếu.
   - **Cảnh báo kế hoạch (`PriorFindingsWarning`):** Tự động phát hiện nhà hàng còn lỗi vi phạm chưa nghiệm thu từ tháng trước. Cảnh báo trực quan hiển thị trong chi tiết kế hoạch và form phân công khi lập kế hoạch tháng.
 - Chưa làm (theo Word): xử lý giải trình nhiều cấp (cấp vận hành → OBM/Phó/Trưởng phòng → BGĐ, có "yêu cầu bổ sung"), kế hoạch khắc phục chi tiết (nguyên nhân gốc, biện pháp, người phụ trách), trạng thái "mở lại".
+
+- **Số liệu trang Tổng quan (20/12/2026):** "Lỗi đang mở" = mọi lỗi chưa `CLOSED`/`DISMISSED`, gồm cả `APPEAL_MEETING`. "Đã quá hạn" = lỗi đang mở có hạn trước hôm nay **hoặc** đã từng bị job quá hạn ghi nhận (`finding_events.action = OVERDUE`), vì job 00:05 luôn đặt hạn mới. Danh sách lỗi lọc cùng định nghĩa bằng tham số `focus` (`ACTIVE`, `OVERDUE`, `HIGH_RISK`).
 
 ## 5. Máy trạng thái [ĐỀ XUẤT]
 
@@ -201,6 +223,12 @@ DRAFT → PENDING_APPROVAL → APPROVED
                │
                └→ REJECTED (lý do) → (sửa) → PENDING_APPROVAL
 ```
+**Tiến độ và nhóm việc (20/12/2026, `PlanProgressService`)** – tính từ trạng thái phiếu, không lưu cột; phiếu `CANCELLED` không tính:
+- Đã nộp = phiếu từ `SUBMITTED` trở đi. Trễ hạn = kế hoạch đã duyệt, nhà hàng chưa nộp và đã qua hạn riêng (không có thì lấy hạn kế hoạch). Đến hạn hôm nay chưa tính là trễ.
+- Nhóm (`view`): `PENDING` chờ duyệt; `RUNNING` đã duyệt, chưa hoàn thành; `LATE` là phần trễ hạn của `RUNNING`; `DONE` đã hoàn thành; `DRAFT` gồm nháp và bị từ chối. Lọc tháng theo hạn hoàn thành.
+- **Trạng thái hiển thị (`stage`, đã chốt 20/12/2026 theo sơ đồ "Luồng trạng thái Kế hoạch – Tiêu chí" ngày 25/09/2026):** Chờ duyệt phân công · Từ chối phân công · Đã duyệt phân công · **Đang thực hiện** khi có nhà hàng đầu tiên bắt đầu chấm · **Hoàn thành** khi mọi nhà hàng đã nộp và không còn lỗi tồn đọng (phiếu `AWAITING_ACK` hoặc `COMPLETED`; phiếu `SUBMITTED` là còn lỗi). Phiếu `AWAITING_ACK` không có lỗi nên mọi tiêu chí đã được xác nhận, không cần chờ CHT bấm đã xem.
+- Duyệt khi ngày dự kiến đã qua: chỉ cảnh báo người duyệt, không chặn.
+- Dòng không tạo được phiếu (mẫu / chuyên đề của công ty khác, đã ngưng hoặc hết tiêu chí, nhà hàng ngừng hoạt động): chặn gửi duyệt và duyệt với mọi vai trò, kể cả Quản trị hệ thống; màn chi tiết ghi lý do ở từng dòng (`issue`, `PlanAssignmentChecker`).
 
 ### 5.2 Phiếu chấm (`inspection`)
 ```
@@ -209,6 +237,10 @@ SUBMITTED ── không lỗi ──→ AWAITING_ACK → COMPLETED (CHT đã xem
 SUBMITTED ── có lỗi ─────→ AWAITING_RESPONSE → IN_RESOLUTION → COMPLETED
 ASSIGNED / IN_PROGRESS → CANCELLED (người có quyền huỷ, ghi lý do)
 ```
+**Hạn chấm và danh sách biên bản (20/12/2026, `InspectionDueService`):**
+- Hạn chấm = hạn riêng của dòng phân công, không có thì hạn kế hoạch; phiếu ngoài kế hoạch không có hạn. Trễ hạn = phiếu `ASSIGNED` / `IN_PROGRESS` đã qua hạn (đến hạn hôm nay chưa trễ).
+- Lọc tháng: phiếu đã nộp theo ngày nộp; chưa nộp theo hạn chấm, không có hạn thì theo ngày tạo.
+- Danh sách và chi tiết cùng hiện điểm tuân thủ **sau khiếu nại**; phiếu chưa nộp chỉ hiện số tiêu chí đã chấm. Biên bản in và PDF giữ điểm gốc lúc nộp.
 - `ASSIGNED` gồm hai bước: chờ nhận việc (`accepted_at` trống) và đã nhận (`accepted_at` có giá trị); chỉ phiếu đã nhận mới sang được `IN_PROGRESS`.
 - `IN_RESOLUTION`: còn ít nhất 1 lỗi đang khiếu nại hoặc khắc phục.
 - `COMPLETED`: mọi lỗi CLOSED hoặc DISMISSED.
@@ -217,7 +249,7 @@ ASSIGNED / IN_PROGRESS → CANCELLED (người có quyền huỷ, ghi lý do)
 ### 5.3 Lỗi (`finding`) – mỗi tiêu chí Không đạt sinh 1 lỗi
 ```
 OPEN ──(CHT xác nhận)────────────────→ CONFIRMED (+1)
-OPEN ──(CHT khiếu nại, N=2..5 thẩm định)─→ APPEALED
+OPEN ──(CHT khiếu nại, OBM + Trưởng nhóm, mời thêm tối đa 5)─→ APPEALED
 APPEALED ──(100% đồng thuận giữ lỗi)──→ CONFIRMED (+1)
 APPEALED ──(100% đồng thuận bỏ lỗi)───→ DISMISSED (kết thúc, tiêu chí đổi sang PASS)
 APPEALED ──(bất đồng ý kiến)──────────→ APPEAL_MEETING
@@ -226,13 +258,22 @@ APPEAL_MEETING ──(Quản lý KSVH chốt bỏ)──→ DISMISSED (kết th�
 CONFIRMED ──(CHT đánh dấu đã khắc phục: bằng chứng + ghi chú)→ PENDING_VERIFICATION
 REMEDIATING (chỉ còn ở dữ liệu cũ) ──(CHT đánh dấu đã khắc phục)→ PENDING_VERIFICATION
 PENDING_VERIFICATION ──(CV: đạt)─────→ CLOSED             (kết thúc)
-PENDING_VERIFICATION ──(CV: chưa đạt)→ CONFIRMED (+1, vòng mới)
+PENDING_VERIFICATION ──(CV: chưa đạt, bắt buộc ghi lý do)→ OPEN (+1, CHT xem lại: xác nhận hoặc khiếu nại)
 REMEDIATING/PENDING_VERIFICATION ──(quá hạn, job)→ CONFIRMED (+1, vòng mới)
 ```
 Mỗi "+1" ghi một dòng `finding_occurrence` (nhà hàng, tiêu chí, thời điểm, nguồn: CONFIRMED / APPEAL_UPHELD / VERIFY_FAILED / OVERDUE). Tần suất **đếm từ bảng này**, không lưu dạng số cộng dồn.
 
+**Đã chốt (20/12/2026, theo sơ đồ "Luồng trạng thái Kế hoạch – Tiêu chí" ngày 25/09/2026) – nghiệm thu chưa đạt quay lại bước CHT kiểm tra lỗi:**
+- Khiếu nại lại mở **vòng khiếu nại mới** (`appeal_round` + 1): hội đồng và kết luận mới, ý kiến vòng cũ giữ trong `appeal_reviews`. Người nghiệm thu chưa đạt không được thẩm định khiếu nại đó.
+- **Người dùng chốt 20/12/2026 (khác sơ đồ):** sơ đồ ghi +1 cả lúc chưa đạt lẫn lúc CHT xác nhận / khiếu nại bị bác. Phần mềm chỉ +1 **một lần** cho mỗi lần chưa đạt (lúc nghiệm thu); bước xác nhận sau đó không cộng thêm.
+- Lỗi được bỏ (`DISMISSED`) ở vòng sau: các dòng `finding_occurrence` giữ làm lịch sử nhưng không tính tần suất (§6.3).
+- Khi lỗi đang `OPEN` thì job quá hạn không chạy (giống lần phản hồi đầu, xem Q5).
+
 **Đã làm Plan 1 (17/11/2026):**
-- Hội đồng thẩm định khiếu nại $N \in [2, 5]$ người do CHT chọn từ danh sách ứng viên (`GET /candidate-reviewers`: user active có vai trò KSVH_INSPECTOR, KSVH_MANAGER hoặc OBM quản lý nhà hàng – **không gồm KSVH_LEAD** vì Trưởng nhóm không có `finding:review-appeal` (chốt 15/12/2026); loại trừ chuyên viên đã chấm lỗi). Bắt buộc có $\ge 1$ đại diện KSVH.
+- Hội đồng thẩm định khiếu nại, cách chọn theo quyết định 20/12/2026 (khiếu nại gửi trước đó giữ nguyên người đã chọn):
+  - Mặc định 2 người: OBM của nhà hàng + Trưởng nhóm đã lập kế hoạch (không có thì người tạo phiếu, rồi tới Trưởng nhóm khác đang hoạt động). Thiếu OBM hoặc Trưởng nhóm → từ chối, báo liên hệ Phòng KSVH. CHT xem trước qua `GET /findings/{id}/appeal-panel`.
+  - Người có `finding:assign-reviewers` mời thêm qua `POST /findings/{id}/appeal-reviewers` khi còn `APPEALED`: KSVH_LEAD, KSVH_MANAGER, KSVH_INSPECTOR hoặc OBM của nhà hàng; tổng tối đa 5 người (`app.inspection.max-appeal-reviewers`). Ghi lịch sử và báo tin cho người được mời.
+  - Chuyên viên đã chấm lỗi và CHT của nhà hàng không được thẩm định.
 - Mỗi người gửi ý kiến độc lập (`POST /findings/{id}/appeal-reviews` với `FINDING_VALID` / `FINDING_INVALID` kèm nhận xét).
 - Hệ thống tự động chốt khi tất cả đã thẩm định: 100% đồng thuận `FINDING_INVALID` → `DISMISSED` (huỷ lỗi, không +1, cập nhật kết quả tiêu chí trên phiếu thành `PASS`); 100% đồng thuận `FINDING_VALID` → `CONFIRMED` (+1); bất đồng ý kiến → `APPEAL_MEETING`.
 - Ở trạng thái `APPEAL_MEETING`, Quản lý KSVH chủ trì họp thống nhất và kết luận (`POST /findings/{id}/conclude-appeal` kèm `meetingNotes`).
@@ -327,10 +368,10 @@ Việc kéo theo: sửa danh sách module trong CLAUDE.md gốc; sửa "tự tí
 | Q3 | Kỳ đếm cuốn theo **tháng dương lịch** (T3–T8) hay theo **số ngày** (180 ngày trước)? | Hàm đếm tần suất |
 | Q4 | ~~Hạn khắc phục lấy theo mức lúc xác nhận hay tính lại mỗi vòng?~~ – **đã chốt 17/11/2026**: mỗi vòng mới (nghiệm thu chưa đạt / quá hạn) hạn = ngày mở vòng + số ngày khắc phục của **mức sau khi tính lại**. | Hạn của vòng khắc phục |
 | Q5 | CHT có hạn phản hồi (xác nhận/khiếu nại) không? Quá hạn có tự coi là xác nhận không? | Job, trạng thái OPEN |
-| Q6 | CHT chọn người thẩm định từ danh sách nào? N tối thiểu/tối đa? Ai nhập kết luận cuộc họp? Có hạn xử lý khiếu nại không? (chi tiết + thiết kế: [PLAN_APPEAL_REVIEW_AND_NOTIFICATION.md](PLAN_APPEAL_REVIEW_AND_NOTIFICATION.md)) | Khiếu nại |
+| Q6 | ~~CHT chọn người thẩm định từ danh sách nào? N tối thiểu/tối đa?~~ (chốt 20/12/2026, §5.3). Ai nhập kết luận cuộc họp? Có hạn xử lý khiếu nại không? (chi tiết + thiết kế: [PLAN_APPEAL_REVIEW_AND_NOTIFICATION.md](PLAN_APPEAL_REVIEW_AND_NOTIFICATION.md)) | Khiếu nại |
 | Q7 | "% tuân thủ" và "6/9 tiêu chí" trên dashboard [s.1] tính thế nào? N/A có bị loại khỏi mẫu số không? | Báo cáo |
 | Q8 | ~~Một kế hoạch gồm nhiều phiếu (nhiều nhà hàng)? Chu kỳ lập kế hoạch (tháng)? Mã phiếu `PER-2610-NH002-01` có phải `PER-<yyMM>-<mã NH>-<stt>`?~~ – **Đã làm 17/11/2026**: 1 kế hoạch chứa nhiều dòng phân công (mỗi nhà hàng 1 dòng/kế hoạch), duyệt tự sinh phiếu theo mã `PER-<yyMM>-<mã NH>-<stt>`. Phiếu định kỳ bắt buộc thuộc kế hoạch đã duyệt. (Chờ KSVH xác nhận thực tế). | `plan`, `inspection_plan_assignments`, mã phiếu |
-| Q9 | ~~Kênh thông báo: trong app, email, Zalo, SMS?~~ – **đã chốt 06/12/2026**: trong app + email + thông báo đẩy trình duyệt (Web Push, miễn phí); bỏ Zalo vì tốn phí. **Bổ sung 20/12/2026**: thêm kênh Telegram (miễn phí), mỗi người tự kết nối với bot của hệ thống. | `notification` |
+| Q9 | Kênh thông báo gồm trong app, email, Web Push và Telegram. Telegram có tin riêng và ba nhóm nghiệp vụ theo mục Thông báo qua nhóm Telegram. | `notification` |
 | Q10 | Video bằng chứng: giới hạn dung lượng/thời lượng? CHT, OBM dùng giao diện điện thoại hay dashboard? | `media`, frontend |
 | Q11 | Chuyên viên có được chấm lại/sửa sau khi gửi không (ví dụ mất mạng giữa chừng)? Có cần chữ ký CHT tại chỗ không? | `inspection` |
 | Q12 | Lỗi M4 "lập biên bản, báo cáo lãnh đạo": phần mềm cần sinh biên bản PDF và tự gửi Ban Giám đốc không? | `report`, `notification` |

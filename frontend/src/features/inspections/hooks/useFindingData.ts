@@ -1,7 +1,9 @@
+import type { FindingFocus } from '@/types/finding-focus.types'
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { findingsApi } from '@/features/inspections/api/inspection.api'
 import type {
   AppealReviewRequest,
+  AppealReviewersAddRequest,
   FindingAppealRequest,
   FindingConcludeAppealRequest,
   FindingStatus,
@@ -16,6 +18,7 @@ export function useFindings(params?: {
   restaurantId?: number
   inspectionId?: number
   status?: FindingStatus
+  focus?: FindingFocus
   page?: number
   size?: number
 }) {
@@ -52,6 +55,15 @@ export function usePendingReviews(enabled = true) {
   })
 }
 
+/** Người hệ thống sẽ tự giao xét khiếu nại, cho Cửa hàng trưởng xem trước khi gửi. */
+export function useAppealPanel(id?: Id) {
+  return useQuery({
+    queryKey: inspectionKeys.appealPanel(id ?? 0),
+    queryFn: () => findingsApi.appealPanel(id ?? 0),
+    enabled: !!id && id > 0,
+  })
+}
+
 export function useCandidateReviewers(id?: Id) {
   return useQuery({
     queryKey: inspectionKeys.candidateReviewers(id ?? 0),
@@ -72,6 +84,10 @@ export function useFindingMutations() {
     mutationFn: ({ id, body }: { id: Id; body: FindingAppealRequest }) => findingsApi.appeal(id, body),
     onSuccess: invalidate,
   })
+  const addReviewers = useMutation({
+    mutationFn: ({ id, body }: { id: Id; body: AppealReviewersAddRequest }) => findingsApi.addReviewers(id, body),
+    onSuccess: invalidate,
+  })
   const submitReview = useMutation({
     mutationFn: ({ id, body }: { id: Id; body: AppealReviewRequest }) => findingsApi.submitReview(id, body),
     onSuccess: invalidate,
@@ -89,5 +105,5 @@ export function useFindingMutations() {
     onSuccess: invalidate,
   })
 
-  return { confirm, appeal, submitReview, concludeAppeal, submitRemediation, verify }
+  return { confirm, appeal, addReviewers, submitReview, concludeAppeal, submitRemediation, verify }
 }

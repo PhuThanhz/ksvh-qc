@@ -75,8 +75,11 @@ class RolePermissionCatalogTests {
                 "user:manage", "SYSTEM_ADMIN");
         stepToRole.forEach((perm, role) -> assertThat(permissionsOf(role)).as(role).contains(perm));
         assertThat(permissionsOf("OBM")).contains("finding:review-appeal");
+        assertThat(permissionsOf("KSVH_LEAD")).contains("finding:review-appeal", "finding:assign-reviewers");
+        assertThat(permissionsOf("KSVH_MANAGER")).contains("finding:assign-reviewers");
         // Chuyên viên không được tự duyệt kế hoạch hay chốt khiếu nại.
-        assertThat(permissionsOf("KSVH_INSPECTOR")).doesNotContain("plan:approve", "finding:conclude-appeal");
+        assertThat(permissionsOf("KSVH_INSPECTOR")).doesNotContain("plan:approve", "finding:conclude-appeal", "finding:assign-reviewers");
+        assertThat(permissionsOf("STORE_MANAGER")).doesNotContain("finding:assign-reviewers");
     }
 
     private List<String> permissionsOf(String roleCode) {

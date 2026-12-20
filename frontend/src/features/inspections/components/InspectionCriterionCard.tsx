@@ -117,6 +117,8 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
         remediationPlan={item.remediationPlan}
         remediationEvidenceUrls={item.remediationEvidenceUrls}
         remediationNote={item.remediationNote}
+        rootCause={item.rootCause}
+        preventiveAction={item.preventiveAction}
       />
 
       <ExecutionResultSegmented value={rating.result} onChange={handleSetResult} />

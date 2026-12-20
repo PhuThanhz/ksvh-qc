@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { formatDecimal } from '@/utils/format-number'
 import { FileExcelOutlined, TrophyOutlined } from '@ant-design/icons'
 import { Button, Flex, Table, Tag, Typography } from 'antd'
@@ -48,8 +49,9 @@ export function RestaurantRankingTab() {
       key: 'rank',
       width: 70,
       align: 'center',
-      render: (_, __, idx) => {
-        const rank = idx + 1
+      render: (_, r) => {
+        // Hạng theo kết quả của báo cáo, không đổi khi người xem sắp xếp lại bảng
+        const rank = items.indexOf(r) + 1
         if (rank === 1) return <TrophyOutlined style={{ color: '#faad14', fontSize: 18 }} />
         if (rank === 2) return <TrophyOutlined style={{ color: '#d9d9d9', fontSize: 16 }} />
         if (rank === 3) return <TrophyOutlined style={{ color: '#d48806', fontSize: 15 }} />
@@ -158,7 +160,11 @@ export function RestaurantRankingTab() {
         <Table
           rowKey="restaurantId"
           dataSource={items}
-          columns={columns}
+          columns={withClientSort(columns, {
+            restaurant: (r) => r.restaurantName,
+            findingsBreakdown: (r) => r.m1Count + r.m2Count + r.m3Count + r.m4Count,
+            rankCategory: (r) => r.averageScore,
+          })}
           loading={isLoading}
           pagination={{ pageSize: 20, showSizeChanger: true }}
           size="middle"

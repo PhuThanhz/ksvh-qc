@@ -2,7 +2,7 @@
    Drawer "Thêm tiêu chí" – danh sách nhập, chi tiết mở khi cần
    ========================================================================== */
 /* Drawer "Thêm tiêu chí" dùng DetailDrawer chung; phần dưới chỉ là danh sách nhập. */
-.batch-drawer { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 18px 4px; }
+.batch-drawer { background: var(--sheet-card); border: 0; box-shadow: var(--sheet-card-ring); border-radius: 12px; padding: 14px 18px 4px; }
 .batch-drawer__group { font-size: 13px; color: #475569; }
 .batch-drawer__group-select { min-width: 200px; }
 .batch-drawer__group-select .ant-select-content-value,
@@ -29,15 +29,13 @@
   font-variant-numeric: tabular-nums;
 }
 .crit-row.is-filled .crit-row__num { background: #e2e8f0; color: #0f172a; }
-.crit-row__name { flex: 1; font-size: 14.5px !important; line-height: 1.55 !important; color: #0f172a !important; padding: 5px 10px !important; border-radius: 8px !important; background: #f8fafc !important; box-shadow: inset 0 0 0 1px #e2e8f0 !important; }
+.crit-row__name { flex: 1; font-size: 14.5px !important; line-height: 1.55 !important; color: #0f172a !important; padding: 5px 10px !important; border-radius: 8px !important; background: var(--field-bg) !important; box-shadow: none !important; }
 .crit-row__name::placeholder { color: #94a3b8 !important; }
-.crit-row__name:hover { box-shadow: inset 0 0 0 1px #cbd5e1 !important; }
 .crit-row__name:focus,
 .crit-row__name.ant-input:focus,
 .crit-row__name.ant-input-borderless:focus {
-  background: #ffffff !important;
   border-color: transparent !important;
-  box-shadow: inset 0 0 0 1px #94a3b8, 0 0 0 3px rgba(148, 163, 184, 0.15) !important;
+  box-shadow: var(--field-ring) !important;
 }
 .crit-row__impact { flex: 0 0 auto; margin-top: 3px; }
 .crit-row__more {
@@ -64,7 +62,7 @@
 .crit-row__detail { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 32px 12px; }
 .crit-row__detail label { display: flex; flex-direction: column; gap: 4px; }
 .crit-row__detail label > span { font-size: 12px; color: #334155; font-weight: 500; }
-.crit-row__detail .ant-input-filled { background: #f8fafc !important; font-size: 13px; }
+.crit-row__detail .ant-input-filled { background: var(--field-bg) !important; font-size: 13px; }
 
 .crit-list__add {
   width: 100%;
@@ -111,3 +109,7 @@
   .crit-row__remove { width: 32px !important; height: 32px !important; margin: 0 0 0 auto; opacity: 1; }
   .crit-row__detail { grid-template-columns: minmax(0, 1fr); padding: 0 0 12px 32px; }
 }
+
+/* Ô chọn nhóm: cùng nền với các ô nhập khác */
+.detail-drawer .batch-group .ant-select.ant-select-outlined { border-color: transparent !important; border-radius: 10px !important; background: var(--field-bg) !important; box-shadow: none !important; }
+.detail-drawer .batch-group .ant-select.ant-select-focused { box-shadow: var(--field-ring) !important; }

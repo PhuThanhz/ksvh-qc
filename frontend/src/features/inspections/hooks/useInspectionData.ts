@@ -5,8 +5,8 @@ import type {
   InspectionCheckinRequest,
   InspectionCreateRequest,
   InspectionBatchCreateRequest,
+  InspectionListParams,
   InspectionResponse,
-  InspectionStatus,
   InspectionSubmitRequest,
 } from '@/features/inspections/inspection.types'
 import type { Id } from '@/types/common.types'
@@ -17,7 +17,8 @@ export * from './useFindingData'
 export const inspectionKeys = {
   all: ['inspections'] as const,
   plans: () => [...inspectionKeys.all, 'plans'] as const,
-  planList: (params?: Record<string, unknown>) => [...inspectionKeys.plans(), 'list', params] as const,
+  planList: (params?: object) => [...inspectionKeys.plans(), 'list', params] as const,
+  planViewCounts: () => [...inspectionKeys.plans(), 'view-counts'] as const,
   inspectorSchedule: (from?: string, to?: string, excludePlanId?: number) =>
     [...inspectionKeys.plans(), 'inspector-schedule', from, to, excludePlanId] as const,
   mySchedule: (from?: string, to?: string) =>
@@ -25,7 +26,8 @@ export const inspectionKeys = {
   plan: (id: Id) => [...inspectionKeys.plans(), 'detail', id] as const,
 
   inspections: () => [...inspectionKeys.all, 'records'] as const,
-  inspectionList: (params?: Record<string, unknown>) => [...inspectionKeys.inspections(), 'list', params] as const,
+  inspectionList: (params?: object) => [...inspectionKeys.inspections(), 'list', params] as const,
+  inspectionCounts: () => [...inspectionKeys.inspections(), 'counts'] as const,
   myTasks: () => [...inspectionKeys.inspections(), 'my-tasks'] as const,
   mySubmissionsToday: () => [...inspectionKeys.inspections(), 'my-submissions-today'] as const,
   teamTasks: () => [...inspectionKeys.inspections(), 'team-tasks'] as const,
@@ -36,23 +38,22 @@ export const inspectionKeys = {
   findingList: (params?: Record<string, unknown>) => [...inspectionKeys.findings(), 'list', params] as const,
   finding: (id: Id) => [...inspectionKeys.findings(), 'detail', id] as const,
   pendingReviews: () => [...inspectionKeys.findings(), 'pending-reviews'] as const,
+  appealPanel: (id: Id) => [...inspectionKeys.findings(), 'appeal-panel', id] as const,
   candidateReviewers: (id: Id) => [...inspectionKeys.findings(), 'candidates', id] as const,
 }
 
-export function useInspections(params?: {
-  keyword?: string
-  restaurantId?: number
-  inspectorId?: number
-  status?: InspectionStatus
-  page?: number
-  size?: number
-}, enabled = true) {
+export function useInspections(params?: InspectionListParams, enabled = true) {
   return useQuery({
     queryKey: inspectionKeys.inspectionList(params),
     queryFn: () => inspectionsApi.list(params),
     placeholderData: keepPreviousData,
     enabled,
   })
+}
+
+/** Số phiếu từng tab; làm mới cùng danh sách khi tạo, huỷ, nộp, xác nhận. */
+export function useInspectionCounts() {
+  return useQuery({ queryKey: inspectionKeys.inspectionCounts(), queryFn: inspectionsApi.counts })
 }
 
 export function useInspectionHistory(inspectorId: number | undefined, enabled: boolean) {

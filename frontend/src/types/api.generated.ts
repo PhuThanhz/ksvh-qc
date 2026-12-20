@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{id}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateAvatar"];
+        post?: never;
+        delete: operations["removeAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles/{id}": {
         parameters: {
             query?: never;
@@ -102,7 +118,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/inspection-templates/{id}": {
+    "/api/v1/job-titles/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -118,7 +134,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/inspection-plans/{id}": {
+    "/api/v1/inspection-templates/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -134,7 +150,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/employees/{id}": {
+    "/api/v1/inspection-plans/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -145,6 +161,38 @@ export interface paths {
         put: operations["update_5"];
         post?: never;
         delete: operations["delete_5"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_7"];
+        put: operations["update_6"];
+        post?: never;
+        delete: operations["delete_6"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateAvatar_1"];
+        post?: never;
+        delete: operations["removeAvatar_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -173,8 +221,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
-        put: operations["update_6"];
+        get: operations["get_8"];
+        put: operations["update_7"];
         post?: never;
         delete: operations["deleteCriterion"];
         options?: never;
@@ -189,10 +237,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_8"];
-        put: operations["update_7"];
+        get: operations["get_9"];
+        put: operations["update_8"];
         post?: never;
-        delete: operations["delete_6"];
+        delete: operations["delete_7"];
         options?: never;
         head?: never;
         patch?: never;
@@ -222,9 +270,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["updateAvatar"];
+        put: operations["updateAvatar_2"];
         post?: never;
-        delete: operations["removeAvatar"];
+        delete: operations["removeAvatar_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -256,6 +304,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/avatar/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["presignAvatar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -394,6 +458,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/telegram/groups/{purpose}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi tin thử tới nhóm Telegram */
+        post: operations["testGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/telegram/groups/{purpose}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo đường dẫn kết nối nhóm Telegram dùng một lần */
+        post: operations["linkGroup"];
+        /** Ngắt kết nối nhóm Telegram */
+        delete: operations["unlinkGroup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/read-all": {
         parameters: {
             query?: never;
@@ -462,7 +561,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/inspections": {
+    "/api/v1/job-titles": {
         parameters: {
             query?: never;
             header?: never;
@@ -472,6 +571,38 @@ export interface paths {
         get: operations["search_2"];
         put?: never;
         post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/job-titles/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importFile_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_3"];
+        put?: never;
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -581,9 +712,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_3"];
+        get: operations["search_4"];
         put?: never;
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -613,9 +744,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_4"];
+        get: operations["search_5"];
         put?: never;
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -782,6 +913,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/findings/{id}/appeal-reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addAppealReviewers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/findings/batch-verify": {
         parameters: {
             query?: never;
@@ -837,9 +984,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_5"];
+        get: operations["search_6"];
         put?: never;
-        post: operations["create_6"];
+        post: operations["create_7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/avatar/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["presignAvatar_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -855,7 +1018,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["importFile_2"];
+        post: operations["importFile_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -885,9 +1048,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_6"];
+        get: operations["search_7"];
         put?: never;
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -933,9 +1096,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_7"];
+        get: operations["search_8"];
         put?: never;
-        post: operations["create_8"];
+        post: operations["create_9"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importFile_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1095,7 +1274,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["presignAvatar"];
+        post: operations["presignAvatar_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1375,7 +1554,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Xuất PDF phiếu kiểm tra đầy đủ (kèm checkin GPS, kết quả từng tiêu chí và lỗi phát hiện) */
+        /** Xuất PDF biên bản kiểm tra (thông tin, kết quả, tiêu chí không đạt kèm ảnh, phần ký tên) */
         get: operations["exportInspectionPdf"];
         put?: never;
         post?: never;
@@ -1567,6 +1746,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/telegram/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem trạng thái các nhóm Telegram */
+        get: operations["listGroups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/stream": {
         parameters: {
             query?: never;
@@ -1601,6 +1797,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/job-titles/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["template_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/job-titles/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inspections/{id}": {
         parameters: {
             query?: never;
@@ -1608,7 +1836,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_9"];
+        get: operations["get_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1697,6 +1925,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inspections/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inspection-templates/options": {
         parameters: {
             query?: never;
@@ -1761,6 +2005,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inspection-plans/view-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inspection-plans/restaurant-warnings": {
         parameters: {
             query?: never;
@@ -1816,7 +2076,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search_8"];
+        get: operations["search_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1832,7 +2092,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_10"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1849,6 +2109,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getCandidateReviewers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{id}/appeal-panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previewAppealPanel"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1896,7 +2172,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["template_2"];
+        get: operations["template_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1912,7 +2188,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["export_2"];
+        get: operations["export_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1969,6 +2245,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["template_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/sessions": {
         parameters: {
             query?: never;
@@ -2009,7 +2317,7 @@ export interface paths {
             cookie?: never;
         };
         /** Tìm kiếm nhật ký hệ thống phân trang */
-        get: operations["search_9"];
+        get: operations["search_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2026,7 +2334,7 @@ export interface paths {
             cookie?: never;
         };
         /** Xem chi tiết một bản ghi nhật ký */
-        get: operations["get_11"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2175,6 +2483,10 @@ export interface components {
             /** Format: date-time */
             lastLoginAt: string;
             online: boolean;
+            avatarKey: string | null;
+        };
+        AvatarKeyRequest: {
+            objectKey: string;
         };
         RoleRequest: {
             code: string;
@@ -2313,6 +2625,23 @@ export interface components {
             /** Format: int32 */
             pushDevices: number;
         };
+        JobTitleRequest: {
+            name: string;
+            active?: boolean;
+        };
+        JobTitleResponse: {
+            /** Format: int64 */
+            id: number;
+            code: string;
+            name: string;
+            /** Format: int64 */
+            employeeCount: number;
+            active: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         TemplateRequest: {
             code: string;
             name: string;
@@ -2417,6 +2746,39 @@ export interface components {
             criterionIds: number[];
             /** Format: date */
             deadline: string | null;
+            issue: string | null;
+        };
+        PlanProgress: {
+            /**
+             * Format: int32
+             * @description Số nhà hàng phải kiểm tra
+             */
+            total: number;
+            /**
+             * Format: int32
+             * @description Số nhà hàng đã nộp biên bản
+             */
+            submitted: number;
+            /**
+             * Format: int32
+             * @description Số nhà hàng quá hạn hoàn thành mà chưa nộp; chỉ tính kế hoạch đã duyệt
+             */
+            late: number;
+            /**
+             * Format: int32
+             * @description Số nhà hàng có ngày dự kiến đã qua mà chưa nộp
+             */
+            pastScheduled: number;
+            /**
+             * Format: int32
+             * @description Số nhà hàng đã bắt đầu chấm (gồm cả đã nộp)
+             */
+            started: number;
+            /**
+             * Format: int32
+             * @description Số nhà hàng đã nộp nhưng còn lỗi chưa xử lý xong
+             */
+            resolving: number;
         };
         PlanResponse: {
             /** Format: int64 */
@@ -2431,6 +2793,8 @@ export interface components {
             endDate: string;
             /** @enum {string} */
             status: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
+            /** @enum {string} */
+            stage: "DRAFT" | "PENDING_APPROVAL" | "REJECTED" | "APPROVED" | "IN_PROGRESS" | "COMPLETED";
             rejectionReason: string;
             notes: string;
             /** Format: int64 */
@@ -2447,12 +2811,24 @@ export interface components {
             updatedAt: string;
             /** Format: int32 */
             assignmentCount: number;
+            progress: components["schemas"]["PlanProgress"];
             assignments: components["schemas"]["PlanAssignmentResponse"][];
+            matchedRestaurants: components["schemas"]["PlanRestaurantMatch"][];
+        };
+        PlanRestaurantMatch: {
+            /** Format: int64 */
+            assignmentId: number;
+            restaurantName: string;
+            /** Format: int64 */
+            inspectionId: number | null;
+            /** @enum {string|null} */
+            inspectionStatus: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "AWAITING_ACK" | "COMPLETED" | "CANCELLED" | null;
         };
         EmployeeRequest: {
             employeeCode: string;
             fullName: string;
-            jobTitle?: string;
+            /** Format: int64 */
+            jobTitleId?: number;
             /** Format: int64 */
             orgUnitId?: number;
             phone?: string;
@@ -2467,6 +2843,9 @@ export interface components {
             id: number;
             employeeCode: string;
             fullName: string;
+            /** Format: int64 */
+            jobTitleId: number | null;
+            /** @description Tên theo danh mục; chưa chọn thì là chức danh gõ tay cũ */
             jobTitle: string | null;
             /** Format: int64 */
             orgUnitId: number | null;
@@ -2476,6 +2855,8 @@ export interface components {
             /** Format: int64 */
             userId: number | null;
             username: string | null;
+            /** @description Ảnh của tài khoản liên kết; chưa có tài khoản thì là ảnh riêng của hồ sơ */
+            avatarKey: string | null;
             active: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -2574,6 +2955,17 @@ export interface components {
         PasswordResetRequest: {
             newPassword: string;
         };
+        AvatarUploadRequest: {
+            contentType: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+        };
+        AvatarUpload: {
+            uploadUrl: string;
+            objectKey: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         ImportResult: {
             committed: boolean;
             /** Format: int32 */
@@ -2595,7 +2987,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            type: "PLAN_SUBMITTED" | "PLAN_APPROVED" | "PLAN_REJECTED" | "INSPECTION_ASSIGNED" | "DAILY_SCHEDULE_REMINDER" | "INSPECTION_SUBMITTED" | "FINDING_APPEALED" | "APPEAL_MEETING_REQUIRED" | "FINDING_APPEAL_CONCLUDED" | "REMEDIATION_SUBMITTED" | "FINDING_VERIFIED" | "FINDING_REMINDER_DUE" | "FINDING_OVERDUE" | "FINDING_M4_ALERT" | "SYSTEM";
+            type: "PLAN_SUBMITTED" | "PLAN_APPROVED" | "PLAN_REJECTED" | "INSPECTION_ASSIGNED" | "DAILY_SCHEDULE_REMINDER" | "INSPECTION_SUBMITTED" | "FINDING_APPEALED" | "APPEAL_MEETING_REQUIRED" | "FINDING_APPEAL_CONCLUDED" | "REMEDIATION_SUBMITTED" | "FINDING_VERIFIED" | "FINDING_RESPONSE_REMINDER" | "FINDING_REMINDER_DUE" | "FINDING_OVERDUE" | "FINDING_M4_ALERT" | "SYSTEM";
             title: string;
             body: string;
             link: string;
@@ -2679,6 +3071,8 @@ export interface components {
             remediationPlan: string;
             remediationEvidenceUrls: string;
             remediationNote: string;
+            rootCause: string;
+            preventiveAction: string;
             findingStatus: string;
         };
         InspectionResponse: {
@@ -2838,6 +3232,7 @@ export interface components {
             /** Format: int64 */
             reviewerId: number;
             reviewerName: string;
+            reviewerAvatarKey: string | null;
             ksvhRep: boolean;
             /** @enum {string} */
             verdict: "PENDING" | "FINDING_VALID" | "FINDING_INVALID";
@@ -2849,11 +3244,18 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        FindingAvatars: {
+            inspector: string | null;
+            storeManager: string | null;
+            obm: string | null;
+            verifiedBy: string | null;
+            appealConcludedBy: string | null;
+        };
         FindingEventResponse: {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            action: "CREATED" | "CONFIRMED" | "APPEALED" | "APPEAL_REVIEWED" | "APPEAL_MEETING" | "APPEAL_UPHELD" | "APPEAL_DISMISSED" | "REMEDIATION_PLANNED" | "REMEDIATION_SUBMITTED" | "VERIFY_PASSED" | "VERIFY_FAILED" | "OVERDUE";
+            action: "CREATED" | "CONFIRMED" | "APPEALED" | "APPEAL_REVIEWERS_ADDED" | "APPEAL_REVIEWED" | "APPEAL_MEETING" | "APPEAL_UPHELD" | "APPEAL_DISMISSED" | "REMEDIATION_PLANNED" | "REMEDIATION_SUBMITTED" | "VERIFY_PASSED" | "VERIFY_FAILED" | "OVERDUE";
             /** @enum {string} */
             fromStatus: "OPEN" | "CONFIRMED" | "APPEALED" | "APPEAL_MEETING" | "REMEDIATING" | "PENDING_VERIFICATION" | "CLOSED" | "DISMISSED";
             /** @enum {string} */
@@ -2861,6 +3263,7 @@ export interface components {
             /** Format: int64 */
             actorId: number;
             actorName: string;
+            actorAvatarKey: string | null;
             note: string;
             /** Format: date-time */
             createdAt: string;
@@ -2903,6 +3306,9 @@ export interface components {
             remediationTargetDate: string;
             remediationEvidenceUrls: string;
             remediationNote: string;
+            rootCause: string;
+            preventiveAction: string;
+            rootCauseRequired: boolean;
             /** Format: date-time */
             remediationSubmittedAt: string;
             verificationComment: string;
@@ -2929,10 +3335,13 @@ export interface components {
             inspectorName: string;
             storeManagerName: string;
             obmName: string;
+            avatars: components["schemas"]["FindingAvatars"];
         };
         FindingSubmitRemediationRequest: {
             remediationEvidenceUrls: string;
             remediationNote?: string;
+            rootCause?: string;
+            preventiveAction?: string;
         };
         FindingConcludeAppealRequest: {
             /** @enum {string} */
@@ -2942,12 +3351,14 @@ export interface components {
         FindingAppealRequest: {
             appealReason: string;
             appealEvidenceUrls?: string;
-            reviewerIds: number[];
         };
         AppealReviewRequest: {
             /** @enum {string} */
             verdict: "PENDING" | "FINDING_VALID" | "FINDING_INVALID";
             comment?: string;
+        };
+        AppealReviewersAddRequest: {
+            reviewerIds: number[];
         };
         /** @description Yêu cầu nghiệm thu hàng loạt lỗi (dành cho Chuyên viên KSVH) */
         BatchFindingVerifyRequest: {
@@ -3013,7 +3424,7 @@ export interface components {
             newPassword: string;
         };
         /** @enum {string} */
-        Permission: "user:read" | "user:manage" | "role:manage" | "system:config" | "system:log:read" | "employee:read" | "employee:manage" | "organization:read" | "organization:manage" | "criteria:read" | "criteria:manage" | "plan:read" | "plan:create" | "plan:approve" | "inspection:read:own" | "inspection:read:all" | "inspection:perform" | "inspection:cancel" | "finding:respond" | "finding:review-appeal" | "finding:conclude-appeal" | "finding:remediate" | "finding:verify" | "report:read" | "report:export" | "media:upload";
+        Permission: "user:read" | "user:manage" | "role:manage" | "system:config" | "system:log:read" | "employee:read" | "employee:manage" | "organization:read" | "organization:manage" | "criteria:read" | "criteria:manage" | "plan:read" | "plan:create" | "plan:approve" | "inspection:read:own" | "inspection:read:all" | "inspection:perform" | "inspection:cancel" | "finding:respond" | "finding:review-appeal" | "finding:assign-reviewers" | "finding:conclude-appeal" | "finding:remediate" | "finding:verify" | "report:read" | "report:export" | "media:upload";
         SessionResponse: {
             accessToken: string;
             /** Format: int64 */
@@ -3335,9 +3746,32 @@ export interface components {
             inspectionsLastMonth: number;
             /** Format: int64 */
             restaurantsInspectedThisMonth: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Lỗi đang mở đã quá hạn ít nhất một lần (job 00:05 đặt hạn mới nên không thể chỉ so hạn với hôm nay)
+             */
             overdueFindings: number;
             onTimeRate: number | null;
+            /**
+             * Format: int64
+             * @description Số biên bản nộp trong kỳ đang chọn
+             */
+            periodInspections: number;
+            /**
+             * Format: int64
+             * @description Số nhà hàng có biên bản nộp trong kỳ
+             */
+            periodRestaurants: number;
+            /**
+             * Format: int64
+             * @description Số lỗi ghi nhận trong kỳ, không tính lỗi bị bác
+             */
+            periodFindings: number;
+            /**
+             * Format: int64
+             * @description Số lỗi đóng (nghiệm thu đạt) trong kỳ
+             */
+            periodClosedFindings: number;
         };
         MonthPoint: {
             month: string;
@@ -3467,6 +3901,19 @@ export interface components {
             connected: boolean;
             displayName: string;
         };
+        TelegramGroupStatusResponse: {
+            /** @enum {string} */
+            purpose: "ASSIGNMENT" | "APPROVAL" | "REMEDIATION";
+            name: string;
+            available: boolean;
+            connected: boolean;
+            botRemoved: boolean;
+            title: string | null;
+            /** Format: date-time */
+            linkedAt: string | null;
+            /** Format: date-time */
+            lastSuccessAt: string | null;
+        };
         SseEmitter: {
             /** Format: int64 */
             timeout: number;
@@ -3474,6 +3921,17 @@ export interface components {
         PushConfigResponse: {
             enabled: boolean;
             publicKey: string;
+        };
+        PageResponseJobTitleResponse: {
+            items: components["schemas"]["JobTitleResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         PageResponseInspectionResponse: {
             items: components["schemas"]["InspectionResponse"][];
@@ -3509,6 +3967,18 @@ export interface components {
             suggestedTopicGroupIds: number[];
             suggestedTopicGroupNames: string[];
         };
+        InspectionCounts: {
+            /** Format: int64 */
+            late: number;
+            /** Format: int64 */
+            assigned: number;
+            /** Format: int64 */
+            inProgress: number;
+            /** Format: int64 */
+            submitted: number;
+            /** Format: int64 */
+            awaitingAck: number;
+        };
         PageResponseTemplateResponse: {
             items: components["schemas"]["TemplateResponse"][];
             /** Format: int32 */
@@ -3540,6 +4010,18 @@ export interface components {
             totalItems: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        PlanViewCounts: {
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            running: number;
+            /** Format: int64 */
+            late: number;
+            /** Format: int64 */
+            done: number;
+            /** Format: int64 */
+            draft: number;
         };
         PriorFindingsWarning: {
             /** Format: int64 */
@@ -3754,6 +4236,7 @@ export interface components {
 }
 export type UserUpdateRequest = components['schemas']['UserUpdateRequest'];
 export type UserResponse = components['schemas']['UserResponse'];
+export type AvatarKeyRequest = components['schemas']['AvatarKeyRequest'];
 export type RoleRequest = components['schemas']['RoleRequest'];
 export type RoleResponse = components['schemas']['RoleResponse'];
 export type RiskLevelItem = components['schemas']['RiskLevelItem'];
@@ -3767,6 +4250,8 @@ export type AssignedRestaurant = components['schemas']['AssignedRestaurant'];
 export type RestaurantAssignmentResponse = components['schemas']['RestaurantAssignmentResponse'];
 export type NotificationPreferenceRequest = components['schemas']['NotificationPreferenceRequest'];
 export type NotificationPreferenceResponse = components['schemas']['NotificationPreferenceResponse'];
+export type JobTitleRequest = components['schemas']['JobTitleRequest'];
+export type JobTitleResponse = components['schemas']['JobTitleResponse'];
 export type TemplateRequest = components['schemas']['TemplateRequest'];
 export type CriterionResponse = components['schemas']['CriterionResponse'];
 export type CriterionTemplateRef = components['schemas']['CriterionTemplateRef'];
@@ -3774,7 +4259,9 @@ export type TemplateResponse = components['schemas']['TemplateResponse'];
 export type PlanAssignmentRequest = components['schemas']['PlanAssignmentRequest'];
 export type PlanUpdateRequest = components['schemas']['PlanUpdateRequest'];
 export type PlanAssignmentResponse = components['schemas']['PlanAssignmentResponse'];
+export type PlanProgress = components['schemas']['PlanProgress'];
 export type PlanResponse = components['schemas']['PlanResponse'];
+export type PlanRestaurantMatch = components['schemas']['PlanRestaurantMatch'];
 export type EmployeeRequest = components['schemas']['EmployeeRequest'];
 export type EmployeeResponse = components['schemas']['EmployeeResponse'];
 export type CriterionGroupRequest = components['schemas']['CriterionGroupRequest'];
@@ -3788,6 +4275,8 @@ export type ProfileResponse = components['schemas']['ProfileResponse'];
 export type AvatarUpdateRequest = components['schemas']['AvatarUpdateRequest'];
 export type UserCreateRequest = components['schemas']['UserCreateRequest'];
 export type PasswordResetRequest = components['schemas']['PasswordResetRequest'];
+export type AvatarUploadRequest = components['schemas']['AvatarUploadRequest'];
+export type AvatarUpload = components['schemas']['AvatarUpload'];
 export type ImportResult = components['schemas']['ImportResult'];
 export type ImportRowError = components['schemas']['ImportRowError'];
 export type NotificationResponse = components['schemas']['NotificationResponse'];
@@ -3811,12 +4300,14 @@ export type FrequencyConfigRequest = components['schemas']['FrequencyConfigReque
 export type FrequencyConfigResponse = components['schemas']['FrequencyConfigResponse'];
 export type FindingVerifyRequest = components['schemas']['FindingVerifyRequest'];
 export type AppealReviewResponse = components['schemas']['AppealReviewResponse'];
+export type FindingAvatars = components['schemas']['FindingAvatars'];
 export type FindingEventResponse = components['schemas']['FindingEventResponse'];
 export type FindingResponse = components['schemas']['FindingResponse'];
 export type FindingSubmitRemediationRequest = components['schemas']['FindingSubmitRemediationRequest'];
 export type FindingConcludeAppealRequest = components['schemas']['FindingConcludeAppealRequest'];
 export type FindingAppealRequest = components['schemas']['FindingAppealRequest'];
 export type AppealReviewRequest = components['schemas']['AppealReviewRequest'];
+export type AppealReviewersAddRequest = components['schemas']['AppealReviewersAddRequest'];
 export type BatchFindingVerifyRequest = components['schemas']['BatchFindingVerifyRequest'];
 export type BatchVerifyItem = components['schemas']['BatchVerifyItem'];
 export type BatchActionResultResponse = components['schemas']['BatchActionResultResponse'];
@@ -3869,13 +4360,17 @@ export type Pageable = components['schemas']['Pageable'];
 export type PageResponseNotificationResponse = components['schemas']['PageResponseNotificationResponse'];
 export type UnreadCountResponse = components['schemas']['UnreadCountResponse'];
 export type TelegramStatusResponse = components['schemas']['TelegramStatusResponse'];
+export type TelegramGroupStatusResponse = components['schemas']['TelegramGroupStatusResponse'];
 export type SseEmitter = components['schemas']['SseEmitter'];
 export type PushConfigResponse = components['schemas']['PushConfigResponse'];
+export type PageResponseJobTitleResponse = components['schemas']['PageResponseJobTitleResponse'];
 export type PageResponseInspectionResponse = components['schemas']['PageResponseInspectionResponse'];
 export type SurpriseInspectionSuggestion = components['schemas']['SurpriseInspectionSuggestion'];
+export type InspectionCounts = components['schemas']['InspectionCounts'];
 export type PageResponseTemplateResponse = components['schemas']['PageResponseTemplateResponse'];
 export type TemplateOption = components['schemas']['TemplateOption'];
 export type PageResponsePlanResponse = components['schemas']['PageResponsePlanResponse'];
+export type PlanViewCounts = components['schemas']['PlanViewCounts'];
 export type PriorFindingsWarning = components['schemas']['PriorFindingsWarning'];
 export type MyScheduleItemResponse = components['schemas']['MyScheduleItemResponse'];
 export type InspectorScheduleItem = components['schemas']['InspectorScheduleItem'];
@@ -3958,6 +4453,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    updateAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
+    removeAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponse"];
+                };
             };
         };
     };
@@ -4250,7 +4793,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TemplateResponse"];
+                    "*/*": components["schemas"]["JobTitleResponse"];
                 };
             };
         };
@@ -4266,7 +4809,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TemplateRequest"];
+                "application/json": components["schemas"]["JobTitleRequest"];
             };
         };
         responses: {
@@ -4276,7 +4819,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TemplateResponse"];
+                    "*/*": components["schemas"]["JobTitleResponse"];
                 };
             };
         };
@@ -4318,7 +4861,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PlanResponse"];
+                    "*/*": components["schemas"]["TemplateResponse"];
                 };
             };
         };
@@ -4334,7 +4877,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PlanUpdateRequest"];
+                "application/json": components["schemas"]["TemplateRequest"];
             };
         };
         responses: {
@@ -4344,7 +4887,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PlanResponse"];
+                    "*/*": components["schemas"]["TemplateResponse"];
                 };
             };
         };
@@ -4386,12 +4929,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["EmployeeResponse"];
+                    "*/*": components["schemas"]["PlanResponse"];
                 };
             };
         };
     };
     update_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlanResponse"];
+                };
+            };
+        };
+    };
+    delete_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmployeeResponse"];
+                };
+            };
+        };
+    };
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -4417,7 +5028,7 @@ export interface operations {
             };
         };
     };
-    delete_5: {
+    delete_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -4434,6 +5045,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    updateAvatar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmployeeResponse"];
+                };
+            };
+        };
+    };
+    removeAvatar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmployeeResponse"];
+                };
             };
         };
     };
@@ -4483,7 +5142,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -4505,7 +5164,7 @@ export interface operations {
             };
         };
     };
-    update_6: {
+    update_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -4551,7 +5210,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -4573,7 +5232,7 @@ export interface operations {
             };
         };
     };
-    update_7: {
+    update_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -4599,7 +5258,7 @@ export interface operations {
             };
         };
     };
-    delete_6: {
+    delete_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -4643,7 +5302,7 @@ export interface operations {
             };
         };
     };
-    updateAvatar: {
+    updateAvatar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4667,7 +5326,7 @@ export interface operations {
             };
         };
     };
-    removeAvatar: {
+    removeAvatar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4762,6 +5421,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    presignAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AvatarUpload"];
+                };
             };
         };
     };
@@ -5029,6 +5714,68 @@ export interface operations {
             };
         };
     };
+    testGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purpose: "ASSIGNMENT" | "APPROVAL" | "REMEDIATION";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    linkGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purpose: "ASSIGNMENT" | "APPROVAL" | "REMEDIATION";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TelegramLinkResponse"];
+                };
+            };
+        };
+    };
+    unlinkGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purpose: "ASSIGNMENT" | "APPROVAL" | "REMEDIATION";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     markAllAsRead: {
         parameters: {
             query?: never;
@@ -5139,9 +5886,94 @@ export interface operations {
         parameters: {
             query?: {
                 keyword?: string;
+                active?: boolean;
+                /** @description Zero-based page index (0..N) */
+                page?: number;
+                /** @description The size of the page to be returned */
+                size?: number;
+                /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+                sort?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseJobTitleResponse"];
+                };
+            };
+        };
+    };
+    create_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobTitleRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JobTitleResponse"];
+                };
+            };
+        };
+    };
+    importFile_2: {
+        parameters: {
+            query?: {
+                commit?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
+    search_3: {
+        parameters: {
+            query?: {
+                keyword?: string;
                 restaurantId?: number;
                 inspectorId?: number;
                 status?: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "AWAITING_ACK" | "COMPLETED" | "CANCELLED";
+                late?: boolean;
+                /** @description Một ngày bất kỳ trong tháng cần xem: theo ngày nộp, chưa nộp thì theo hạn chấm */
+                month?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -5166,7 +5998,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5336,7 +6168,7 @@ export interface operations {
             };
         };
     };
-    search_3: {
+    search_4: {
         parameters: {
             query?: {
                 keyword?: string;
@@ -5367,7 +6199,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -5420,11 +6252,14 @@ export interface operations {
             };
         };
     };
-    search_4: {
+    search_5: {
         parameters: {
             query?: {
                 keyword?: string;
                 status?: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
+                view?: "PENDING" | "RUNNING" | "LATE" | "DONE" | "DRAFT";
+                /** @description Một ngày bất kỳ trong tháng cần xem (theo hạn hoàn thành) */
+                month?: string;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -5449,7 +6284,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -5739,6 +6574,32 @@ export interface operations {
             };
         };
     };
+    addAppealReviewers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppealReviewersAddRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FindingResponse"];
+                };
+            };
+        };
+    };
     batchVerify: {
         parameters: {
             query?: never;
@@ -5831,11 +6692,13 @@ export interface operations {
             };
         };
     };
-    search_5: {
+    search_6: {
         parameters: {
             query?: {
                 keyword?: string;
                 orgUnitId?: number;
+                jobTitleId?: number;
+                hasAccount?: boolean;
                 active?: boolean;
                 /** @description Zero-based page index (0..N) */
                 page?: number;
@@ -5861,7 +6724,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -5885,7 +6748,33 @@ export interface operations {
             };
         };
     };
-    importFile_2: {
+    presignAvatar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AvatarUpload"];
+                };
+            };
+        };
+    };
+    importFile_3: {
         parameters: {
             query?: {
                 commit?: boolean;
@@ -5960,7 +6849,7 @@ export interface operations {
             };
         };
     };
-    search_6: {
+    search_7: {
         parameters: {
             query?: {
                 keyword?: string;
@@ -5992,7 +6881,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -6069,7 +6958,7 @@ export interface operations {
             };
         };
     };
-    search_7: {
+    search_8: {
         parameters: {
             query?: {
                 keyword?: string;
@@ -6098,7 +6987,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -6118,6 +7007,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CompanyResponse"];
+                };
+            };
+        };
+    };
+    importFile_4: {
+        parameters: {
+            query?: {
+                commit?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResult"];
                 };
             };
         };
@@ -6322,7 +7240,7 @@ export interface operations {
             };
         };
     };
-    presignAvatar: {
+    presignAvatar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6945,6 +7863,26 @@ export interface operations {
             };
         };
     };
+    listGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TelegramGroupStatusResponse"][];
+                };
+            };
+        };
+    };
     stream: {
         parameters: {
             query?: never;
@@ -6985,7 +7923,47 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    template_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    export_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -7109,6 +8087,26 @@ export interface operations {
             };
         };
     };
+    counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InspectionCounts"];
+                };
+            };
+        };
+    };
     options: {
         parameters: {
             query?: never;
@@ -7191,6 +8189,26 @@ export interface operations {
             };
         };
     };
+    viewCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlanViewCounts"];
+                };
+            };
+        };
+    };
     getRestaurantWarning: {
         parameters: {
             query: {
@@ -7261,13 +8279,14 @@ export interface operations {
             };
         };
     };
-    search_8: {
+    search_9: {
         parameters: {
             query?: {
                 keyword?: string;
                 restaurantId?: number;
                 inspectionId?: number;
                 status?: "OPEN" | "CONFIRMED" | "APPEALED" | "APPEAL_MEETING" | "REMEDIATING" | "PENDING_VERIFICATION" | "CLOSED" | "DISMISSED";
+                focus?: "ACTIVE" | "OVERDUE" | "HIGH_RISK";
                 /** @description Zero-based page index (0..N) */
                 page?: number;
                 /** @description The size of the page to be returned */
@@ -7292,7 +8311,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -7315,6 +8334,28 @@ export interface operations {
         };
     };
     getCandidateReviewers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CandidateReviewerResponse"][];
+                };
+            };
+        };
+    };
+    previewAppealPanel: {
         parameters: {
             query?: never;
             header?: never;
@@ -7378,7 +8419,7 @@ export interface operations {
             };
         };
     };
-    template_2: {
+    template_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -7398,7 +8439,7 @@ export interface operations {
             };
         };
     };
-    export_2: {
+    export_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -7478,6 +8519,46 @@ export interface operations {
             };
         };
     };
+    template_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    export_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     list_1: {
         parameters: {
             query?: never;
@@ -7518,7 +8599,7 @@ export interface operations {
             };
         };
     };
-    search_9: {
+    search_10: {
         parameters: {
             query: {
                 keyword?: string;
@@ -7546,7 +8627,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;

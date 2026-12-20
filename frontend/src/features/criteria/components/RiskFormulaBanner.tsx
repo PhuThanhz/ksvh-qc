@@ -4,9 +4,8 @@ import {
   SafetyCertificateOutlined,
   SlidersOutlined,
 } from '@ant-design/icons'
-import { Col, Row } from 'antd'
 import { useNavigate } from 'react-router'
-import { KpiCard } from '@/components/data-display/KpiCard'
+import { KpiBand, KpiItem } from '@/components/data-display/KpiBand'
 import { ROUTES } from '@/constants/routes'
 import type { EscalationRule, FrequencyConfig } from '@/features/criteria/criteria.types'
 import { formatDate } from '@/utils/format-date'
@@ -26,62 +25,54 @@ export function RiskFormulaBanner({
   const navigate = useNavigate()
 
   return (
-    <Row gutter={[16, 16]}>
-      <Col xs={24} sm={12} lg={6}>
-        <KpiCard
-          label="Kỳ đếm tần suất hiện hành"
-          value={currentFrequency ? `${currentFrequency.periodMonths}` : '6'}
-          unit="tháng"
-          icon={<FieldTimeOutlined />}
-          tone="blue"
-          loading={loading}
-          footnote={
-            currentFrequency
-              ? `Đang áp dụng từ ${formatDate(currentFrequency.effectiveFrom)}`
-              : 'Mặc định hệ thống (6 tháng tính lùi)'
-          }
-        />
-      </Col>
-      <Col xs={24} sm={12} lg={6}>
-        <KpiCard
-          label="Ngưỡng nâng mức khi tái phạm"
-          value={
-            currentEscalation
-              ? `Lần ${currentEscalation.thresholdCount} → +${currentEscalation.stepIncrease}`
-              : 'Không nâng'
-          }
-          unit={currentEscalation ? 'bậc' : undefined}
-          icon={<SlidersOutlined />}
-          tone={currentEscalation ? 'warning' : 'neutral'}
-          loading={loading}
-          footnote={
-            currentEscalation
-              ? `Trần tối đa: Mức ${currentEscalation.maxImpact} · Từ ${formatDate(currentEscalation.effectiveFrom)}`
-              : 'Giữ nguyên mức ảnh hưởng gốc của tiêu chí'
-          }
-        />
-      </Col>
-      <Col xs={24} sm={12} lg={6}>
-        <KpiCard
-          label="Chu kỳ hoàn nguyên mức gốc"
-          value={currentEscalation ? `${currentEscalation.resetPeriodMonths}` : '—'}
-          unit={currentEscalation ? 'tháng sạch lỗi' : undefined}
-          icon={<CheckCircleOutlined />}
-          tone="good"
-          loading={loading}
-          footnote="Liên tục không vi phạm lại tiêu chí đó"
-        />
-      </Col>
-      <Col xs={24} sm={12} lg={6}>
-        <KpiCard
-          label="Công thức tính điểm rủi ro"
-          value="Mức × Tần suất"
-          icon={<SafetyCertificateOutlined />}
-          tone="neutral"
-          footnote="Tra thang M1–M4 tại Phân loại rủi ro →"
-          onClick={() => navigate(ROUTES.admin.riskLevels)}
-        />
-      </Col>
-    </Row>
+    <KpiBand>
+      <KpiItem
+        label="Kỳ đếm lỗi"
+        value={currentFrequency ? `${currentFrequency.periodMonths}` : '6'}
+        unit="tháng"
+        icon={<FieldTimeOutlined />}
+        tone="blue"
+        loading={loading}
+        footnote={
+          currentFrequency
+            ? `Áp dụng từ ${formatDate(currentFrequency.effectiveFrom)}`
+            : 'Mặc định'
+        }
+      />
+      <KpiItem
+        label="Nâng mức khi lặp lại"
+        value={
+          currentEscalation
+            ? `${currentEscalation.thresholdCount} lần`
+            : 'Không nâng'
+        }
+        unit={currentEscalation ? `thì +${currentEscalation.stepIncrease} mức` : undefined}
+        icon={<SlidersOutlined />}
+        tone={currentEscalation ? 'warning' : 'neutral'}
+        loading={loading}
+        footnote={
+          currentEscalation
+            ? `Cao nhất mức ${currentEscalation.maxImpact}`
+            : 'Giữ mức gốc'
+        }
+      />
+      <KpiItem
+        label="Về mức gốc sau"
+        value={currentEscalation ? `${currentEscalation.resetPeriodMonths}` : '—'}
+        unit={currentEscalation ? 'tháng' : undefined}
+        icon={<CheckCircleOutlined />}
+        tone="good"
+        loading={loading}
+        footnote="Liền nhau không lỗi"
+      />
+      <KpiItem
+        label="Điểm rủi ro"
+        value="Mức × Số lần"
+        icon={<SafetyCertificateOutlined />}
+        tone="neutral"
+        footnote="Xem bảng mức M1–M4"
+        onClick={() => navigate(ROUTES.admin.riskLevels)}
+      />
+    </KpiBand>
   )
 }

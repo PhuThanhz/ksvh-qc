@@ -10,6 +10,7 @@ import { dueInfo } from './taskDue'
 import { FilterChips } from '@/components/data-entry/FilterChips'
 import type { FindingActionType } from '@/features/inspections/components/FindingActionModal'
 import type { FindingResponse } from '@/features/inspections/inspection.types'
+import { useLinkedDetail } from '@/hooks/useLinkedDetail'
 import { foldSearchText, matchesSearch } from '@/utils/search-text'
 
 type FindingTab = 'urgent' | 'pending' | 'overdue' | 'all' | StoreFindingGroup
@@ -34,10 +35,10 @@ const OPEN_STATES = new Set(['OPEN', 'CONFIRMED', 'REMEDIATING'])
 const WAITING_STATES = new Set(['APPEALED', 'APPEAL_MEETING', 'PENDING_VERIFICATION'])
 const isOpen = (f: FindingResponse) => f.status !== 'CLOSED' && f.status !== 'DISMISSED'
 const KSVH_TABS: readonly { key: FindingTab; label: string; empty?: string }[] = [
+  { key: 'all', label: 'Tất cả' },
   { key: 'urgent', label: 'Cần xử lý' },
   { key: 'pending', label: 'Đang chờ' },
   { key: 'overdue', label: 'Quá hạn', empty: 'Không có lỗi quá hạn' },
-  { key: 'all', label: 'Tất cả' },
 ]
 const FindingDetailModal = lazy(() => import('../FindingDetailModal').then((m) => ({ default: m.FindingDetailModal })))
 
@@ -47,7 +48,7 @@ export function QcFindingList({ findings, loading, canRespond, canRemediate, can
   const [sub, setSub] = useState<FindingSubFilters>(DEFAULT_SUB)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [page, setPage] = useState(1)
-  const [detailsId, setDetailsId] = useState<number>()
+  const [detailsId, setDetailsId] = useLinkedDetail('finding')
   const topRef = useRef<HTMLDivElement>(null)
 
   const update = (next: FindingSubFilters) => { setSub(next); setPage(1) }

@@ -24,8 +24,12 @@ public class Employee extends BaseEntity {
     @Column(name = "full_name", nullable = false, length = 150)
     private String fullName;
 
+    @Column(name = "job_title_id")
+    private Long jobTitleId;
+
+    /** Chức danh gõ tay từ trước khi có danh mục; chỉ dùng khi jobTitleId trống. */
     @Column(name = "job_title", length = 150)
-    private String jobTitle;
+    private String legacyJobTitle;
 
     @Column(name = "org_unit_id")
     private Long orgUnitId;
@@ -38,6 +42,10 @@ public class Employee extends BaseEntity {
 
     @Column(name = "user_id")
     private Long userId;
+
+    /** Ảnh khi chưa có tài khoản; có tài khoản thì ảnh lấy từ tài khoản. */
+    @Column(name = "avatar_key", length = 200)
+    private String avatarKey;
 
     @Column(nullable = false)
     private boolean active = true;

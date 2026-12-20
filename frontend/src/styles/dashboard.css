@@ -1,0 +1,43 @@
+/* Trang Tổng quan: danh sách nhà hàng cần ưu tiên */
+.risk-row {
+  width: 100%; min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 9px 8px;
+  border: none; border-radius: 10px; background: none; color: #1d1d1f; font: inherit; text-align: start; cursor: pointer;
+}
+.risk-row + .risk-row { box-shadow: 0 -0.5px 0 rgba(60, 60, 67, 0.16); }
+.risk-row:hover { background: rgba(120, 120, 128, 0.1); }
+.risk-row:focus-visible { outline: 2px solid rgba(0, 112, 243, 0.5); outline-offset: -2px; }
+.risk-row__rank { width: 18px; flex-shrink: 0; text-align: center; font-weight: 600; color: #6b6b70; font-variant-numeric: tabular-nums; }
+.risk-row__main { flex: 1; min-width: 0; display: grid; gap: 7px; }
+.risk-row__name { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.risk-row__track { height: 5px; border-radius: 3px; background: rgba(120, 120, 128, 0.18); }
+.risk-row__bar { display: block; height: 100%; border-radius: 3px; background: var(--app-danger); }
+.risk-row__facts { flex-shrink: 0; display: grid; justify-items: end; gap: 2px; font-size: 12.5px; color: #6b6b70; font-variant-numeric: tabular-nums; }
+.risk-row__facts b { font-size: 14px; font-weight: 600; color: #1d1d1f; }
+.risk-row__chevron { font-size: 11px; color: #8e8e93; }
+
+/* Màn báo lỗi: luôn có nền sáng riêng vì trang nằm trên ảnh nền tối */
+.error-state {
+  width: min(100% - 32px, 440px); margin: 32px auto; padding: 8px 12px; border-radius: 20px;
+  background: rgba(246, 246, 250, 0.96); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
+}
+.error-state .ant-result { padding: 28px 16px; }
+.error-state .ant-result-title { font-size: 20px; font-weight: 700; color: #1d1d1f; }
+.error-state .ant-result-subtitle { font-size: 14.5px; color: #55555a; }
+.error-state__detail { margin-top: 10px; font-size: 12.5px; color: #6b6b70; overflow-wrap: anywhere; }
+.error-state__detail summary { cursor: pointer; }
+:is(.ant-card, .qc-surface-card, .ant-modal, .ant-drawer) .error-state { width: 100%; margin: 0; background: none; box-shadow: none; }
+
+/* Bộ chọn thời gian: mốc bấm nhanh + khoảng ngày tự chọn */
+.period-panel { width: min(340px, calc(100vw - 56px)); display: grid; gap: 14px; }
+.period-panel__presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.period-panel__preset {
+  min-height: 44px; padding: 0 12px; border: none; border-radius: 10px; background: rgba(120, 120, 128, 0.12);
+  color: #1d1d1f; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.period-panel__preset:hover { background: rgba(120, 120, 128, 0.2); }
+.period-panel__preset[aria-pressed='true'] { background: #0066d6; color: #fff; font-weight: 600; }
+.period-panel__preset:focus-visible { outline: 2px solid rgba(0, 112, 243, 0.5); outline-offset: 2px; }
+.period-panel__custom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 14px; border-top: 0.5px solid rgba(60, 60, 67, 0.2); }
+.period-panel__custom label { display: grid; gap: 5px; min-width: 0; font-size: 13px; color: #55555a; }
+.period-panel__custom .ant-picker { width: 100%; }
+.period-panel__error { font-size: 13px; color: var(--app-danger); }

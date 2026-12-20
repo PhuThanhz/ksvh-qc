@@ -15,8 +15,8 @@ public record EmployeeRequest(
         @Size(max = 150, message = "Họ tên tối đa 150 ký tự")
         String fullName,
 
-        @Size(max = 150, message = "Chức danh tối đa 150 ký tự")
-        String jobTitle,
+        /** Chức danh trong danh mục (tuỳ chọn). Bỏ trống: chức danh gõ tay cũ, nếu có, được giữ nguyên. */
+        Long jobTitleId,
 
         Long orgUnitId,
 

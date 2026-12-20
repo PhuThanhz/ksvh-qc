@@ -28,8 +28,9 @@ public class InspectionService {
     private final InspectionExecutionService executionService;
 
     public PageResponse<InspectionResponse> search(String keyword, Long restaurantId, Long inspectorId,
-                                                  InspectionStatus status, Pageable pageable, CurrentUser user) {
-        return queryService.search(keyword, restaurantId, inspectorId, status, pageable, user);
+                                                  InspectionStatus status, boolean late, java.time.LocalDate month,
+                                                  Pageable pageable, CurrentUser user) {
+        return queryService.search(keyword, restaurantId, inspectorId, status, late, month, pageable, user);
     }
 
     public List<InspectionResponse> listMyInspections(Long inspectorId) {

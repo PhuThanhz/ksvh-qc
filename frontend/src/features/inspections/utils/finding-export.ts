@@ -25,6 +25,8 @@ export function exportFindingsToCsv(list: FindingResponse[]) {
       { header: 'Trạng thái', accessor: (f) => f.status },
       { header: 'Hạn khắc phục', accessor: (f) => formatDate(f.deadlineDate) },
       { header: 'Ghi chú khắc phục', accessor: (f) => f.remediationNote || f.remediationPlan || '' },
+      { header: 'Nguyên nhân', accessor: (f) => f.rootCause ?? '' },
+      { header: 'Cách phòng tái diễn', accessor: (f) => f.preventiveAction ?? '' },
     ],
     list,
   )

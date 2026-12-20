@@ -20,7 +20,7 @@ export function InspectionFormModal({ open, onClose, initialValues }: Props) {
   const activeMode = showBatchToggle ? mode : 'SINGLE'
 
   return (
-    <SheetModal open={open} title="Tạo phiếu kiểm tra" onCancel={onClose} footer={null} width={760}>
+    <SheetModal open={open} title="Tạo phiếu kiểm tra" onCancel={onClose} footer={null} width={760} steady={showBatchToggle}>
       {showBatchToggle && (
         <div className="sheet-switcher">
           <Segmented

@@ -22,14 +22,14 @@ class AvatarService implements AvatarApi {
     /** Trình duyệt đã cắt vuông và nén, ảnh thường dưới 100 KB; chừa dư cho máy không nén được. */
     static final long MAX_BYTES = 2 * 1024 * 1024L;
     private static final Pattern KEY = Pattern.compile(
-            "^avatars/u(\\d+)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(?:jpg|png|webp)$");
+            "^avatars/([ue]\\d+)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(?:jpg|png|webp)$");
 
     private final S3Presigner presigner;
     private final StorageProperties props;
     private final ObjectStore store;
 
     @Override
-    public AvatarUpload presign(String contentType, long sizeBytes, Long userId) {
+    public AvatarUpload presign(String contentType, long sizeBytes, Owner owner) {
         String ext = EXT.get(contentType);
         if (ext == null) {
             throw invalid("Ảnh đại diện chỉ nhận JPEG, PNG hoặc WEBP");
@@ -37,7 +37,7 @@ class AvatarService implements AvatarApi {
         if (sizeBytes > MAX_BYTES) {
             throw new BusinessException(ErrorCode.PAYLOAD_TOO_LARGE, "Ảnh đại diện vượt quá dung lượng cho phép (tối đa 2MB)");
         }
-        String key = "avatars/u%d/%s.%s".formatted(userId, UUID.randomUUID(), ext);
+        String key = "avatars/%s/%s.%s".formatted(owner.folder(), UUID.randomUUID(), ext);
         // Ký cả dung lượng: link chỉ nhận đúng số byte đã khai báo, không tải lén tệp lớn hơn.
         PutObjectRequest put = PutObjectRequest.builder()
                 .bucket(props.bucket()).key(key).contentType(contentType).contentLength(sizeBytes).build();
@@ -46,10 +46,10 @@ class AvatarService implements AvatarApi {
     }
 
     @Override
-    public void requireUploaded(String objectKey, Long userId) {
+    public void requireUploaded(String objectKey, Owner owner) {
         Matcher m = KEY.matcher(objectKey);
-        if (!m.matches() || !m.group(1).equals(String.valueOf(userId))) {
-            throw invalid("Ảnh đại diện phải do chính bạn tải lên qua ứng dụng");
+        if (!m.matches() || !m.group(1).equals(owner.folder())) {
+            throw invalid("Ảnh đại diện phải được tải lên qua ứng dụng cho đúng người này");
         }
         boolean exists;
         try {

@@ -38,7 +38,7 @@ export interface SecondaryButtonProps extends Omit<ButtonProps, 'type'> {
 }
 
 /**
- * Nút bấm phụ: Nền xám nhạt Apple (rgba(118, 118, 128, 0.12)), không viền, hover tăng độ đậm.
+ * Nút bấm phụ: Nền xám nhạt Apple (rgba(96, 116, 156, 0.12)), không viền, hover tăng độ đậm.
  */
 export function SecondaryButton({
   children,

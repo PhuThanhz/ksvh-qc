@@ -1,5 +1,5 @@
 import { Flex } from 'antd'
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { ActiveFilter } from '@/components/data-entry/ActiveFilter'
 import { AdvancedFilter, type FilterTagItem } from '@/components/data-entry/AdvancedFilter'
 import { FilterSelect } from '@/components/data-entry/FilterSelect'
@@ -18,11 +18,8 @@ import { useListParams } from '@/hooks/useListParams'
 import { getErrorMessage } from '@/lib/http'
 
 export interface OrgUnitTabProps {
-  fixedUnitType?: OrgUnitType
   createOpen?: boolean
   onCreateClose?: () => void
-  /** Thanh chuyển tab (Nhà hàng / Phòng ban), hiển thị giữa bộ lọc và bảng. */
-  tabs?: ReactNode
 }
 
 interface OrgUnitFilters extends Record<string, unknown> {
@@ -38,16 +35,9 @@ const TYPE_OPTIONS = (Object.keys(ORG_UNIT_TYPE_LABEL) as OrgUnitType[]).map((t)
   label: ORG_UNIT_TYPE_LABEL[t],
 }))
 
-export function OrgUnitTab({ fixedUnitType, createOpen, onCreateClose, tabs }: OrgUnitTabProps = {}) {
+export function OrgUnitTab({ createOpen, onCreateClose }: OrgUnitTabProps = {}) {
   const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<OrgUnitFilters>()
-  const queryParams = useMemo(
-    () => ({
-      ...params,
-      ...(fixedUnitType ? { unitType: fixedUnitType } : {}),
-    }),
-    [params, fixedUnitType],
-  )
-  const units = useOrgUnits(queryParams)
+  const units = useOrgUnits(params)
   const companies = useCompanies({ page: 0, size: COMPANY_FILTER_SIZE })
   const remove = useDeleteOrgUnit()
   const confirm = useConfirm()
@@ -63,16 +53,6 @@ export function OrgUnitTab({ fixedUnitType, createOpen, onCreateClose, tabs }: O
   }
 
   const onSearch = useCallback((keyword: string) => setFilter('keyword', keyword || undefined), [setFilter])
-
-  const itemTypeLabel = fixedUnitType === 'RESTAURANT' ? 'nhà hàng' : fixedUnitType === 'DEPARTMENT' ? 'phòng ban' : 'đơn vị'
-
-  const searchPlaceholder =
-    fixedUnitType === 'RESTAURANT'
-      ? 'Tìm theo mã, tên, địa chỉ nhà hàng'
-      : fixedUnitType === 'DEPARTMENT'
-        ? 'Tìm theo mã, tên phòng ban'
-        : 'Tìm theo mã, tên, địa chỉ'
-
 
   const activeTags = useMemo<FilterTagItem[]>(() => {
     const tags: FilterTagItem[] = []
@@ -91,7 +71,7 @@ export function OrgUnitTab({ fixedUnitType, createOpen, onCreateClose, tabs }: O
         onClose: () => setFilter('active', undefined),
       })
     }
-    if (!fixedUnitType && filters.unitType) {
+    if (filters.unitType) {
       tags.push({
         key: 'unitType',
         label: `Loại: ${ORG_UNIT_TYPE_LABEL[filters.unitType]}`,
@@ -99,9 +79,10 @@ export function OrgUnitTab({ fixedUnitType, createOpen, onCreateClose, tabs }: O
       })
     }
     return tags
-  }, [companies.data?.items, filters, fixedUnitType, setFilter])
+  }, [companies.data?.items, filters, setFilter])
 
   const onDelete = async (unit: OrgUnit) => {
+    const itemTypeLabel = ORG_UNIT_TYPE_LABEL[unit.unitType].toLowerCase()
     const ok = await confirm({
       title: `Xoá ${itemTypeLabel} "${unit.name}"?`,
       content: 'Hành động này không thể hoàn tác.',
@@ -118,7 +99,7 @@ export function OrgUnitTab({ fixedUnitType, createOpen, onCreateClose, tabs }: O
   return (
     <Flex vertical gap={16}>
       <AdvancedFilter
-        search={{ value: filters.keyword ?? '', placeholder: searchPlaceholder, onSearch }}
+        search={{ value: filters.keyword ?? '', placeholder: 'Tìm nhà hàng, phòng ban theo mã, tên, địa chỉ', onSearch }}
         activeCount={activeFilterCount}
         activeTags={activeTags}
         onReset={resetFilters}
@@ -131,19 +112,16 @@ export function OrgUnitTab({ fixedUnitType, createOpen, onCreateClose, tabs }: O
           options={(companies.data?.items ?? []).map((c) => ({ value: c.id, label: c.name }))}
           onChange={(v) => setFilter('companyId', v)}
         />
-        {!fixedUnitType && (
-          <FilterSelect<OrgUnitType>
-            placeholder="Loại đơn vị"
-            width={150}
-            value={filters.unitType}
-            options={TYPE_OPTIONS}
-            onChange={(v) => setFilter('unitType', v)}
-          />
-        )}
+        <FilterSelect<OrgUnitType>
+          placeholder="Loại"
+          width={150}
+          value={filters.unitType}
+          options={TYPE_OPTIONS}
+          onChange={(v) => setFilter('unitType', v)}
+        />
         <ActiveFilter value={filters.active} onChange={(v) => setFilter('active', v)} />
       </AdvancedFilter>
 
-      {tabs}
       <OrgUnitTable
         data={units.data}
         loading={units.isFetching}
@@ -155,18 +133,15 @@ export function OrgUnitTab({ fixedUnitType, createOpen, onCreateClose, tabs }: O
         onEdit={(unit) => setEditing({ open: true, unit })}
         onDelete={onDelete}
         onFilterType={(t) => setFilter('unitType', t)}
-        fixedUnitType={fixedUnitType}
       />
       <OrgUnitFormModal
         open={isFormOpen}
         unit={editing.unit}
-        fixedUnitType={fixedUnitType}
         onClose={handleCloseForm}
       />
       <OrgUnitDetailModal
         open={viewing.open}
         unit={viewing.unit}
-        fixedUnitType={fixedUnitType}
         onClose={() => setViewing({ open: false })}
         onEdit={(unit) => {
           setViewing({ open: false })

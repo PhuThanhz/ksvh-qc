@@ -1,24 +1,29 @@
 import {
   AlertOutlined,
-  CheckCircleOutlined,
   ClockCircleOutlined,
   FireOutlined,
 } from '@ant-design/icons'
 import { Col, Row } from 'antd'
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { KpiCard } from '@/components/data-display/KpiCard'
+import { KpiBand, KpiItem } from '@/components/data-display/KpiBand'
+import { ErrorState } from '@/components/feedback/ErrorState'
 import { ROUTES } from '@/constants/routes'
 import { useRiskLevels } from '@/features/criteria/hooks/useRiskConfig'
 import { formatNumber } from '@/features/dashboard/components/chart-utils'
 import { HorizontalBarChart } from '@/features/dashboard/components/HorizontalBarChart'
+import { PeriodKpis } from '@/features/dashboard/components/PeriodKpis'
 import { RestaurantComplianceChart } from '@/features/dashboard/components/RestaurantComplianceChart'
 import { RiskLevelChart } from '@/features/dashboard/components/RiskLevelChart'
+import { RiskRestaurantList } from '@/features/dashboard/components/RiskRestaurantList'
+import { SectionTitle } from '@/features/dashboard/components/SectionTitle'
 import { TrendChart } from '@/features/dashboard/components/TrendChart'
 import type { DashboardPeriod } from '@/features/dashboard/dashboard.period'
 import { useDashboard } from '@/features/dashboard/hooks/useDashboard'
+import type { FindingFocus } from '@/types/finding-focus.types'
 
-/** Phần vận hành: chỉ số chính và biểu đồ tương tác chuẩn Slide 1 & quy trình PDF KSVH. */
-export function OperationsSection({ period }: { period: DashboardPeriod }) {
+/** Phần vận hành: biểu đồ và kết quả trong kỳ → tình trạng hiện tại → hàng chờ duyệt (children) → nhà hàng cần ưu tiên → chi tiết trong kỳ. */
+export function OperationsSection({ period, children }: { period: DashboardPeriod; children?: ReactNode }) {
   const navigate = useNavigate()
   const dash = useDashboard(period, true)
   const label = period.label
@@ -32,61 +37,87 @@ export function OperationsSection({ period }: { period: DashboardPeriod }) {
   const inProgress = statuses.filter((s) => !DONE.has(s.key))
   const doneSummary = statuses.filter((s) => DONE.has(s.key)).map((s) => `${s.label.toLowerCase()} ${s.count}`).join(' · ') || 'chưa có lỗi đóng'
 
+  if (dash.isError && !d) {
+    return <ErrorState description="Không tải được số liệu tổng quan." onRetry={() => void dash.refetch()} />
+  }
+
+  const overdue = k?.overdueFindings ?? 0
+  const highRisk = k?.highRiskFindings ?? 0
+  const findingsLink = (focus: FindingFocus) => `${ROUTES.admin.findings}?focus=${focus}`
+
   return (
     <>
+      <PeriodKpis kpis={k} period={period} loading={loading}>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} xl={16}>
+            <TrendChart data={d?.trend} loading={loading} />
+          </Col>
+          <Col xs={24} xl={8}>
+            <RiskLevelChart data={d?.openByRiskLevel} levels={levels.data} loading={loading || levels.isLoading} />
+          </Col>
+        </Row>
+      </PeriodKpis>
+
+      {/* Không đổi theo kỳ: tình trạng ngay lúc này */}
+      <SectionTitle>Hiện tại</SectionTitle>
+      <KpiBand>
+        <KpiItem
+          label="Đã quá hạn"
+          icon={<ClockCircleOutlined />}
+          tone={overdue > 0 ? 'critical' : 'good'}
+          loading={loading}
+          value={formatNumber(overdue)}
+          unit="lỗi"
+          footnote={overdue > 0 ? 'Từng quá hạn, chưa đóng' : 'Không có lỗi nào quá hạn'}
+          onClick={() => navigate(findingsLink('OVERDUE'))}
+        />
+        <KpiItem
+          label="Rủi ro cao"
+          icon={<FireOutlined />}
+          tone={highRisk > 0 ? 'critical' : 'good'}
+          loading={loading}
+          value={formatNumber(highRisk)}
+          unit="lỗi"
+          footnote="Mức M3 và M4 đang mở"
+          onClick={() => navigate(findingsLink('HIGH_RISK'))}
+        />
+        <KpiItem
+          label="Lỗi đang mở"
+          icon={<AlertOutlined />}
+          tone="warning"
+          loading={loading}
+          value={formatNumber(k?.openFindings ?? 0)}
+          unit="lỗi"
+          footnote="Tất cả lỗi chưa đóng"
+          onClick={() => navigate(findingsLink('ACTIVE'))}
+        />
+      </KpiBand>
+
+      {children}
+
+      {/* Nhà hàng cần ưu tiên và lỗi đang kẹt ở bước nào */}
       <Row gutter={[16, 16]}>
-        <Col xs={12} xl={6}>
-          <KpiCard
-            label="Tỷ lệ tuân thủ"
-            icon={<CheckCircleOutlined />}
-            tone="blue"
+        <Col xs={24} xl={16}>
+          <RiskRestaurantList
+            data={d?.topRestaurants}
             loading={loading}
-            value={k?.complianceRate == null ? '—' : `${k.complianceRate.toLocaleString('vi-VN')}`}
-            unit={k?.complianceRate == null ? undefined : '%'}
-            footnote={`Bình quân ${label} (chuẩn ≥85%)`}
-            onClick={() => navigate(ROUTES.admin.inspections)}
+            onSelect={(r) => navigate(`${findingsLink('ACTIVE')}&restaurantId=${r.id}`)}
           />
         </Col>
-        <Col xs={12} xl={6}>
-          <KpiCard
-            label="Lỗi đang mở"
-            icon={<AlertOutlined />}
-            tone="warning"
+        <Col xs={24} xl={8}>
+          <HorizontalBarChart
+            title="Lỗi đang ở bước nào"
+            subtitle={`Phát sinh trong ${label} · ${doneSummary}`}
+            valueName="Số lỗi"
             loading={loading}
-            value={formatNumber(k?.openFindings ?? 0)}
-            unit="lỗi"
-            footnote="Hiện tại · chờ xác nhận, khiếu nại, khắc phục, nghiệm thu"
-            onClick={() => navigate(`${ROUTES.admin.findings}?status=OPEN`)}
-          />
-        </Col>
-        <Col xs={12} xl={6}>
-          <KpiCard
-            label="Rủi ro cao"
-            icon={<FireOutlined />}
-            tone={(k?.highRiskFindings ?? 0) > 0 ? 'critical' : 'neutral'}
-            loading={loading}
-            value={formatNumber(k?.highRiskFindings ?? 0)}
-            unit="lỗi"
-            footnote="Hiện tại · mức M3 (7 ngày) & M4 (24 giờ)"
-            onClick={() => navigate(`${ROUTES.admin.findings}?status=OPEN`)}
-          />
-        </Col>
-        <Col xs={12} xl={6}>
-          <KpiCard
-            label="Khắc phục đúng hạn"
-            icon={<ClockCircleOutlined />}
-            tone="good"
-            loading={loading}
-            value={k?.onTimeRate == null ? '—' : `${k.onTimeRate.toLocaleString('vi-VN')}`}
-            unit={k?.onTimeRate == null ? undefined : '%'}
-            footnote={`Lỗi đã đóng trong ${label}`}
-            onClick={() => navigate(`${ROUTES.admin.findings}?status=CLOSED`)}
+            emptyText="Không có lỗi phát sinh trong kỳ còn đang xử lý"
+            rows={inProgress.map((s) => ({ label: s.label, value: s.count }))}
           />
         </Col>
       </Row>
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} xl={16}>
+        <Col xs={24} xl={12}>
           <RestaurantComplianceChart
             data={d?.restaurantCompliance}
             periodLabel={label}
@@ -95,52 +126,14 @@ export function OperationsSection({ period }: { period: DashboardPeriod }) {
             onViewAll={() => navigate(ROUTES.admin.reports)}
           />
         </Col>
-        <Col xs={24} xl={8}>
-          <RiskLevelChart data={d?.openByRiskLevel} levels={levels.data} loading={loading || levels.isLoading} />
-        </Col>
-      </Row>
-
-      <Row gutter={[16, 16]}>
-        <Col xs={24} xl={16}>
-          <TrendChart data={d?.trend} loading={loading} />
-        </Col>
-        <Col xs={24} xl={8}>
-          <HorizontalBarChart
-            title="Nhà hàng rủi ro cao"
-            subtitle="Hiện tại · tổng điểm rủi ro của lỗi đang mở (nhấp để xem lỗi)"
-            valueName="Điểm rủi ro"
-            loading={loading}
-            emptyText="Không có lỗi nào đang mở"
-            onRowClick={(row) => row.id && navigate(`${ROUTES.admin.findings}?restaurantId=${row.id}`)}
-            rows={(d?.topRestaurants ?? []).map((r) => ({
-              id: r.id,
-              label: r.name,
-              value: r.riskScore,
-              hint: `${r.openFindings} lỗi đang mở · ${r.code}`,
-            }))}
-          />
-        </Col>
-      </Row>
-
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={12}>
+        <Col xs={24} xl={12}>
           <HorizontalBarChart
             title="Tiêu chí vi phạm nhiều nhất"
             subtitle={`Số lỗi trong ${label} (không tính lỗi bị bác)`}
             valueName="Số lỗi"
             loading={loading}
             emptyText="Chưa có lỗi nào trong kỳ"
-            rows={(d?.topCriteria ?? []).map((c) => ({ label: `${c.key} · ${c.label}`, value: c.count }))}
-          />
-        </Col>
-        <Col xs={24} lg={12}>
-          <HorizontalBarChart
-            title="Lỗi đang trong quy trình xử lý"
-            subtitle={`Lỗi phát sinh trong ${label}, theo bước · ${doneSummary}`}
-            valueName="Số lỗi"
-            loading={loading}
-            emptyText="Không còn lỗi nào đang xử lý"
-            rows={inProgress.map((s) => ({ label: s.label, value: s.count }))}
+            rows={(d?.topCriteria ?? []).map((c) => ({ label: c.label, value: c.count, hint: c.key }))}
           />
         </Col>
       </Row>

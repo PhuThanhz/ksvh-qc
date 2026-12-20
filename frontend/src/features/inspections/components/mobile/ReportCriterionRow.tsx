@@ -35,7 +35,8 @@ export function ReportCriterionRow({ item, index }: { item: InspectionItemRespon
           </div>
         )}
         <FindingRemediationInfo findingId={item.findingId} findingDescription={item.findingDescription} findingEvidenceUrls={item.findingEvidenceUrls}
-          remediationPlan={item.remediationPlan} remediationEvidenceUrls={item.remediationEvidenceUrls} remediationNote={item.remediationNote} />
+          remediationPlan={item.remediationPlan} remediationEvidenceUrls={item.remediationEvidenceUrls} remediationNote={item.remediationNote}
+          rootCause={item.rootCause} preventiveAction={item.preventiveAction} />
       </div>
     </li>
   )

@@ -41,7 +41,7 @@ class UserAccountService implements UserAccountApi {
         }
         return userRepository.findWithRolesByIdIn(distinct).stream()
                 .collect(Collectors.toUnmodifiableMap(User::getId,
-                        u -> new UserSummary(u.getId(), u.getUsername(), u.getFullName(), u.isActive(), u.roleCodes(), u.getEmail())));
+                        u -> new UserSummary(u.getId(), u.getUsername(), u.getFullName(), u.isActive(), u.roleCodes(), u.getEmail(), u.getAvatarKey())));
     }
 
     @Override
@@ -50,7 +50,7 @@ class UserAccountService implements UserAccountApi {
             return java.util.List.of();
         }
         return userRepository.findActiveWithRoleIn(roleCodes).stream()
-                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getFullName(), u.isActive(), u.roleCodes(), u.getEmail()))
+                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getFullName(), u.isActive(), u.roleCodes(), u.getEmail(), u.getAvatarKey()))
                 .toList();
     }
 
@@ -98,6 +98,19 @@ class UserAccountService implements UserAccountApi {
                 .orElseThrow(() -> new vn.ksvh.qc.shared.error.NotFoundException("Không tìm thấy người dùng"));
         user.setAvatarKey(avatarKey);
         user.setUpdatedBy(userId);
+    }
+
+    @Override
+    @Transactional
+    public boolean adoptAvatar(Long userId, String avatarKey, Long actorId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new vn.ksvh.qc.shared.error.NotFoundException("Không tìm thấy người dùng"));
+        if (user.getAvatarKey() != null) {
+            return false;
+        }
+        user.setAvatarKey(avatarKey);
+        user.setUpdatedBy(actorId);
+        return true;
     }
 
     private static UserAccount toAccount(User u) {

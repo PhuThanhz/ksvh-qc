@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { Flex, Table, Tag, Typography } from 'antd'
 import { TableActions } from '@/components/data-display/TableActions'
 import { TableCard } from '@/components/data-display/TableCard'
@@ -28,7 +29,7 @@ export function EscalationVersionTable({ rules, loading, onView, onEdit, onDelet
         pagination={false}
         scroll={{ x: 920 }}
         locale={{ emptyText: 'Chưa có phiên bản nào – hiện chưa áp dụng nâng mức khi tái phạm' }}
-        columns={[
+        columns={withClientSort<EscalationRule>([
           {
             title: '#',
             key: 'index',
@@ -112,7 +113,7 @@ export function EscalationVersionTable({ rules, loading, onView, onEdit, onDelet
               />
             ),
           },
-        ]}
+        ], { by: (r) => r.createdAt })}
       />
     </TableCard>
   )

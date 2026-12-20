@@ -8,7 +8,6 @@ import org.springframework.util.StringUtils;
 import vn.ksvh.qc.inspection.api.event.AppealMeetingRequiredEvent;
 import vn.ksvh.qc.inspection.api.event.FindingAppealConcludedEvent;
 import vn.ksvh.qc.inspection.api.event.FindingAppealedEvent;
-import vn.ksvh.qc.inspection.config.InspectionProperties;
 import vn.ksvh.qc.inspection.domain.*;
 import vn.ksvh.qc.inspection.dto.AppealReviewRequest;
 import vn.ksvh.qc.inspection.dto.FindingAppealRequest;
@@ -16,14 +15,10 @@ import vn.ksvh.qc.inspection.dto.FindingConcludeAppealRequest;
 import vn.ksvh.qc.inspection.dto.FindingResponse;
 import vn.ksvh.qc.inspection.service.InspectionAccess;
 import vn.ksvh.qc.media.api.EvidenceApi;
-import vn.ksvh.qc.organization.api.OrgUnitLookupApi;
 import vn.ksvh.qc.security.CurrentUser;
-import vn.ksvh.qc.security.permission.RoleCodes;
 import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.util.BusinessDates;
-import vn.ksvh.qc.user.api.UserAccountApi;
-import vn.ksvh.qc.user.api.UserSummary;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -38,13 +33,11 @@ public class FindingResponseService {
     private final FindingLifecycle lifecycle;
     private final AppealReviewRepository appealReviewRepository;
     private final FindingEventRepository eventRepository;
-    private final OrgUnitLookupApi orgUnitLookupApi;
-    private final UserAccountApi userAccountApi;
+    private final AppealPanelService appealPanelService;
     private final InspectionAccess access;
     private final EvidenceApi evidenceApi;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
-    private final InspectionProperties properties;
 
     private static final DateTimeFormatter DATE_VN = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -54,7 +47,7 @@ public class FindingResponseService {
         access.requireStoreManager(f.getRestaurantId(), user);
         lifecycle.requireStatus(f, "Lỗi này không ở trạng thái chờ xác nhận", FindingStatus.OPEN);
         lifecycle.transition(f, FindingStatus.CONFIRMED, FindingEventAction.CONFIRMED, user, null);
-        lifecycle.addOccurrence(f, OccurrenceSource.CONFIRMED);
+        lifecycle.addOccurrenceOnce(f, OccurrenceSource.CONFIRMED);
         return lifecycle.save(f);
     }
 
@@ -72,7 +65,7 @@ public class FindingResponseService {
             }
             if (f.getStatus() == FindingStatus.OPEN) {
                 lifecycle.transition(f, FindingStatus.CONFIRMED, FindingEventAction.CONFIRMED, user, note);
-                lifecycle.addOccurrence(f, OccurrenceSource.CONFIRMED);
+                lifecycle.addOccurrenceOnce(f, OccurrenceSource.CONFIRMED);
                 count++;
             }
         }
@@ -88,63 +81,13 @@ public class FindingResponseService {
         access.requireStoreManager(f.getRestaurantId(), user);
         lifecycle.requireStatus(f, "Lỗi này không ở trạng thái có thể khiếu nại", FindingStatus.OPEN);
 
-        List<Long> reviewerIds = req.reviewerIds();
-        int minRev = properties.minAppealReviewers();
-        int maxRev = properties.maxAppealReviewers();
-        if (reviewerIds == null || reviewerIds.size() < minRev || reviewerIds.size() > maxRev) {
-            throw new BusinessException(ErrorCode.VALIDATION_FAILED,
-                    "Số lượng người thẩm định khiếu nại phải từ %d đến %d người".formatted(minRev, maxRev));
+        if (f.getAppealSubmittedAt() != null) {
+            // Khiếu nại lại sau nghiệm thu chưa đạt: vòng mới, hội đồng và kết luận mới; ý kiến vòng cũ giữ nguyên trong DB.
+            f.setAppealRound(f.getAppealRound() + 1);
+            f.setAppealConclusion(null);
+            f.setAppealConcludedBy(null);
         }
-        Set<Long> uniqueReviewers = new HashSet<>(reviewerIds);
-        if (uniqueReviewers.size() != reviewerIds.size()) {
-            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Danh sách người thẩm định không được trùng lặp");
-        }
-
-        Inspection ins = lifecycle.inspectionOf(f);
-        if (uniqueReviewers.contains(ins.getInspectorId())) {
-            throw new BusinessException(ErrorCode.VALIDATION_FAILED,
-                    "Chuyên viên đã chấm lỗi này không được tham gia thẩm định khiếu nại");
-        }
-
-        Map<Long, UserSummary> reviewerSummaries = userAccountApi.findSummaries(uniqueReviewers);
-
-        int ksvhCount = 0;
-        List<AppealReview> reviews = new ArrayList<>();
-
-        for (Long revId : reviewerIds) {
-            UserSummary summary = reviewerSummaries.get(revId);
-            if (summary == null || !summary.active()) {
-                throw new BusinessException(ErrorCode.VALIDATION_FAILED,
-                        "Người dùng #" + revId + " không tồn tại hoặc đã bị vô hiệu hoá");
-            }
-            boolean isKsvh = AppealReviewerPolicy.isKsvhReviewer(summary);
-            boolean isObm = summary.hasRole(RoleCodes.OBM)
-                    && orgUnitLookupApi.findRestaurantIdsManagedBy(revId).contains(f.getRestaurantId());
-
-            if (!isKsvh && !isObm) {
-                throw new BusinessException(ErrorCode.VALIDATION_FAILED,
-                        "Người dùng '%s' không thuộc đối tượng thẩm định khiếu nại (KSVH hoặc OBM nhà hàng)".formatted(summary.fullName()));
-            }
-
-            if (isKsvh) {
-                ksvhCount++;
-            }
-
-            AppealReview ar = new AppealReview();
-            ar.setFindingId(f.getId());
-            ar.setReviewerId(revId);
-            ar.setKsvhRep(isKsvh);
-            ar.setVerdict(AppealVerdict.PENDING);
-            ar.setAppealRound(f.getAppealRound());
-            reviews.add(ar);
-        }
-
-        if (ksvhCount == 0) {
-            throw new BusinessException(ErrorCode.VALIDATION_FAILED,
-                    "Danh sách thẩm định bắt buộc có ít nhất một đại diện Phòng KSVH");
-        }
-
-        appealReviewRepository.saveAll(reviews);
+        List<Long> reviewerIds = appealPanelService.createDefaultPanel(f);
 
         f.setAppealReason(req.appealReason().trim());
         f.setAppealEvidenceUrls(evidenceApi.requireUploaded(req.appealEvidenceUrls(), user.id()));
@@ -152,7 +95,7 @@ public class FindingResponseService {
         lifecycle.transition(f, FindingStatus.APPEALED, FindingEventAction.APPEALED, user, f.getAppealReason());
         FindingResponse res = lifecycle.save(f);
         eventPublisher.publishEvent(new FindingAppealedEvent(
-                f.getId(), f.getInspectionId(), f.getRestaurantId(), res.restaurantName(), res.criterionName(), req.reviewerIds()
+                f.getId(), f.getInspectionId(), f.getRestaurantId(), res.restaurantName(), res.criterionName(), reviewerIds
         ));
         return res;
     }
@@ -213,7 +156,7 @@ public class FindingResponseService {
                 String deadlineNote = "Hạn khắc phục mới: " + newDeadline.format(DATE_VN);
                 lifecycle.transition(f, FindingStatus.CONFIRMED, FindingEventAction.APPEAL_UPHELD, null,
                         "Hội đồng thẩm định đồng thuận giữ lỗi (khiếu nại sai). " + deadlineNote);
-                lifecycle.addOccurrence(f, OccurrenceSource.APPEAL_UPHELD);
+                lifecycle.addOccurrenceOnce(f, OccurrenceSource.APPEAL_UPHELD);
                 lifecycle.completeInspectionIfDone(f.getInspectionId());
                 FindingResponse finalRes = lifecycle.save(f);
                 eventPublisher.publishEvent(new FindingAppealConcludedEvent(
@@ -250,7 +193,7 @@ public class FindingResponseService {
             String deadlineNote = "Hạn khắc phục mới: " + newDeadline.format(DATE_VN);
             String fullNote = (note != null ? note + ". " : "") + deadlineNote;
             lifecycle.transition(f, FindingStatus.CONFIRMED, FindingEventAction.APPEAL_UPHELD, user, fullNote);
-            lifecycle.addOccurrence(f, OccurrenceSource.APPEAL_UPHELD);
+            lifecycle.addOccurrenceOnce(f, OccurrenceSource.APPEAL_UPHELD);
         } else {
             lifecycle.transition(f, FindingStatus.DISMISSED, FindingEventAction.APPEAL_DISMISSED, user, note);
         }

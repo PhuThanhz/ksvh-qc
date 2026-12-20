@@ -361,35 +361,19 @@
 .ios-place__meta { margin: 2px 0 0; color: var(--ios-label-2); font-size: 13px; line-height: 1.4; }
 
 /* ---- Lỗi tồn đọng kỳ trước ---- */
-.ios-prior__head {
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 16px;
-  border: none;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ios-label);
-  font: inherit;
-  font-size: 15px;
-  text-align: left;
-  cursor: pointer;
-}
-.ios-prior__icon { color: #ff9500; font-size: 17px; }
-.ios-prior__text { flex: 1; min-width: 0; }
-.ios-prior__text strong { font-weight: 600; }
-.ios-prior__chevron { color: var(--ios-label-3); font-size: 12px; transition: transform 0.2s; }
+.ios-prior button { width: 100%; border: none; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.ios-prior__head { min-height: 52px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; color: var(--ios-label); }
+.ios-prior__title { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+.ios-prior__count { color: var(--ios-label-2); font-size: 15px; font-variant-numeric: tabular-nums; }
+.ios-prior__chevron { color: var(--ios-label-3); font-size: 11px; transition: transform 0.2s; }
 .ios-prior__chevron--open { transform: rotate(90deg); }
-.ios-prior__list { padding: 0 16px 6px; }
-.ios-prior-row { display: flex; gap: 12px; padding: 10px 0; border-top: 0.5px solid var(--ios-separator); }
-.ios-prior-row__risk { flex: none; width: 26px; color: var(--ios-orange); font-size: 13px; font-weight: 600; line-height: 20px; }
-.ios-prior-row__risk--high { color: var(--ios-red); }
-.ios-prior-row__info { flex: 1; min-width: 0; }
-.ios-prior-row__name { font-size: 15px; line-height: 20px; }
-.ios-prior-row__desc,
-.ios-prior__more { margin-top: 2px; color: var(--ios-label-2); font-size: 13px; }
-.ios-prior__more { padding: 8px 0; }
+.ios-prior__list { padding: 0 16px 4px; }
+.ios-prior .ios-prior-row { display: block; padding: 12px 0; border-top: 0.5px solid var(--ios-separator); transition: opacity 0.15s ease; }
+.ios-prior-row:active, .ios-prior__more:active { opacity: 0.55; }
+.ios-prior-row__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ios-label); font-size: 14.5px; line-height: 1.4; }
+.ios-prior-row__meta { display: block; margin-top: 4px; color: var(--ios-label-2); font-size: 13px; line-height: 1.4; }
+.ios-prior-row__high { color: #b04a43; }
+.ios-prior .ios-prior__more { min-height: 44px; border-top: 0.5px solid var(--ios-separator); color: var(--ios-blue); font-size: 14px; }
 
 /* ---- Tìm, lọc, nhảy nhóm: đặt thẳng trên nền xám, mỗi phần một dòng ---- */
 .ios-criteria { display: flex; min-width: 0; flex-direction: column; gap: 12px; }

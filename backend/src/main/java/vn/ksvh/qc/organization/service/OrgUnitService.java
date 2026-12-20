@@ -18,7 +18,7 @@ import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.error.NotFoundException;
 import vn.ksvh.qc.shared.web.PageResponse;
-import vn.ksvh.qc.shared.web.Pageables;
+import vn.ksvh.qc.shared.web.SortKeys;
 import vn.ksvh.qc.user.api.UserAccountApi;
 import vn.ksvh.qc.user.api.UserSummary;
 
@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +34,9 @@ import java.util.Set;
 public class OrgUnitService {
 
     /** Trường được phép sắp xếp ở danh sách đơn vị. */
-    public static final Set<String> SORTABLE = Set.of("code", "name", "unitType", "createdAt");
+    private static final SortKeys<OrgUnit> SORT_KEYS = new SortKeys<OrgUnit>()
+            .fields("code", "name", "unitType", "checkinRadiusM", "active", "createdAt")
+            .key("companyName", (root, cb) -> root.get("company").get("name"));
 
     private final OrgUnitRepository orgUnitRepository;
     private final CompanyService companyService;
@@ -43,7 +44,6 @@ public class OrgUnitService {
 
     public PageResponse<OrgUnitResponse> search(String keyword, Long companyId, OrgUnitType unitType, Boolean active,
                                                 Pageable pageable) {
-        Pageable safe = Pageables.restrictSort(pageable, SORTABLE);
         Specification<OrgUnit> spec = Specification.unrestricted();
         if (StringUtils.hasText(keyword)) {
             String kw = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
@@ -61,7 +61,7 @@ public class OrgUnitService {
         if (active != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("active"), active));
         }
-        Page<OrgUnit> page = orgUnitRepository.findAll(spec, safe);
+        Page<OrgUnit> page = SORT_KEYS.search(spec, pageable, orgUnitRepository::findAll);
         Map<Long, UserSummary> users = userAccountApi.findSummaries(assigneeIds(page.getContent()));
         return PageResponse.of(page, u -> OrgUnitResponse.from(u, users));
     }
@@ -192,6 +192,6 @@ public class OrgUnitService {
     }
 
     private static BusinessException codeTaken(String code) {
-        return new BusinessException(ErrorCode.ORGANIZATION_CODE_TAKEN, "Mã đơn vị '%s' đã tồn tại".formatted(code));
+        return new BusinessException(ErrorCode.ORGANIZATION_CODE_TAKEN, "Mã '%s' đã được dùng cho nhà hàng hoặc phòng ban khác".formatted(code));
     }
 }

@@ -101,7 +101,7 @@ class NotificationFlowTests extends ApiTestSupport {
         assertThat(managerNotifs).isNotEmpty();
         assertThat(managerNotifs.get(0).getType()).isEqualTo(NotificationType.PLAN_SUBMITTED);
         assertThat(managerNotifs.get(0).getTitle()).contains("chờ duyệt");
-        assertThat(managerNotifs.get(0).getLink()).isEqualTo("/admin/inspections/plans");
+        assertThat(managerNotifs.get(0).getLink()).isEqualTo("/admin/plans?plan=100");
 
         // Test event InspectionAssignedEvent
         context.publishEvent(new InspectionAssignedEvent(200L, "PER-2611-TEST-01", 1L, "Nhà hàng Test", inspectorId, "PERIODIC"));

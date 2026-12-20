@@ -1,4 +1,4 @@
-import { AppstoreOutlined, BarcodeOutlined, EditOutlined, KeyOutlined, SafetyOutlined } from '@ant-design/icons'
+import { BarcodeOutlined, EditOutlined, KeyOutlined } from '@ant-design/icons'
 import { Button, Space, Tag } from 'antd'
 import { DetailModal, type DetailField } from '@/components/feedback/DetailModal'
 import { moduleLabel, type PermissionInfo, type Role } from '@/features/roles/roles.types'
@@ -26,9 +26,6 @@ export function PermissionDetailModal({
   const ungrantedRoles = roles.filter((r) => !r.permissions.includes(permission.code))
 
   const fields: DetailField[] = [
-    { label: 'Mã quyền hệ thống', value: <span className="code-tag--blue">{permission.code}</span> },
-    { label: 'Nhóm chức năng (Module)', value: <Tag>{moduleLabel(permission.module)}</Tag> },
-    { label: 'Tên / Mô tả quyền hạn', span: 2, value: permission.description },
     {
       label: `Vai trò được cấp (${grantedRoles.length} / ${roles.length})`,
       span: 2,
@@ -70,11 +67,7 @@ export function PermissionDetailModal({
         avatar: <KeyOutlined />,
         eyebrow: moduleLabel(permission.module),
         title: permission.description,
-        chips: [
-          { icon: <BarcodeOutlined />, label: permission.code },
-          { icon: <AppstoreOutlined />, label: moduleLabel(permission.module) },
-          { icon: <SafetyOutlined />, label: `${grantedRoles.length}/${roles.length} vai trò được cấp` },
-        ],
+        chips: [{ icon: <BarcodeOutlined />, label: permission.code }],
       }}
       fields={fields}
       onClose={onClose}

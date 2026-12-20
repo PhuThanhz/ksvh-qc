@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 export type DetailStatTone = 'default' | 'good' | 'warning' | 'danger' | 'info'
 
@@ -6,24 +6,20 @@ export interface DetailStat {
   label: ReactNode
   value: ReactNode
   hint?: ReactNode
-  icon?: ReactNode
   tone?: DetailStatTone
 }
 
-/** Dải chỉ số nhanh ngay dưới hero (vd điểm tuân thủ, số lỗi, mức rủi ro). */
+/** Các số chính của bản ghi trên một dải liền, ngăn nhau bằng vạch mảnh; thường nằm ở đáy DetailHero. */
 export function DetailStats({ items }: { items: DetailStat[] }) {
   return (
-    <div className="detail-stats" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <dl className="detail-facts" style={{ '--cols': items.length } as CSSProperties}>
       {items.map((s, i) => (
-        <div key={i} className={`detail-stat detail-stat--${s.tone ?? 'default'}`}>
-          <div className="detail-stat__head">
-            {s.icon && <span className="detail-stat__icon">{s.icon}</span>}
-            <span className="detail-stat__label">{s.label}</span>
-          </div>
-          <div className="detail-stat__value">{s.value}</div>
-          {s.hint && <div className="detail-stat__hint">{s.hint}</div>}
+        <div key={i} className={`detail-fact detail-fact--${s.tone ?? 'default'}`}>
+          <dt>{s.label}</dt>
+          <dd className="detail-fact__value">{s.value}</dd>
+          {s.hint && <dd className="detail-fact__hint">{s.hint}</dd>}
         </div>
       ))}
-    </div>
+    </dl>
   )
 }

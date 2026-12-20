@@ -140,13 +140,13 @@ public class ProfileService {
 
     public AvatarApi.AvatarUpload presignAvatar(Long userId, String contentType, long sizeBytes) {
         activeAccount(userId);
-        return avatars.presign(contentType, sizeBytes, userId);
+        return avatars.presign(contentType, sizeBytes, AvatarApi.Owner.user(userId));
     }
 
     @Transactional
     public ProfileResponse updateAvatar(Long userId, String objectKey) {
         UserAccount account = activeAccount(userId);
-        avatars.requireUploaded(objectKey, userId);
+        avatars.requireUploaded(objectKey, AvatarApi.Owner.user(userId));
         users.changeOwnAvatar(userId, objectKey);
         events.publishEvent(AuditLogEvent.of(userId, "USER_AVATAR_CHANGE_SELF", "USER", account.username(), "Tự đổi ảnh đại diện"));
         return profile(userId);

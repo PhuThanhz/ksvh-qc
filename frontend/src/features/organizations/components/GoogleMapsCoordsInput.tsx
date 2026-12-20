@@ -13,7 +13,7 @@ export interface GoogleMapsCoordsInputProps {
 
 /**
  * Ô dán link Google Maps (hoặc toạ độ "lat, lng") → tự điền Vĩ độ / Kinh độ.
- * Nút "Tìm trên Google Maps" mở sẵn tìm kiếm theo tên + địa chỉ đang nhập để người dùng copy link địa điểm về.
+ * Nút bên cạnh: chưa có toạ độ thì mở sẵn tìm kiếm theo tên + địa chỉ đang nhập, có rồi thì mở bản đồ để kiểm tra.
  */
 export function GoogleMapsCoordsInput({ control, setValue }: GoogleMapsCoordsInputProps) {
   const notify = useNotify()
@@ -21,6 +21,8 @@ export function GoogleMapsCoordsInput({ control, setValue }: GoogleMapsCoordsInp
   const [error, setError] = useState<string>()
   const name = useWatch({ control, name: 'name' })
   const address = useWatch({ control, name: 'address' })
+  const [lat, lng] = useWatch({ control, name: ['latitude', 'longitude'] })
+  const located = lat !== null && lng !== null
   const query = [name, address].filter((v) => v && String(v).trim()).join(', ')
 
   const apply = (value: string) => {
@@ -43,7 +45,7 @@ export function GoogleMapsCoordsInput({ control, setValue }: GoogleMapsCoordsInp
           variant="filled"
           allowClear
           prefix={<LinkOutlined />}
-          placeholder="Dán link Google Maps của nhà hàng, hoặc toạ độ (VD: 10.7724, 106.6961)"
+          placeholder="Dán link Google Maps để tự điền toạ độ"
           value={text}
           status={error ? 'warning' : undefined}
           // Chỉ đọc khi dán / Enter / rời ô – không đọc từng ký tự để tránh điền sai khi đang gõ dở
@@ -60,17 +62,15 @@ export function GoogleMapsCoordsInput({ control, setValue }: GoogleMapsCoordsInp
         />
         <Button
           icon={<SearchOutlined />}
-          disabled={!query}
-          href={query ? googleMapsSearchUrl(query) : undefined}
+          disabled={!located && !query}
+          href={located ? `https://www.google.com/maps?q=${lat},${lng}` : query ? googleMapsSearchUrl(query) : undefined}
           target="_blank"
           rel="noopener noreferrer"
         >
-          Tìm trên Google Maps
+          {located ? 'Xem bản đồ' : 'Tìm trên Maps'}
         </Button>
       </Flex>
-      <span style={{ fontSize: 12, color: error ? '#b45309' : '#94a3b8' }}>
-        {error ?? 'Mở Google Maps → tìm nhà hàng → copy link trên thanh địa chỉ (hoặc nhấp chuột phải vào ghim → bấm vào toạ độ để copy) rồi dán vào đây.'}
-      </span>
+      {error && <span style={{ fontSize: 12.5, color: '#b45309' }}>{error}</span>}
     </Flex>
   )
 }

@@ -104,7 +104,7 @@ public class TelegramService {
     /** Xử lý tin người dùng nhắn cho bot, trả về câu trả lời (null = không trả lời). */
     @Transactional
     public String handle(TelegramClient.Update update) {
-        if (update.chatId() == null || update.text() == null || update.text().isBlank()) {
+        if (!update.isPrivate() || update.chatId() == null || update.text() == null || update.text().isBlank()) {
             return null;
         }
         String[] parts = update.text().trim().split("\\s+", 2);

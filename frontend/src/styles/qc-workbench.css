@@ -332,17 +332,31 @@
 
 /* ---- Lịch: ít màu, trạng thái là nền màu nhạt, không dùng chấm ---- */
 .qc-workbench .qc-cal-toolbar:last-child { margin-bottom: 0; }
+/* Lịch tuần: một danh sách liền ngăn bằng kẻ mảnh; vạch màu bên trái là trạng thái, ngày trống thu gọn */
+.qc-workbench .qc-cal-week { gap: 0; }
+.qc-workbench .qc-cal-week__row { align-items: center; gap: 14px; padding: 10px 6px; border-radius: 0; background: none; }
+.qc-workbench .qc-cal-week__row + .qc-cal-week__row { border-top: 0.5px solid var(--ios-separator); }
+.qc-workbench .qc-cal-week__row--empty { padding-block: 5px; }
+.qc-workbench .qc-cal-week__row:hover { background: rgba(120, 120, 128, 0.08); }
+.qc-workbench .qc-cal-week__row--selected { border-radius: 12px; background: rgba(0, 122, 255, 0.08); box-shadow: none; }
+.qc-workbench .qc-cal-week__row:focus-visible { border-radius: 12px; box-shadow: inset 0 0 0 2px rgba(0, 122, 255, 0.5); }
+.qc-workbench .qc-cal-week__day { align-self: flex-start; gap: 0; }
+.qc-workbench .qc-cal-week__wd { font-size: 11px; color: var(--ios-label-2); }
+.qc-workbench .qc-cal-week__num { width: 30px; height: 30px; font-size: 17px; font-weight: 600; }
+.qc-workbench .qc-cal-week__row--today .qc-cal-week__num { background: #ff3b30; color: #fff; }
+.qc-workbench .qc-cal-week__row--empty .qc-cal-week__num { font-weight: 500; }
+.qc-workbench .qc-cal-week__row--empty:not(.qc-cal-week__row--today, .qc-cal-week__row--selected) .qc-cal-week__num { color: var(--ios-label-2); }
+.qc-workbench .qc-cal-week__events { gap: 10px; padding-top: 0; }
+.qc-workbench .qc-cal-week__empty { padding-top: 0; font-size: 13px; color: var(--ios-label-2); }
 .qc-workbench .qc-cal-week__pill {
-  padding: 6px 10px;
-  border-left: none;
-  color: var(--ios-label);
-  font-size: 13px;
-  font-weight: 500;
+  position: relative; display: block; padding: 0 0 0 13px; border: none; border-radius: 0; background: none; color: var(--ios-label);
 }
-.qc-workbench .qc-cal-week__pill { background: #e6f1ff; }
-.qc-workbench .qc-cal-pill--active { background: #fff1da; }
-.qc-workbench .qc-cal-pill--done { background: #e0f6e7; }
-.qc-workbench .qc-cal-week__pill .qc-kind-tag { order: 1; margin-left: auto; }
+.qc-workbench .qc-cal-week__pill::before { content: ''; position: absolute; inset: 2px auto 2px 0; width: 4px; border-radius: 2px; background: #007aff; }
+.qc-workbench .qc-cal-pill--active::before { background: #ff9500; }
+.qc-workbench .qc-cal-pill--done::before { background: #34c759; }
+.qc-workbench .qc-cal-week__pill-name { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; white-space: normal; }
+.qc-workbench .qc-cal-week__pill-note { display: flex; gap: 8px; margin-top: 1px; font-size: 13px; font-weight: 400; color: var(--ios-label-2); }
+.qc-workbench .qc-cal-week__pill-note b { font-weight: 600; color: #c9251c; }
 .qc-workbench .qc-kind-tag {
   padding: 0;
   background: transparent;

@@ -26,6 +26,7 @@ export function RiskLevelDetailModal({
 
   return (
     <DetailDrawer
+      narrow
       open={open}
       onClose={onClose}
       icon={<SafetyCertificateOutlined />}

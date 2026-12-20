@@ -17,7 +17,7 @@ export const inspectionsAdminRoutes: AppRoute[] = [
     path: ROUTES.admin.inspections,
     handle: {
       access: { anyOf: [PERMISSIONS.INSPECTION.READ_ALL, PERMISSIONS.INSPECTION.READ_OWN] },
-      menu: { label: 'Biên bản kiểm tra KSVH', icon: 'inspections', group: 'operations' },
+      menu: { label: 'Phiếu kiểm tra', icon: 'inspections', group: 'operations' },
     },
     lazy: () =>
       import('@/features/inspections/pages/admin/InspectionListPage').then((m) => ({ Component: m.InspectionListPage })),

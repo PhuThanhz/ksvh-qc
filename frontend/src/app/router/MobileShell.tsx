@@ -102,8 +102,6 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
 
   const roleLabel = primaryRoleLabel(user?.roles)
   const displayName = cleanName(user?.fullName)
-  const parts = displayName.split(/\s+/)
-  const userInitial = (parts[parts.length - 1]?.[0] ?? 'U').toUpperCase()
 
   const isExecuteScreen = location.pathname.startsWith('/qc/execute')
   const rawTab = searchParams.get('tab')
@@ -149,7 +147,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
 
   const tabBarItems = [
     ...navItems.map((item) => ({ ...item, label: item.shortLabel, activeIcon: <NavIcon name={item.iconName} solid /> })),
-    { key: 'account' as const, label: 'Tài khoản', icon: <UserAvatar avatarKey={user?.avatarKey} initial={userInitial} className="floating-tabbar__avatar" /> },
+    { key: 'account' as const, label: 'Tài khoản', icon: <UserAvatar avatarKey={user?.avatarKey} name={user?.fullName} className="floating-tabbar__avatar" /> },
   ]
   const activeMobileTab = userMenuOpen || location.pathname === ROUTES.qc.profile ? 'account' : currentTab
   const mobileFooter = isExecuteScreen ? null : (
@@ -199,7 +197,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
                 <span className="qc-shell__user-name">{displayName}</span>
                 <span className="qc-shell__user-role">{roleLabel}</span>
               </span>
-              <UserAvatar avatarKey={user?.avatarKey} initial={userInitial} className="qc-shell__avatar" />
+              <UserAvatar avatarKey={user?.avatarKey} name={user?.fullName} className="qc-shell__avatar" />
             </button>
 
             <QcAccountSheet
@@ -207,7 +205,6 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
               onClose={() => setUserMenuOpen(false)}
               displayName={displayName}
               roleLabel={roleLabel}
-              initial={userInitial}
               avatarKey={user?.avatarKey}
               showInstall={!isStandalone}
               onOpenAdmin={

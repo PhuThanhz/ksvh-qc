@@ -24,6 +24,7 @@ export const PERMISSIONS = {
   FINDING: {
     RESPOND: 'finding:respond',
     REVIEW_APPEAL: 'finding:review-appeal',
+    ASSIGN_REVIEWERS: 'finding:assign-reviewers',
     CONCLUDE_APPEAL: 'finding:conclude-appeal',
     REMEDIATE: 'finding:remediate',
     VERIFY: 'finding:verify',

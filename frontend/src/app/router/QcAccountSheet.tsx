@@ -8,7 +8,6 @@ interface Props {
   onClose: () => void
   displayName: string
   roleLabel: string
-  initial: string
   avatarKey?: string | null
   /** Ẩn mục cài app khi đã chạy ở chế độ app (standalone). */
   showInstall: boolean
@@ -44,7 +43,6 @@ export function QcAccountSheet({
   onClose,
   displayName,
   roleLabel,
-  initial,
   avatarKey,
   showInstall,
   onProfile,
@@ -66,7 +64,7 @@ export function QcAccountSheet({
       <div className="qc-account__handle" aria-hidden />
 
       <button type="button" className="qc-account__card" onClick={onProfile} aria-label="Xem hồ sơ cá nhân">
-        <UserAvatar avatarKey={avatarKey} initial={initial} className="qc-account__avatar" />
+        <UserAvatar avatarKey={avatarKey} name={displayName} className="qc-account__avatar" />
         <span className="qc-account__meta">
           <span className="qc-account__name">{displayName}</span>
           <span className="qc-account__role">{roleLabel}</span>

@@ -14,7 +14,7 @@ export const CHART_COLORS = {
   grid: '#dedee3',
   /** Thanh một đại lượng (không mang nghĩa phân loại): xám đậm trên rãnh xám nhạt. */
   bar: '#6e6e73',
-  track: '#dcdce1',
+  track: '#dfe5f0',
   axis: '#cbd5e1',
   surface: '#f0f0f3',
 } as const

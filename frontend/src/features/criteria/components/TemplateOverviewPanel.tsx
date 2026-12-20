@@ -1,4 +1,4 @@
-import { ApartmentOutlined, BankOutlined, BarcodeOutlined, FileTextOutlined, ProfileOutlined, TagOutlined } from '@ant-design/icons'
+import { ApartmentOutlined, BankOutlined, ProfileOutlined, TagOutlined } from '@ant-design/icons'
 import { Progress } from 'antd'
 import { DetailGrid, DetailItem, DetailSection } from '@/components/feedback/detail'
 import { ImpactTag } from '@/features/criteria/components/ImpactTag'
@@ -15,8 +15,6 @@ export function TemplateOverviewPanel({ template }: { template: Template }) {
   return (
     <DetailGrid>
       <DetailSection title="Thông tin mẫu phiếu">
-        <DetailItem icon={<BarcodeOutlined />} label="Mã mẫu phiếu" value={template.code} />
-        <DetailItem icon={<FileTextOutlined />} label="Tên mẫu phiếu" value={template.name} />
         <DetailItem icon={<BankOutlined />} label="Công ty áp dụng" value={template.companyName ?? 'Dùng chung mọi công ty'} />
         <DetailItem
           icon={<TagOutlined />}

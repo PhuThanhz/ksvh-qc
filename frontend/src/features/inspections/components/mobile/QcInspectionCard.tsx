@@ -1,3 +1,4 @@
+import { UserAvatar } from '@/components/data-display/UserAvatar'
 import { formatDecimal } from '@/utils/format-number'
 import { ClockCircleOutlined, RightOutlined, ThunderboltFilled } from '@ant-design/icons'
 import { Button, Card } from 'antd-mobile'
@@ -30,7 +31,6 @@ const scoreTone = (score: number) => (score >= 85 ? 'green' : score >= 70 ? 'ora
 const SUBMISSION_TIME = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })
 
 /** Chữ cái đầu của tên gọi (từ cuối trong họ tên tiếng Việt). */
-const givenNameInitial = (fullName: string) => fullName.trim().split(/\s+/).at(-1)?.[0]?.toUpperCase() ?? ''
 
 function Meter({ percent, tone }: { percent: number; tone: string }) {
   return (
@@ -150,7 +150,7 @@ export function QcInspectionCard({ inspection: t, canPerform = true, showSubmiss
         <button type="button" className="qc-card__foot" onClick={open} aria-label={`Xem biên bản ${t.code}`}>
           {!store && !isMine && t.inspectorName && (
             <>
-              <span className="qc-card__avatar" aria-hidden="true">{givenNameInitial(t.inspectorName)}</span>
+              <UserAvatar name={t.inspectorName} className="qc-card__avatar" />
               <span className="qc-card__person" title={`Người chấm: ${t.inspectorName}`}>{t.inspectorName}</span>
             </>
           )}

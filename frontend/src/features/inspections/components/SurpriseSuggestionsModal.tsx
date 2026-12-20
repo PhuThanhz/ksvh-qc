@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { AlertOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { Alert, Empty, Flex, Modal, Spin, Table, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -121,7 +122,7 @@ export function SurpriseSuggestionsModal({ open, onClose, onCreateSurprise }: Pr
       ) : (
         <Table<SurpriseInspectionSuggestion>
           rowKey="restaurantId"
-          columns={columns}
+          columns={withClientSort(columns, { restaurant: (r) => r.restaurantName, risk: (r) => r.totalRiskScore })}
           dataSource={suggestions}
           pagination={{ pageSize: 5 }}
           size="middle"

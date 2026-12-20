@@ -4,7 +4,7 @@ import { mediaApi } from '@/features/media'
 import { profileApi } from '@/features/profile/api/profile.api'
 import { profileKeys } from '@/features/profile/api/profile.keys'
 import type { ProfileResponse } from '@/features/profile/profile.types'
-import { toAvatarBlob } from '@/features/profile/utils/avatar-image'
+import { toAvatarBlob } from '@/utils/avatar-image'
 
 /** Đổi/gỡ ảnh đại diện. Xong thì cập nhật hồ sơ và phiên để mọi chỗ hiện ảnh mới ngay. */
 export function useAvatar() {

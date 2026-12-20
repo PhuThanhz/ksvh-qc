@@ -171,17 +171,17 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
         assertThat(updatedF1.getVerifiedBy()).isEqualTo(qcUser);
 
         Finding updatedF2 = findingRepository.findById(f2.getId()).orElseThrow();
-        assertThat(updatedF2.getStatus()).isEqualTo(FindingStatus.CONFIRMED);
+        assertThat(updatedF2.getStatus()).isEqualTo(FindingStatus.OPEN);
         assertThat(updatedF2.getViolationCount()).isGreaterThan(1);
         assertThat(updatedF2.getDeadlineDate()).isAfterOrEqualTo(TODAY);
 
-        // 9. CHT nhận tóm tắt nghiệm thu đúng câu chữ (không phải "xác nhận hoặc khiếu nại 24h"), link mở được trên /qc
+        // 9. CHT nhận tóm tắt nghiệm thu đúng câu chữ (được xem lại, không phải hạn 24h của biên bản mới), link mở được trên /qc
         var summary = jdbc.queryForMap("""
                 SELECT title, body, link FROM notifications
                 WHERE user_id = ? AND type = 'INSPECTION_SUBMITTED' ORDER BY id DESC LIMIT 1
                 """, chtUser);
         assertThat(summary.get("title")).isEqualTo("Kết quả nghiệm thu: 1 lỗi chưa đạt");
-        assertThat(summary.get("body").toString()).doesNotContain("khiếu nại");
+        assertThat(summary.get("body").toString()).contains("xác nhận hoặc khiếu nại").doesNotContain("24h");
         assertThat(summary.get("link")).isEqualTo("/qc?tab=findings");
     }
 
@@ -257,7 +257,7 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
                         .with(as(qcUser, QC_PERMS)))
                 .andExpect(status().isOk());
 
-        // Trong lúc phiếu còn mở, lỗi được nghiệm thu "Chưa đạt" qua đường khác -> +1 lần (CONFIRMED)
+        // Trong lúc phiếu còn mở, lỗi được nghiệm thu "Chưa đạt" qua đường khác -> +1 lần (OPEN)
         mvc.perform(withJson(post("/api/v1/findings/" + f1.getId() + "/verify"),
                         new vn.ksvh.qc.inspection.dto.FindingVerifyRequest(false, "Chưa đạt"))
                         .with(as(qcUser, QC_PERMS)))
@@ -277,7 +277,7 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM finding_occurrences WHERE finding_id = ?", Integer.class, f1.getId()))
                 .isEqualTo(occBefore);
-        assertThat(findingRepository.findById(f1.getId()).orElseThrow().getStatus()).isEqualTo(FindingStatus.CONFIRMED);
+        assertThat(findingRepository.findById(f1.getId()).orElseThrow().getStatus()).isEqualTo(FindingStatus.OPEN);
     }
 
     /** Lỗi đang nằm trong một phiếu nghiệm thu còn mở thì không được đưa vào phiếu nghiệm thu thứ hai. */
@@ -474,6 +474,45 @@ class VerificationAndSurpriseFlowTests extends ApiTestSupport {
         assertThat(jdbc.queryForObject("SELECT inspection_type FROM inspections WHERE id = ?", String.class, insId)).isEqualTo("SURPRISE");
         assertThat(jdbc.queryForObject("SELECT template_id FROM inspections WHERE id = ?", Long.class, insId)).isEqualTo(templateId);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM inspection_items WHERE inspection_id = ?", Integer.class, insId)).isEqualTo(2);
+    }
+
+    /** Mẫu bị chuyển sang công ty khác sau khi lập kế hoạch: người duyệt thấy trước, gửi duyệt và duyệt đều bị chặn. */
+    @Test
+    void planWithTemplateOfAnotherCompanyIsFlaggedAndBlocked() throws Exception {
+        String[] planPerms = {PermissionCodes.PLAN_READ, PermissionCodes.PLAN_CREATE, PermissionCodes.PLAN_APPROVE,
+                PermissionCodes.INSPECTION_READ_ALL};
+        long qcUser = insertUser("qc_issue", RoleCodes.KSVH_INSPECTOR);
+        long companyId = createCompany("C-ISS-" + suffix);
+        long otherCompany = createCompany("C-ISS2-" + suffix);
+        long storeId = createStore(companyId, "ISS" + suffix, 10.76, 106.66, 150, qcUser);
+        long groupId = createCriterionGroup("GRP-ISS-" + suffix);
+        long templateId = createTemplate("TPL-ISS-" + suffix, List.of(createCriterion(groupId, "C1-ISS-" + suffix, 3)));
+        var req = new PlanCreateRequest(null, "Kế hoạch sai mẫu " + suffix, TODAY, TODAY.plusDays(10), null,
+                List.of(new PlanAssignmentRequest(storeId, qcUser, templateId, null, List.of())), InspectionKind.SURPRISE);
+        long planId = extractId(mvc.perform(withJson(post("/api/v1/inspection-plans"), req).with(as(1L, planPerms)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.assignments[0].issue").doesNotExist())
+                .andReturn().getResponse().getContentAsString());
+        String url = "/api/v1/inspection-plans/" + planId;
+
+        em.flush();
+        jdbc.update("UPDATE inspection_templates SET company_id = ? WHERE id = ?", otherCompany, templateId);
+        em.clear();
+        mvc.perform(post(url + "/submit").with(as(1L, planPerms))).andExpect(status().isBadRequest());
+
+        em.flush();
+        jdbc.update("UPDATE inspection_plans SET status = 'PENDING_APPROVAL' WHERE id = ?", planId);
+        em.clear();
+        mvc.perform(get(url).with(as(2L, planPerms))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.assignments[0].issue").value("Mẫu phiếu của công ty khác"));
+        mvc.perform(post(url + "/approve").with(as(2L, planPerms))).andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT status FROM inspection_plans WHERE id = ?", String.class, planId)).isEqualTo("PENDING_APPROVAL");
+
+        // Trả mẫu về dùng chung thì duyệt được
+        em.flush();
+        jdbc.update("UPDATE inspection_templates SET company_id = NULL WHERE id = ?", templateId);
+        em.clear();
+        mvc.perform(post(url + "/approve").with(as(2L, planPerms))).andExpect(status().isOk());
     }
 
     @Test

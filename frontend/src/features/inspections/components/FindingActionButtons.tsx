@@ -6,6 +6,7 @@ import {
   RollbackOutlined,
 } from '@ant-design/icons'
 import { ActionButton } from '@/components/data-display/TableActions'
+import { useSession } from '@/features/auth'
 import type { FindingActionType } from '@/features/inspections/components/FindingActionModal'
 import type { FindingResponse } from '@/features/inspections/inspection.types'
 
@@ -28,6 +29,8 @@ export function FindingActionButtons({
   onAction,
   onView,
 }: Props) {
+  const { user } = useSession()
+  const isPendingReviewer = r.appealReviews?.some((a) => a.reviewerId === user?.id && a.verdict === 'PENDING')
   const code = r.criterionCode || `#${r.id}`
 
   return (
@@ -61,7 +64,7 @@ export function FindingActionButtons({
         </>
       )}
 
-      {r.status === 'APPEALED' && (
+      {r.status === 'APPEALED' && isPendingReviewer && (
         <ActionButton
           tone="edit"
           icon={<AuditOutlined />}

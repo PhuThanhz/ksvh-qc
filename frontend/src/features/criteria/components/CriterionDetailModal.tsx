@@ -51,6 +51,7 @@ export function CriterionDetailModal({ open, criterion, onClose, onEdit }: Crite
 
   return (
     <DetailDrawer
+      narrow
       open={open ?? Boolean(criterion)}
       onClose={onClose}
       icon={<FileSearchOutlined />}

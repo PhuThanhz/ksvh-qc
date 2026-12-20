@@ -1,0 +1,28 @@
+/* Hồ sơ rủi ro cơ sở (/admin/risk-profiles) */
+.risk-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 20px; border-radius: 20px; background: var(--ov-card); }
+.risk-picker__restaurant { width: 380px; max-width: 100%; }
+.risk-picker__restaurant .ant-select-prefix { color: #6e6e73; }
+.risk-picker__date { width: 170px; }
+.risk-picker__info { margin-inline-start: auto; min-width: 0; text-align: right; font-size: 13.5px; line-height: 20px; color: #6e6e73; }
+.risk-picker__info strong { margin-inline-start: 4px; font-weight: 600; color: #1d1d1f; }
+.risk-picker__company { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.table-card > .risk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 20px; }
+.risk-head__text { flex: 1 1 340px; min-width: 0; }
+.risk-head__title { font-size: 16px; font-weight: 600; color: #1d1d1f; }
+.risk-head__rule { margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: #6e6e73; text-wrap: pretty; }
+
+.risk-cell { display: grid; justify-items: start; gap: 3px; min-width: 0; }
+.risk-cell__main { max-width: 100%; font-weight: 500; line-height: 22px; color: #1d1d1f; font-variant-numeric: tabular-nums; }
+.risk-cell__sub { max-width: 100%; font-size: 12.5px; line-height: 18px; color: #6e6e73; font-variant-numeric: tabular-nums; }
+.risk-impact { display: inline-flex; align-items: center; gap: 6px; }
+.risk-impact > .anticon { font-size: 10px; color: #8e8e93; }
+.risk-open { font-weight: 600; color: #a3342d; font-variant-numeric: tabular-nums; }
+.risk-open--none { font-weight: 400; color: #8e8e93; }
+.risk-cards { display: grid; gap: 10px; }
+
+@media (max-width: 767px) {
+  .risk-picker > :is(.risk-picker__restaurant, .risk-picker__date, .risk-picker__info) { width: 100%; text-align: start; }
+  .table-card > .risk-head .ant-segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .table-card > .risk-head .ant-segmented::-webkit-scrollbar { display: none; }
+}

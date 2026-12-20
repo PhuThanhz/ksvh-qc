@@ -65,12 +65,15 @@ Hiện thông báo trên màn hình khoá cả khi đã đóng app (Chrome/Edge/
 - Giữ nguyên khoá giữa các lần triển khai; đổi khoá thì mọi thiết bị phải bật lại.
 - Cần HTTPS với **chứng chỉ hợp lệ** (service worker không chạy với chứng chỉ tự ký của `npm run dev`). Thử trên máy dev: `npm run dev:http` rồi mở `http://localhost:5273` bằng Chrome.
 
-### Thông báo Telegram (miễn phí)
-Mỗi người tự kết nối trong **Cài đặt thông báo → Telegram → Kết nối**: app mở bot, bấm **Start** là xong. Nhắn `/stop` cho bot hoặc bấm **Ngắt kết nối** để ngừng.
-- Tạo bot một lần: nhắn `/newbot` cho **@BotFather** trên Telegram, đặt tên, nhận token và tên bot (kết thúc bằng `bot`).
-- Đặt biến môi trường: `APP_TELEGRAM_BOT_TOKEN`, `APP_TELEGRAM_BOT_USERNAME`. Thiếu một trong hai → tắt kênh này, các kênh khác vẫn chạy. Token là bí mật, không commit; lộ thì nhắn `/revoke` cho @BotFather.
-- Máy chủ phải gọi ra được `api.telegram.org`; không cần mở cổng vào. Mỗi bot chỉ một backend đọc tin: dùng bot riêng cho dev và chạy thật, và nếu chạy nhiều bản backend thì đặt `APP_TELEGRAM_POLLING=false` ở các bản còn lại.
-- Nút "Mở trong KSVH QC" trong tin chỉ hiện khi `APP_CLIENT_URL` là địa chỉ `https` thật (Telegram không nhận `localhost`).
+### Thông báo Telegram
+
+Để nhận tin riêng, vào **Cài đặt thông báo → Telegram → Kết nối** rồi bấm **Start** trong Telegram. Ngừng nhận tin riêng bằng lệnh `/stop` hoặc nút **Ngắt kết nối** trong app.
+
+1. Tạo bot một lần bằng lệnh `/newbot` với **@BotFather**. Với Docker Compose, lưu tên và token bot vào file `.env.telegram` ở thư mục gốc, bằng hai biến `TELEGRAM_BOT_USERNAME` và `TELEGRAM_BOT_TOKEN`. Giữ token trong file cấu hình riêng.
+2. Triển khai với `docker compose --env-file .env.telegram up -d --build`. Nếu hệ thống đã dùng file `.env`, thêm `--env-file .env` trước `--env-file .env.telegram` để giữ cấu hình triển khai hiện có. Khi chạy backend trực tiếp, đặt `APP_TELEGRAM_BOT_USERNAME` và `APP_TELEGRAM_BOT_TOKEN`.
+3. Tạo ba nhóm theo [sổ tay sử dụng](docs/USER_MANUAL.md#3-nhóm-telegram). Người có quyền `system:config` mở **Quản trị hệ thống → Nhóm Telegram**, bấm **Kết nối** ở từng thẻ và chọn đúng nhóm trong Telegram. Mã có hiệu lực 10 phút và dùng một lần. Bấm **Gửi thử** để kiểm tra từng nhóm.
+
+Máy chủ cần gọi ra được `api.telegram.org`. Mỗi bot chỉ có một backend đọc tin. Khi chạy nhiều bản backend, đặt `APP_TELEGRAM_POLLING=false` ở các bản còn lại. Nút trong tin mở thẳng chức năng liên quan (kế hoạch, lỗi, lịch) theo địa chỉ `APP_CLIENT_URL`. Máy dev mặc định dùng `http://127.0.0.1:5273`, chỉ mở được trên chính máy đó; Telegram không nhận `localhost`.
 
 ### 2. Thiết lập sau lần triển khai đầu tiên
 - **Đổi mật khẩu tài khoản Quản trị (`admin`) ngay lập tức**: Đăng nhập tài khoản `admin` và đổi mật khẩu từ `Admin@123` sang mật khẩu mạnh mới.

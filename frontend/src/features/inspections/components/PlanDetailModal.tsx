@@ -1,200 +1,89 @@
 import { CalendarOutlined, CheckOutlined, CloseOutlined, SendOutlined } from '@ant-design/icons'
-import { Button, Descriptions, Flex, Space, Spin, Table, Tag, Typography } from 'antd'
-import { DetailDrawer } from '@/components/feedback/detail'
-import type { ColumnsType } from 'antd/es/table'
+import { Button, Flex, Space, Spin } from 'antd'
+import { useState } from 'react'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
-import { INSPECTION_STATUS_META, PLAN_STATUS_META } from '../constants/status'
-import { RestaurantPriorWarningTag } from '@/features/inspections/components/RestaurantPriorWarningTag'
+import { DetailDrawer } from '@/components/feedback/detail'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { InspectionDetailModal } from '@/features/inspections/components/InspectionDetailModal'
+import { PlanAssignmentSection } from '@/features/inspections/components/PlanAssignmentSection'
+import { blockedAssignments } from '@/features/inspections/components/planReview.utils'
+import { PlanOverview } from '@/features/inspections/components/PlanOverview'
+import { PLAN_STAGE_META } from '@/features/inspections/constants/status'
 import { usePlan } from '@/features/inspections/hooks/useInspectionData'
-import type { PlanAssignmentResponse, PlanResponse } from '@/features/inspections/inspection.types'
-import { formatDate } from '@/utils/format-date'
+import type { PlanResponse } from '@/features/inspections/inspection.types'
 import { PERMISSIONS, usePermission } from '@/permissions'
+import { formatDate } from '@/utils/format-date'
 
 interface Props {
   planId?: number
   open: boolean
+  /** Mở từ tab Trễ hạn: chọn sẵn các nhà hàng trễ hạn. */
+  startWithLate?: boolean
   onClose: () => void
-  onSubmit?: (plan: PlanResponse) => void
-  onApprove?: (plan: PlanResponse) => void
-  onReject?: (plan: PlanResponse) => void
+  onSubmit: (plan: PlanResponse) => void
+  onApprove: (plan: PlanResponse) => void
+  onReject: (plan: PlanResponse) => void
 }
 
-export function PlanDetailModal({ planId, open, onClose, onSubmit, onApprove, onReject }: Props) {
+/** Chi tiết kế hoạch, cũng là nơi duyệt: người duyệt thấy tóm tắt và cảnh báo trước khi bấm. */
+export function PlanDetailModal({ planId, open, startWithLate, onClose, onSubmit, onApprove, onReject }: Props) {
   const { can } = usePermission()
-  const canCreate = can(PERMISSIONS.PLAN.CREATE)
-  const canApprove = can(PERMISSIONS.PLAN.APPROVE)
-
+  /** Phiếu đang mở chồng lên kế hoạch. */
+  const [inspectionId, setInspectionId] = useState<number>()
   const planQuery = usePlan(open ? planId : undefined)
   const plan = planQuery.data
+  const canSubmit = (plan?.status === 'DRAFT' || plan?.status === 'REJECTED') && can(PERMISSIONS.PLAN.CREATE)
+  const canReview = plan?.status === 'PENDING_APPROVAL' && can(PERMISSIONS.PLAN.APPROVE)
 
-  const columns: ColumnsType<PlanAssignmentResponse> = [
-    {
-      title: '#',
-      width: 50,
-      align: 'center',
-      render: (_, __, i) => i + 1,
-    },
-    {
-      title: 'Nhà hàng',
-      key: 'restaurant',
-      render: (_, r) => (
-        <Flex gap={8} align="center" wrap="wrap">
-          <span>
-            <strong>{r.restaurantCode}</strong> - {r.restaurantName}
-          </span>
-          {r.priorUnresolvedCount && r.priorUnresolvedCount > 0 ? (
-            <RestaurantPriorWarningTag
-              restaurantId={r.restaurantId}
-              count={r.priorUnresolvedCount}
-              beforeDate={plan?.startDate}
-            />
-          ) : null}
-        </Flex>
-      ),
-    },
-    {
-      title: 'Chuyên viên KSVH',
-      dataIndex: 'inspectorName',
-      key: 'inspectorName',
-      width: 170,
-    },
-    {
-      title: 'Mẫu phiếu / Chuyên đề',
-      key: 'scope',
-      width: 220,
-      render: (_, r) =>
-        r.templateName ?? (r.topicNames?.length ? r.topicNames.map((n) => <Tag key={n} color="orange">{n}</Tag>) : '—'),
-    },
-    {
-      title: 'Ngày dự kiến',
-      dataIndex: 'scheduledDate',
-      key: 'scheduledDate',
-      width: 120,
-      render: (d?: string | null) => (d ? formatDate(d) : '—'),
-    },
-    {
-      title: 'Hạn hoàn thành',
-      key: 'deadline',
-      width: 130,
-      render: (_, r) => (r.deadline ? formatDate(r.deadline) : (plan?.endDate ? formatDate(plan.endDate) : '—')),
-    },
-    {
-      title: 'Phiếu kiểm tra đã tạo',
-      key: 'inspection',
-      width: 220,
-      render: (_, r) => {
-        if (!r.inspectionId) {
-          return <Tag color="default">Chưa tạo (tạo khi duyệt)</Tag>
-        }
-        return (
-          <Flex gap={6} align="center">
-            <Typography.Text strong style={{ fontFamily: 'monospace' }}>
-              {r.inspectionCode}
-            </Typography.Text>
-            {r.inspectionStatus && <StatusBadge status={r.inspectionStatus} meta={INSPECTION_STATUS_META} />}
-          </Flex>
-        )
-      },
-    },
-  ]
+  const blocked = !!plan && blockedAssignments(plan).length > 0
+  const reviewed = plan?.approvedByName && plan.approvedAt
+    ? ` · ${plan.approvedByName} ${plan.status === 'REJECTED' ? 'từ chối' : 'duyệt'} ngày ${formatDate(plan.approvedAt)}`
+    : ''
 
   return (
-    <DetailDrawer
-      open={open}
-      onClose={onClose}
-      icon={<CalendarOutlined />}
-      title={`Chi tiết kế hoạch: ${plan?.planCode ?? ''}`}
-      actions={
-        plan && (
-          <Space>
-            {(plan.status === 'DRAFT' || plan.status === 'REJECTED') && canCreate && onSubmit && (
-              <Button
-                type="primary"
-                icon={<SendOutlined />}
-                onClick={() => {
-                  onClose()
-                  onSubmit(plan)
-                }}
-              >
-                Gửi duyệt
-              </Button>
-            )}
-            {plan.status === 'PENDING_APPROVAL' && canApprove && onApprove && (
-              <Button
-                type="primary"
-                icon={<CheckOutlined />}
-                style={{ background: '#16a34a', borderColor: '#16a34a', color: '#ffffff' }}
-                onClick={() => {
-                  onClose()
-                  onApprove(plan)
-                }}
-              >
-                Phê duyệt
-              </Button>
-            )}
-            {plan.status === 'PENDING_APPROVAL' && canApprove && onReject && (
-              <Button
-                danger
-                icon={<CloseOutlined />}
-                onClick={() => {
-                  onClose()
-                  onReject(plan)
-                }}
-              >
-                Từ chối
-              </Button>
-            )}
-          </Space>
-        )
-      }
-    >
-      <Spin spinning={planQuery.isLoading}>
-        {plan && (
-          <Flex vertical gap={16} style={{ marginTop: 12 }}>
-            <Descriptions bordered size="small" column={{ xs: 1, sm: 2, md: 3 }}>
-              <Descriptions.Item label="Mã kế hoạch">{plan.planCode}</Descriptions.Item>
-              <Descriptions.Item label="Tiêu đề">{plan.title}</Descriptions.Item>
-              <Descriptions.Item label="Trạng thái">
-                <StatusBadge status={plan.status} meta={PLAN_STATUS_META} />
-              </Descriptions.Item>
-              <Descriptions.Item label="Hạn hoàn thành">{formatDate(plan.endDate)}</Descriptions.Item>
-              <Descriptions.Item label="Người tạo">{plan.createdByName || '—'}</Descriptions.Item>
-              <Descriptions.Item label="Ngày tạo">{formatDate(plan.createdAt)}</Descriptions.Item>
-              <Descriptions.Item label="Người duyệt">{plan.approvedByName || '—'}</Descriptions.Item>
-              <Descriptions.Item label="Ngày duyệt">
-                {plan.approvedAt ? formatDate(plan.approvedAt) : '—'}
-              </Descriptions.Item>
-              <Descriptions.Item label="Số phân công">
-                <strong>{plan.assignmentCount ?? plan.assignments?.length ?? 0}</strong> nhà hàng
-              </Descriptions.Item>
-              {plan.rejectionReason && (
-                <Descriptions.Item label="Lý do từ chối" span={3}>
-                  <Typography.Text type="danger">{plan.rejectionReason}</Typography.Text>
-                </Descriptions.Item>
+    <>
+      <DetailDrawer
+        fit
+        narrow
+        footerNote={plan && `${plan.createdByName ?? '—'} lập ngày ${formatDate(plan.createdAt)}${reviewed}`}
+        open={open}
+        onClose={onClose}
+        icon={<CalendarOutlined />}
+        title={plan?.title ?? 'Chi tiết kế hoạch'}
+        subtitle={plan && `${plan.planCode} · ${plan.inspectionKind === 'SURPRISE' ? 'Đột xuất' : 'Định kỳ'}`}
+        headerExtra={plan && <StatusBadge status={plan.stage} meta={PLAN_STAGE_META} />}
+        actions={
+          plan && (canSubmit || canReview) && (
+            <Space>
+              {canSubmit && (
+                <Button type="primary" disabled={blocked} icon={<SendOutlined />} onClick={() => onSubmit(plan)}>Gửi duyệt</Button>
               )}
-              {plan.notes && (
-                <Descriptions.Item label="Ghi chú" span={3}>
-                  {plan.notes}
-                </Descriptions.Item>
+              {canReview && (
+                <>
+                  <Button type="primary" disabled={blocked} icon={<CheckOutlined />} onClick={() => onApprove(plan)}>Phê duyệt</Button>
+                  <Button danger icon={<CloseOutlined />} onClick={() => onReject(plan)}>Từ chối</Button>
+                </>
               )}
-            </Descriptions>
-
-            <Flex vertical gap={8}>
-              <Typography.Text strong>
-                Danh sách phân công ({plan.assignments?.length ?? 0} nhà hàng)
-              </Typography.Text>
-              <Table
-                columns={columns}
-                dataSource={plan.assignments ?? []}
-                rowKey="id"
-                pagination={false}
-                size="small"
-                locale={{ emptyText: 'Kế hoạch chưa có dòng phân công nào' }}
-              />
-            </Flex>
-          </Flex>
+            </Space>
+          )
+        }
+      >
+        {planQuery.isError && !plan ? (
+          <ErrorState onRetry={() => void planQuery.refetch()} />
+        ) : (
+          <Spin spinning={planQuery.isLoading}>
+            {/* Chừa sẵn chỗ khi đang tải để khung không nhảy chiều cao giữa lúc mở */}
+            {!plan && <div style={{ minHeight: 260 }} />}
+            {plan && (
+              <Flex vertical gap={18}>
+                <PlanOverview plan={plan} />
+                <PlanAssignmentSection key={plan.id} plan={plan} startWithLate={startWithLate} onOpenInspection={can(PERMISSIONS.INSPECTION.READ_ALL) ? setInspectionId : undefined} />
+              </Flex>
+            )}
+          </Spin>
         )}
-      </Spin>
-    </DetailDrawer>
+      </DetailDrawer>
+      <InspectionDetailModal open={open && inspectionId !== undefined} inspectionId={inspectionId} onClose={() => setInspectionId(undefined)} />
+    </>
   )
 }

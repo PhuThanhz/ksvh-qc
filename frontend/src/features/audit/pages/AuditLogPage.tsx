@@ -1,3 +1,4 @@
+import { toSortParam } from '@/utils/table-sort'
 import { DownloadOutlined, EyeOutlined } from '@ant-design/icons'
 import { Button, DatePicker, Flex, Select, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -50,12 +51,16 @@ export function AuditLogPage() {
     {
       title: 'Thời gian',
       dataIndex: 'createdAt',
+      key: 'createdAt',
+      sorter: true,
       width: 160,
       render: (d: string) => formatDateTime(d),
     },
     {
       title: 'Người thực hiện',
-      width: 170,
+      key: 'userFullName',
+      sorter: true,
+      width: 200,
       render: (_, r) => {
         const isUserPlaceholder = r.username?.startsWith('user#')
         const displayName = r.userFullName || (isUserPlaceholder ? 'Quản trị viên' : (r.username || 'Hệ thống'))
@@ -72,12 +77,16 @@ export function AuditLogPage() {
     {
       title: 'Hành động',
       dataIndex: 'action',
-      width: 160,
+      key: 'action',
+      sorter: true,
+      width: 220,
       render: (a: string) => <AuditActionTag action={a} />,
     },
     {
       title: 'Đối tượng',
-      width: 170,
+      key: 'targetType',
+      sorter: true,
+      width: 190,
       render: (_, r) => (
         <div>
           <span style={{ color: 'var(--app-text-secondary)', fontSize: 12 }}>
@@ -92,12 +101,14 @@ export function AuditLogPage() {
     {
       title: 'Nội dung tóm tắt',
       dataIndex: 'summary',
+      key: 'summary',
+      sorter: true,
       render: (s: string) => <Typography.Text>{s}</Typography.Text>,
     },
     {
       title: '',
       key: 'actions',
-      width: 60,
+      width: 80,
       align: 'center',
       render: (_, r) => (
         <ActionButton tone="view" icon={<EyeOutlined />} tooltip="Xem chi tiết" onClick={() => setSelectedId(r.id)} />
@@ -108,7 +119,6 @@ export function AuditLogPage() {
   return (
     <PageContainer
       title="Nhật ký hệ thống"
-      subtitle="Theo dõi lịch sử thay đổi cấu hình, phân quyền, huỷ phiếu và các thao tác quản trị"
       headerExtra={
         <Button className="btn-tint-excel" icon={<DownloadOutlined />} onClick={onExportCsv} disabled={!auditLogs.data?.content?.length}>
           Xuất CSV
@@ -156,13 +166,16 @@ export function AuditLogPage() {
             dataSource={auditLogs.data?.content}
             rowKey="id"
             loading={auditLogs.isLoading}
-            scroll={{ x: 1000 }}
+            onChange={(pagination, _filters, sorter) => {
+              const sort = toSortParam(sorter)
+              onTableChange({ page: (pagination.current ?? 1) - 1, size: pagination.pageSize ?? params.size, ...(sort ? { sort } : {}) })
+            }}
+            scroll={{ x: 1300 }}
             pagination={{
               current: params.page + 1,
               pageSize: params.size,
               total: auditLogs.data?.totalElements,
               showSizeChanger: true,
-              onChange: (p, s) => onTableChange({ page: p - 1, size: s }),
             }}
             size="middle"
           />

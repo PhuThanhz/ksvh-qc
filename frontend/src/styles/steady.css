@@ -1,0 +1,25 @@
+/* ==========================================================================
+   GIỮ NGUYÊN KÍCH THƯỚC KHI CHUYỂN TAB
+   Chỗ của thanh cuộn luôn được chừa sẵn, khung có tab bên trong dùng chiều cao cố định.
+   ========================================================================== */
+/* Khu quản trị trên máy tính: thanh cuộn (6px, xem base.css) luôn có mặt nên trang ngắn hay dài đều rộng như nhau.
+   Điện thoại, iPad có thanh cuộn nổi, không chiếm chỗ nên không cần. */
+@media screen and (hover: hover) and (pointer: fine) {
+  html:has(.app-shell) { overflow: hidden scroll; background: #05071a; }
+  /* antd khoá cuộn bằng cách sửa body; ở đây thanh cuộn thuộc về html nên khoá tại html và bù lại đúng bề ngang của nó */
+  html:has(.app-shell) body { width: 100% !important; overflow: clip visible !important; }
+  html:has(.app-shell):has(.ant-drawer-open, .ant-modal-wrap:not([style*='display: none'])) { overflow-y: hidden; }
+  @supports selector(::-webkit-scrollbar) {
+    html:has(.app-shell):has(.ant-drawer-open, .ant-modal-wrap:not([style*='display: none'])) body { padding-right: 6px; }
+  }
+}
+.detail-drawer .ant-drawer-body { scrollbar-gutter: stable; }
+
+/* SheetModal `steady`: nút chân luôn nằm sát đáy khung */
+.ant-modal.sheet-modal--steady .ant-modal-body { display: flex; flex-direction: column; height: min(calc(100vh / var(--app-zoom) - 210px), 680px); scrollbar-gutter: stable; }
+.sheet-modal--steady .ant-modal-body > .sheet-form { flex: 1 0 auto; display: flex; flex-direction: column; }
+.sheet-modal--steady .ant-modal-body .sheet-actions { margin-top: auto; }
+
+@media (max-width: 767px) {
+  .ant-modal.sheet-modal--steady .ant-modal-body { height: calc(100dvh / var(--app-zoom) - 160px); }
+}

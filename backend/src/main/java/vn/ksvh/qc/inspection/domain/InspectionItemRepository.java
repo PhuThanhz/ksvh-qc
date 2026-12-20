@@ -34,4 +34,16 @@ public interface InspectionItemRepository extends JpaRepository<InspectionItem, 
             group by ii.inspection.id
             """)
     List<Object[]> summarizeByInspectionIds(@Param("inspectionIds") Collection<Long> inspectionIds);
+
+    /** [inspectionId, tổng trọng số tiêu chí Không đạt đã được huỷ lỗi sau khiếu nại] – để tính điểm tuân thủ sau khiếu nại. */
+    @Query("""
+            select ii.inspection.id, sum(ii.baseImpact)
+            from InspectionItem ii
+            where ii.inspection.id in :inspectionIds
+              and ii.result = vn.ksvh.qc.inspection.domain.ItemResult.FAIL
+              and exists (select f.id from Finding f where f.inspectionItemId = ii.id
+                          and f.status = vn.ksvh.qc.inspection.domain.FindingStatus.DISMISSED)
+            group by ii.inspection.id
+            """)
+    List<Object[]> sumDismissedWeightByInspectionIds(@Param("inspectionIds") Collection<Long> inspectionIds);
 }

@@ -21,14 +21,6 @@ export interface SidebarProfileProps {
   onOpenQc?: () => void
 }
 
-function initialsOf(fullName?: string): string {
-  const clean = cleanDisplayName(fullName)
-  if (!clean) return 'U'
-  const parts = clean.trim().split(/\s+/)
-  const last = parts[parts.length - 1]
-  return (last?.[0] ?? 'U').toUpperCase()
-}
-
 function getPrimaryRoleLabel(roles?: readonly string[]): string {
   if (!roles || roles.length === 0) return 'Người dùng'
   if (roles.includes('SYSTEM_ADMIN')) return 'Quản trị hệ thống'
@@ -57,7 +49,7 @@ export const SidebarProfile = React.memo(function SidebarProfile({
     action()
   }
 
-  const avatar = <UserAvatar avatarKey={user?.avatarKey} initial={initialsOf(user?.fullName)} className="sidebar-account-avatar" />
+  const avatar = <UserAvatar avatarKey={user?.avatarKey} name={user?.fullName} className="sidebar-account-avatar" />
 
   return (
     <div

@@ -2,19 +2,24 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { plansApi } from '@/features/inspections/api/inspection.api'
 import type {
   PlanCreateRequest,
+  PlanListParams,
   PlanRejectRequest,
-  PlanStatus,
   PlanUpdateRequest,
 } from '@/features/inspections/inspection.types'
 import type { Id } from '@/types/common.types'
 import { inspectionKeys } from './useInspectionData'
 
-export function usePlans(params?: { keyword?: string; status?: PlanStatus; page?: number; size?: number }) {
+export function usePlans(params?: PlanListParams) {
   return useQuery({
     queryKey: inspectionKeys.planList(params),
     queryFn: () => plansApi.list(params),
     placeholderData: keepPreviousData,
   })
+}
+
+/** Số kế hoạch từng tab; tự làm mới cùng danh sách khi gửi, duyệt, từ chối, xoá. */
+export function usePlanViewCounts() {
+  return useQuery({ queryKey: inspectionKeys.planViewCounts(), queryFn: () => plansApi.viewCounts() })
 }
 
 export function usePlan(id?: Id) {

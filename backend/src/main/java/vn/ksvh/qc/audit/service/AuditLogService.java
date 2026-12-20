@@ -16,6 +16,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import vn.ksvh.qc.shared.web.SortKeys;
 import vn.ksvh.qc.audit.domain.AuditLog;
 import vn.ksvh.qc.audit.domain.AuditLogRepository;
 import vn.ksvh.qc.audit.dto.AuditLogFilter;
@@ -90,6 +91,10 @@ public class AuditLogService {
         }
     }
 
+    private static final SortKeys<AuditLog> SORT_KEYS = new SortKeys<AuditLog>()
+            .fields("createdAt", "action", "targetType", "summary")
+            .key("userFullName", (root, cb) -> cb.coalesce(root.get("userFullName"), root.get("username")));
+
     public Page<AuditLogResponse> search(AuditLogFilter filter, Pageable pageable) {
         Specification<AuditLog> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -128,11 +133,10 @@ public class AuditLogService {
             return cb.and(predicates.toArray(new Predicate[0]));
         };
 
-        Pageable sortedPageable = pageable.getSort().isSorted()
+        Pageable sorted = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "createdAt"));
-
-        return auditLogRepository.findAll(spec, sortedPageable).map(AuditLogResponse::from);
+        return SORT_KEYS.search(spec, sorted, auditLogRepository::findAll).map(AuditLogResponse::from);
     }
 
     public AuditLogResponse get(Long id) {

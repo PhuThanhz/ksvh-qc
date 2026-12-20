@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { formatDecimal } from '@/utils/format-number'
 import { FileExcelOutlined } from '@ant-design/icons'
 import { Button, Flex, Progress, Table, Typography } from 'antd'
@@ -122,7 +123,10 @@ export function InspectorProductivityTab() {
         <Table
           rowKey="inspectorId"
           dataSource={items}
-          columns={columns}
+          columns={withClientSort(columns, {
+            inspector: (r) => r.inspectorFullName,
+            completionRate: (r) => (r.totalAssigned > 0 ? r.completedInspections / r.totalAssigned : 0),
+          })}
           loading={isLoading}
           pagination={false}
           size="middle"

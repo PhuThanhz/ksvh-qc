@@ -18,6 +18,7 @@ import vn.ksvh.qc.inspection.domain.InspectionPlanRepository;
 import vn.ksvh.qc.inspection.domain.PlanAssignment;
 import vn.ksvh.qc.inspection.domain.PlanAssignmentRepository;
 import vn.ksvh.qc.inspection.domain.PlanStatus;
+import vn.ksvh.qc.inspection.domain.PlanView;
 import vn.ksvh.qc.inspection.dto.InspectionResponse;
 import vn.ksvh.qc.inspection.dto.PlanAssignmentRequest;
 import vn.ksvh.qc.inspection.dto.PlanCreateRequest;
@@ -56,9 +57,10 @@ public class InspectionPlanService {
     private final InspectionService inspectionService;
     private final ApplicationEventPublisher eventPublisher;
     private final InspectionPlanQueryService queryService;
+    private final PlanAssignmentChecker assignmentChecker;
 
-    public PageResponse<PlanResponse> search(String keyword, PlanStatus status, Pageable pageable) {
-        return queryService.search(keyword, status, pageable);
+    public PageResponse<PlanResponse> search(String keyword, PlanStatus status, PlanView view, LocalDate month, Pageable pageable) {
+        return queryService.search(keyword, status, view, month, pageable);
     }
 
     public PlanResponse get(Long id) {
@@ -140,6 +142,7 @@ public class InspectionPlanService {
         if (assignments.isEmpty()) {
             throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Kế hoạch phải có ít nhất một dòng phân công trước khi gửi duyệt");
         }
+        assignmentChecker.requireValid(p.getInspectionKind(), assignments);
         p.setStatus(PlanStatus.PENDING_APPROVAL);
         p.setRejectionReason(null);
         PlanResponse res = get(planRepository.saveAndFlush(p).getId());
@@ -157,6 +160,7 @@ public class InspectionPlanService {
         if (assignments.isEmpty()) {
             throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Kế hoạch không có dòng phân công nào");
         }
+        assignmentChecker.requireValid(p.getInspectionKind(), assignments);
 
         p.setStatus(PlanStatus.APPROVED);
         p.setApprovedBy(actorId);

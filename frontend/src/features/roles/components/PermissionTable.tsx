@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useMemo } from 'react'
@@ -48,7 +49,7 @@ export function PermissionTable({
       {
         title: 'Tên quyền',
         dataIndex: 'description',
-        width: 290,
+        width: 490,
         render: (d: string, p) => (
           <div>
             <span className="cell-title-link" onClick={() => onView(p)}>
@@ -63,7 +64,7 @@ export function PermissionTable({
       {
         title: 'Đường dẫn API',
         dataIndex: 'apiPath',
-        width: 240,
+        width: 270,
         render: (path: string) => (
           <Typography.Text style={{ fontFamily: 'var(--font-family-code)', fontSize: 13, color: '#334155' }}>
             {path}
@@ -73,7 +74,7 @@ export function PermissionTable({
       {
         title: 'Phương thức',
         dataIndex: 'method',
-        width: 110,
+        width: 140,
         render: (m: string) => (
           <span
             style={{
@@ -90,7 +91,7 @@ export function PermissionTable({
       {
         title: 'Phân hệ',
         dataIndex: 'module',
-        width: 200,
+        width: 220,
         render: (m: string) => (
           <div>
             <div style={{ fontWeight: 600, fontSize: 12.5, color: '#334155', fontFamily: 'var(--font-family-code)' }}>
@@ -129,9 +130,9 @@ export function PermissionTable({
         size="middle"
         loading={loading}
         dataSource={dataSource}
-        columns={columns}
+        columns={withClientSort(columns)}
         pagination={false}
-        scroll={{ x: 1050 }}
+        scroll={{ x: 1320 }}
       />
     </TableCard>
   )

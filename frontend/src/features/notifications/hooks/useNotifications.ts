@@ -7,6 +7,7 @@ export const NOTIFICATION_KEYS = {
   unreadCount: () => ['notifications', 'unread-count'] as const,
   preferences: () => ['notifications', 'preferences'] as const,
   telegram: () => ['notifications', 'telegram'] as const,
+  telegramGroups: () => ['notifications', 'telegram', 'groups'] as const,
 }
 
 export function useNotifications(page = 0, size = 20) {

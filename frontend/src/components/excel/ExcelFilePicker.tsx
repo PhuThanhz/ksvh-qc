@@ -1,9 +1,11 @@
-import { CheckCircleFilled, DownloadOutlined, FileExcelFilled, InboxOutlined } from '@ant-design/icons'
-import { Button, Flex, Typography, Upload } from 'antd'
-import { EXCEL_ACCEPT, EXCEL_GREEN, EXCEL_MAX_BYTES } from '@/components/excel/excel.constants'
+import { CloudUploadOutlined, DownloadOutlined, FileExcelFilled } from '@ant-design/icons'
+import { Button, Flex, Upload } from 'antd'
+import { EXCEL_ACCEPT, EXCEL_MAX_BYTES } from '@/components/excel/excel.constants'
 
 export interface ExcelFilePickerProps {
   sheets?: readonly string[]
+  /** Câu hướng dẫn cách khớp dòng với dữ liệu cũ; mặc định khớp theo mã. */
+  matchNote?: string
   downloading: boolean
   validating: boolean
   onDownloadTemplate: () => void
@@ -11,43 +13,42 @@ export interface ExcelFilePickerProps {
   onInvalid: (message: string) => void
 }
 
-const RULES = [
+const DEFAULT_MATCH_NOTE = 'Mã đã có trong hệ thống sẽ được cập nhật, mã mới sẽ được thêm.'
+const rules = (matchNote: string) => [
   'Dùng đúng file mẫu: giữ nguyên tên sheet và tiêu đề cột (cột có dấu * là bắt buộc).',
-  'Mã đã có trong hệ thống sẽ được cập nhật, mã mới sẽ được thêm.',
+  matchNote,
   'Hệ thống kiểm tra toàn bộ file trước; có lỗi ở bất kỳ dòng nào thì chưa ghi gì cả.',
 ]
 
 /** Bước 1 của nhập Excel: tải file mẫu và chọn file (.xlsx, ≤ 5 MB). */
-export function ExcelFilePicker({ sheets, downloading, validating, onDownloadTemplate, onPick, onInvalid }: ExcelFilePickerProps) {
+export function ExcelFilePicker({ sheets, matchNote = DEFAULT_MATCH_NOTE, downloading, validating, onDownloadTemplate, onPick, onInvalid }: ExcelFilePickerProps) {
   return (
-    <Flex vertical gap={16} className="excel-picker">
-      <div className="excel-picker__template-card">
-        <div className="excel-picker__icon-badge" aria-hidden="true">
-          <FileExcelFilled />
+    <Flex vertical gap={20} className="excel-picker">
+      <section>
+        <h3 className="excel-picker__title">Chưa có file mẫu?</h3>
+        <div className="excel-picker__template-card">
+          <div className="excel-picker__icon-badge" aria-hidden="true">
+            <FileExcelFilled />
+          </div>
+          <div className="excel-picker__template-text">
+            <div className="excel-picker__name">File mẫu Excel</div>
+            <div className="excel-picker__hint">
+              {sheets && sheets.length > 0 ? `Gồm: ${sheets.join(', ')}. ` : ''}Có sẵn hướng dẫn và ô chọn giá trị.
+            </div>
+          </div>
+          <Button
+            className="excel-picker__download-btn"
+            icon={<DownloadOutlined />}
+            loading={downloading}
+            onClick={onDownloadTemplate}
+          >
+            Tải về
+          </Button>
         </div>
-        <Flex vertical flex={1} style={{ minWidth: 220, gap: 2 }}>
-          <Typography.Text strong style={{ fontSize: 14.5, color: '#0f172a' }}>
-            Bước 1 · Tải file mẫu
-          </Typography.Text>
-          <Typography.Text style={{ fontSize: 13, color: '#475569', lineHeight: 1.45 }}>
-            File có sheet Hướng dẫn, ô chọn sẵn giá trị và ghi chú ở từng cột
-            {sheets && sheets.length > 0 ? ` · Gồm: ${sheets.join(', ')}` : ''}.
-          </Typography.Text>
-        </Flex>
-        <Button
-          className="excel-picker__download-btn"
-          icon={<DownloadOutlined />}
-          loading={downloading}
-          onClick={onDownloadTemplate}
-        >
-          Tải file mẫu
-        </Button>
-      </div>
+      </section>
 
-      <div>
-        <Typography.Text strong style={{ display: 'block', marginBottom: 8, fontSize: 14, color: '#0f172a' }}>
-          Bước 2 · Chọn file đã điền dữ liệu
-        </Typography.Text>
+      <section>
+        <h3 className="excel-picker__title">File đã điền dữ liệu</h3>
         <Upload.Dragger
           className="excel-picker__dragger"
           accept={EXCEL_ACCEPT}
@@ -62,23 +63,20 @@ export function ExcelFilePicker({ sheets, downloading, validating, onDownloadTem
           }}
         >
           <div className="excel-picker__drop-icon" aria-hidden="true">
-            <InboxOutlined />
+            <CloudUploadOutlined />
           </div>
           <p className="excel-picker__drop-title">
             {validating ? 'Đang kiểm tra file…' : 'Kéo thả file vào đây hoặc bấm để chọn'}
           </p>
           <p className="excel-picker__drop-hint">Định dạng .xlsx · Tối đa 5 MB · Tối đa 5.000 dòng mỗi sheet</p>
         </Upload.Dragger>
-      </div>
+      </section>
 
-      <div className="excel-picker__rules">
-        {RULES.map((r) => (
-          <div key={r} className="excel-picker__rule">
-            <CheckCircleFilled style={{ color: EXCEL_GREEN, flexShrink: 0, marginTop: 3 }} />
-            <span>{r}</span>
-          </div>
+      <ul className="excel-picker__rules">
+        {rules(matchNote).map((r) => (
+          <li key={r}>{r}</li>
         ))}
-      </div>
+      </ul>
     </Flex>
   )
 }

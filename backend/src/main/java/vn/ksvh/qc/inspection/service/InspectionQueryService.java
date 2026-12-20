@@ -1,5 +1,7 @@
 package vn.ksvh.qc.inspection.service;
 
+import java.time.Instant;
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -18,10 +20,12 @@ import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.shared.error.NotFoundException;
 import vn.ksvh.qc.shared.util.BusinessDates;
 import vn.ksvh.qc.shared.web.PageResponse;
+import vn.ksvh.qc.shared.web.SortKeys;
 import vn.ksvh.qc.user.api.UserAccountApi;
 import vn.ksvh.qc.user.api.UserSummary;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -38,22 +42,51 @@ public class InspectionQueryService {
     private final OrgUnitLookupApi orgUnitLookupApi;
     private final UserAccountApi userAccountApi;
     private final InspectionAccess access;
-    private final PlanAssignmentRepository planAssignmentRepository;
-    private final InspectionPlanRepository inspectionPlanRepository;
+    private final InspectionDueService dueService;
     private final Clock clock;
 
+    /** Điểm tuân thủ sau khiếu nại, giống InspectionResponse: lỗi đã huỷ bỏ tính là Đạt. */
+    private static final String SCORE_SQL = """
+            (select sum(case when ii.result = 'PASS' or d.id is not null then ii.base_impact else 0 end) * 100.0
+                    / nullif(sum(ii.base_impact), 0)
+               from inspection_items ii
+               left join findings d on d.inspection_item_id = ii.id and d.status = 'DISMISSED'
+              where ii.inspection_id = ? and ii.result in ('PASS', 'FAIL'))""";
+
+    private static final SortKeys<Inspection> SORT_KEYS = new SortKeys<Inspection>()
+            .fields("createdAt", "submittedAt", "code")
+            .rank("inspectionType", InspectionKind.class)
+            .rank("status", InspectionStatus.class)
+            .sql("restaurantName", String.class, "(select o.name from org_units o where o.id = ?)", "restaurantId")
+            .sql("inspectorName", String.class, "(select u.full_name from users u where u.id = ?)", "inspectorId")
+            .sql("templateName", String.class, "(select t.name from inspection_templates t where t.id = ?)", "templateId")
+            // Ngày hiện ở cột Ngày: đã nộp thì ngày nộp, chưa nộp thì hạn chấm, không có hạn thì ngày tạo
+            .sql("date", Instant.class, """
+                    coalesce(?, (select coalesce(a.deadline, p.end_date)::timestamptz from inspection_plan_assignments a
+                                   join inspection_plans p on p.id = a.plan_id where a.inspection_id = ? limit 1),
+                             (select p.end_date::timestamptz from inspection_plans p where p.id = ?), ?)""",
+                    "submittedAt", "id", "planId", "createdAt")
+            .sql("score", BigDecimal.class, "case when ? is null then null else " + SCORE_SQL + " end", "submittedAt", "id")
+            // Hạng: có lỗi M4 là Không đạt nên đứng dưới mọi phiếu khác, còn lại theo điểm
+            .sql("grade", BigDecimal.class, "case when ? is null then null else " + SCORE_SQL + """
+                     - (case when exists (select 1 from findings f where f.inspection_id = ? and f.status <> 'DISMISSED'
+                                             and f.risk_level_code = 'M4') then 1000 else 0 end) end""",
+                    "submittedAt", "id", "id");
+
     public PageResponse<InspectionResponse> search(String keyword, Long restaurantId, Long inspectorId,
-                                                  InspectionStatus status, Pageable pageable, CurrentUser user) {
+                                                  InspectionStatus status, boolean late, LocalDate month,
+                                                  Pageable pageable, CurrentUser user) {
         Specification<Inspection> spec = Specification.unrestricted();
         Specification<Inspection> scope = access.inspectionScope(user);
         if (scope != null) {
             spec = spec.and(scope);
         }
         if (StringUtils.hasText(keyword)) {
+            List<Long> matched = orgUnitLookupApi.findIdsByKeyword(keyword);
             String kw = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
             spec = spec.and((root, q, cb) -> cb.or(
                     cb.like(cb.lower(root.get("code")), kw),
-                    cb.like(cb.lower(root.get("inspectionType")), kw)
+                    matched.isEmpty() ? cb.disjunction() : root.get("restaurantId").in(matched)
             ));
         }
         if (restaurantId != null) {
@@ -65,8 +98,14 @@ public class InspectionQueryService {
         if (status != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), status));
         }
+        if (late) {
+            spec = spec.and(dueService.late());
+        }
+        if (month != null) {
+            spec = spec.and(dueService.inMonth(month));
+        }
 
-        var page = inspectionRepository.findAll(spec, pageable);
+        var page = SORT_KEYS.search(spec, pageable, inspectionRepository::findAll);
 
         var restaurantIds = page.getContent().stream().map(Inspection::getRestaurantId).distinct().toList();
         var inspectorIds = page.getContent().stream().map(Inspection::getInspectorId).distinct().toList();
@@ -106,6 +145,11 @@ public class InspectionQueryService {
             }
         }
 
+        Map<Long, Integer> dismissedWeights = inspectionIds.isEmpty() ? Map.of()
+                : inspectionItemRepository.sumDismissedWeightByInspectionIds(inspectionIds).stream()
+                        .collect(Collectors.toMap(r -> ((Number) r[0]).longValue(), r -> ((Number) r[1]).intValue()));
+        Map<Long, LocalDate> dueDates = dueService.dueDates(page.getContent());
+
         return PageResponse.of(page, i -> {
             String rName = restaurants.containsKey(i.getRestaurantId()) ? restaurants.get(i.getRestaurantId()).name() : null;
             String tName = i.getTemplateId() != null && templates.containsKey(i.getTemplateId()) ? templates.get(i.getTemplateId()).name() : null;
@@ -119,7 +163,8 @@ public class InspectionQueryService {
                     .toList();
             int[] s = itemSummaryMap.getOrDefault(i.getId(), new int[6]);
             return InspectionResponse.fromSummary(i, rName, tName, insName, totalRisk, maxRisk, tNames,
-                    s[0], s[1], s[2], s[3], s[4], s[5]);
+                    s[0], s[1], s[2], s[3], s[4], s[5], dismissedWeights.getOrDefault(i.getId(), 0))
+                    .withDueDate(dueDates.get(i.getId()));
         });
     }
 
@@ -158,7 +203,7 @@ public class InspectionQueryService {
         Map<Long, UserSummary> inspectors = userAccountApi.findSummaries(
                 list.stream().map(Inspection::getInspectorId).filter(Objects::nonNull).distinct().toList());
         Map<Long, CriterionGroupRef> topicGroups = criteriaLookupApi.findGroups(allTopicGroupIds);
-        Map<Long, java.time.LocalDate> dueDates = resolveDueDates(list);
+        Map<Long, LocalDate> dueDates = dueService.dueDates(list);
 
         Map<Long, int[]> itemSummaryMap = new HashMap<>();
         if (!inspectionIds.isEmpty()) {
@@ -187,7 +232,7 @@ public class InspectionQueryService {
             UserSummary ins = inspectors.get(i.getInspectorId());
             String insName = ins != null ? ins.fullName() : null;
             return InspectionResponse.fromSummary(i, rName, tName, insName, 0, null, tNames,
-                    s[0], s[1], s[2], s[3], s[4], s[5]).withDueDate(dueDates.get(i.getId()));
+                    s[0], s[1], s[2], s[3], s[4], s[5], 0).withDueDate(dueDates.get(i.getId()));
         }).sorted(MY_TASK_ORDER).toList();
     }
 
@@ -197,31 +242,10 @@ public class InspectionQueryService {
             .thenComparing(InspectionResponse::dueDate, Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(InspectionResponse::createdAt, Comparator.nullsLast(Comparator.naturalOrder()));
 
-    /** Hạn chấm theo phiếu: hạn riêng của dòng phân công, nếu không có thì ngày kết thúc kế hoạch. */
-    private Map<Long, java.time.LocalDate> resolveDueDates(List<Inspection> list) {
-        Map<Long, java.time.LocalDate> result = new HashMap<>();
-        if (list.isEmpty()) return result;
-        Map<Long, java.time.LocalDate> assignmentDeadlines = new HashMap<>();
-        for (PlanAssignment a : planAssignmentRepository.findByInspectionIdIn(list.stream().map(Inspection::getId).toList())) {
-            if (a.getDeadline() != null) assignmentDeadlines.put(a.getInspectionId(), a.getDeadline());
-        }
-        var planIds = list.stream().map(Inspection::getPlanId).filter(Objects::nonNull).distinct().toList();
-        Map<Long, java.time.LocalDate> planEnds = planIds.isEmpty() ? Map.of()
-                : inspectionPlanRepository.findAllById(planIds).stream()
-                        .filter(p -> p.getEndDate() != null)
-                        .collect(Collectors.toMap(InspectionPlan::getId, InspectionPlan::getEndDate));
-        for (Inspection i : list) {
-            java.time.LocalDate due = assignmentDeadlines.get(i.getId());
-            if (due == null && i.getPlanId() != null) due = planEnds.get(i.getPlanId());
-            if (due != null) result.put(i.getId(), due);
-        }
-        return result;
-    }
-
     public InspectionResponse get(Long id, CurrentUser user) {
         Inspection i = load(id);
         access.requireRead(i, user);
-        return toResponse(i);
+        return toResponse(i).withDueDate(dueService.dueDates(List.of(i)).get(id));
     }
 
     public InspectionResponse toResponse(Inspection i) {

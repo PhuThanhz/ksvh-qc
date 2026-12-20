@@ -3,7 +3,20 @@ import type { PageResponse } from '@/types/common.types'
 
 type Schemas = components['schemas']
 
+export type PlanView = 'PENDING' | 'RUNNING' | 'LATE' | 'DONE' | 'DRAFT'
+export type PlanViewCounts = Schemas['PlanViewCounts']
+export interface PlanListParams {
+  keyword?: string
+  status?: PlanStatus
+  view?: PlanView
+  /** Một ngày trong tháng cần xem (theo hạn hoàn thành). */
+  month?: string
+  page?: number
+  size?: number
+}
 export type PlanStatus = Schemas['PlanResponse']['status']
+/** Trạng thái hiển thị, máy chủ tính từ các phiếu. */
+export type PlanStage = Schemas['PlanResponse']['stage']
 export type InspectionStatus = NonNullable<Schemas['PlanAssignmentResponse']['inspectionStatus']>
 
 export type PlanAssignmentRequest = Omit<Schemas['PlanAssignmentRequest'], 'deadline'> & {

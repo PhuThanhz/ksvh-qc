@@ -8,6 +8,8 @@ interface Props {
   remediationPlan?: string
   remediationEvidenceUrls?: string
   remediationNote?: string
+  rootCause?: string
+  preventiveAction?: string
 }
 
 export function FindingRemediationInfo({
@@ -17,6 +19,8 @@ export function FindingRemediationInfo({
   remediationPlan,
   remediationEvidenceUrls,
   remediationNote,
+  rootCause,
+  preventiveAction,
 }: Props) {
   if (!findingId) return null
 
@@ -35,6 +39,8 @@ export function FindingRemediationInfo({
       {(remediationText || remediationImages.length > 0) && (
         <RemedyBlock label="Nhà hàng đã khắc phục" text={remediationText} images={remediationImages} />
       )}
+      {rootCause && <RemedyBlock label="Nguyên nhân" text={rootCause} images={[]} />}
+      {preventiveAction && <RemedyBlock label="Cách phòng tái diễn" text={preventiveAction} images={[]} />}
     </div>
   )
 }

@@ -1,79 +1,55 @@
-import { Card, Table, Tag } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import type { AppealReviewResponse, AppealVerdict, FindingResponse } from '@/features/inspections/inspection.types'
+import { UserAddOutlined } from '@ant-design/icons'
+import { useState } from 'react'
+import { DetailSection } from '@/components/feedback/detail'
+import { AddReviewersModal } from '@/features/inspections/components/AddReviewersModal'
+import { ReviewerRow } from '@/features/inspections/components/ReviewerRow'
+import { MAX_REVIEWERS } from '@/features/inspections/constants/reviewer'
+import type { AppealVerdict, FindingResponse } from '@/features/inspections/inspection.types'
+import { PERMISSIONS, usePermission } from '@/permissions'
 import { formatDate } from '@/utils/format-date'
 
 interface Props {
   finding: FindingResponse
 }
 
-const VERDICT_META: Record<AppealVerdict, { label: string; color: string }> = {
-  PENDING: { label: 'Chờ thẩm định', color: 'default' },
-  FINDING_VALID: { label: 'Giữ lỗi', color: 'volcano' },
-  FINDING_INVALID: { label: 'Bỏ lỗi', color: 'green' },
+const VERDICT_LABEL: Record<AppealVerdict, string> = {
+  PENDING: 'Chưa có ý kiến',
+  FINDING_VALID: 'Giữ lỗi',
+  FINDING_INVALID: 'Bỏ lỗi',
 }
 
+/** Hội đồng thẩm định: từng người và ý kiến; Trưởng nhóm / Quản lý KSVH mời thêm người khi đang xét. */
 export function FindingAppealReviewsCard({ finding }: Props) {
-  const reviews = finding.appealReviews
-  if (!reviews || reviews.length === 0) return null
+  const { can } = usePermission()
+  const [adding, setAdding] = useState(false)
+  const reviews = finding.appealReviews ?? []
+  const done = reviews.filter((r) => r.verdict !== 'PENDING').length
+  const canAdd = finding.status === 'APPEALED' && reviews.length < MAX_REVIEWERS && can(PERMISSIONS.FINDING.ASSIGN_REVIEWERS)
 
-  const columns: ColumnsType<AppealReviewResponse> = [
-    {
-      title: 'Thẩm định viên',
-      dataIndex: 'reviewerName',
-      key: 'reviewer',
-      render: (name: string, r) => (
-        <div>
-          <span style={{ fontWeight: 600 }}>{name || `Người dùng #${r.reviewerId}`}</span>
-          {r.ksvhRep ? (
-            <Tag color="blue" style={{ marginLeft: 6, fontSize: 11 }}>
-              Đại diện KSVH
-            </Tag>
-          ) : (
-            <Tag color="cyan" style={{ marginLeft: 6, fontSize: 11 }}>
-              OBM / Vận hành
-            </Tag>
-          )}
-        </div>
-      ),
-    },
-    {
-      title: 'Ý kiến thẩm định',
-      dataIndex: 'verdict',
-      key: 'verdict',
-      width: 130,
-      render: (v: AppealVerdict) => {
-        const meta = VERDICT_META[v] ?? { label: v, color: 'default' }
-        return <Tag color={meta.color}>{meta.label}</Tag>
-      },
-    },
-    {
-      title: 'Nhận xét / Căn cứ',
-      dataIndex: 'comment',
-      key: 'comment',
-      render: (c?: string) => c || '—',
-    },
-    {
-      title: 'Thời điểm',
-      dataIndex: 'reviewedAt',
-      key: 'reviewedAt',
-      width: 140,
-      render: (d?: string) => (d ? formatDate(d) : '—'),
-    },
-  ]
+  if (reviews.length === 0 && !canAdd) return null
 
   return (
-    <Card
-      size="small"
-      title={`Hội đồng thẩm định khiếu nại (Vòng ${finding.appealRound || 1} - ${reviews.length} người)`}
-    >
-      <Table
-        dataSource={reviews}
-        columns={columns}
-        rowKey="id"
-        pagination={false}
-        size="small"
-      />
-    </Card>
+    <DetailSection title={reviews.length > 0 ? `Người thẩm định · ${done}/${reviews.length} đã có ý kiến` : 'Chưa có người thẩm định'}>
+      <div className="reviewer-panel">
+        {reviews.map((r) => (
+          <div key={r.id} className="reviewer-row">
+            <ReviewerRow
+              name={r.reviewerName || `Người dùng #${r.reviewerId}`}
+              avatarKey={r.reviewerAvatarKey}
+              role={`${r.ksvhRep ? 'Phòng KSVH' : 'Quản lý vận hành (OBM)'}${r.reviewedAt ? ` · ${formatDate(r.reviewedAt)}` : ''}`}
+              note={r.comment ?? undefined}
+              trailing={<span className={`reviewer-row__verdict reviewer-row__verdict--${r.verdict.toLowerCase()}`}>{VERDICT_LABEL[r.verdict]}</span>}
+            />
+          </div>
+        ))}
+        {canAdd && (
+          <button type="button" className="reviewer-row reviewer-row--add" onClick={() => setAdding(true)}>
+            <span className="reviewer-row__avatar" aria-hidden="true"><UserAddOutlined /></span>
+            Mời thêm người thẩm định
+          </button>
+        )}
+      </div>
+      {canAdd && <AddReviewersModal open={adding} finding={finding} onClose={() => setAdding(false)} />}
+    </DetailSection>
   )
 }

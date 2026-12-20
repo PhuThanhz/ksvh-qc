@@ -1,34 +1,54 @@
-import { Button, Flex, Form, Input, Select } from 'antd'
+import { Button, DatePicker, Flex, Form, Input } from 'antd'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import dayjs from 'dayjs'
 import { useCallback, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { AdvancedFilter } from '@/components/data-entry/AdvancedFilter'
 import { FormSection } from '@/components/data-entry/FormSection'
 import { SheetForm } from '@/components/data-entry/SheetForm'
 import { SheetModal } from '@/components/feedback/SheetModal'
 import { PageContainer } from '@/components/layout/PageContainer'
+import { ViewTabs } from '@/components/layout/ViewTabs'
+import { InspectionDetailModal } from '@/features/inspections/components/InspectionDetailModal'
 import { PlanDetailModal } from '@/features/inspections/components/PlanDetailModal'
 import { PlanFormModal } from '@/features/inspections/components/PlanFormModal'
 import { PlanTable } from '@/features/inspections/components/PlanTable'
-import { usePlanActions, usePlans } from '@/features/inspections/hooks/useInspectionData'
-import type { PlanResponse, PlanStatus } from '@/features/inspections/inspection.types'
+import { planWarnings } from '@/features/inspections/components/planReview.utils'
+import { planViewTabs } from '@/features/inspections/constants/status'
+import { usePlanActions, usePlans, usePlanViewCounts } from '@/features/inspections/hooks/useInspectionData'
+import type { PlanResponse, PlanView } from '@/features/inspections/inspection.types'
 import { useConfirm } from '@/hooks/useConfirm'
+import { useLinkedDetail } from '@/hooks/useLinkedDetail'
 import { useListParams } from '@/hooks/useListParams'
 import { useNotify } from '@/hooks/useNotify'
-import { PERMISSIONS, ProtectedAction } from '@/permissions'
+import { PERMISSIONS, ProtectedAction, usePermission } from '@/permissions'
 
 interface Filters extends Record<string, unknown> {
   keyword?: string
-  status?: PlanStatus
+  view?: PlanView
+  month?: string
 }
 
+const VIEWS: readonly string[] = ['PENDING', 'RUNNING', 'LATE', 'DONE', 'DRAFT'] satisfies PlanView[]
+
 export function PlanListPage() {
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<Filters>()
+  const [searchParams] = useSearchParams()
+  // Tab mở sẵn từ link ở Tổng quan (?view=PENDING); chỉ đọc lúc vào trang
+  const [initialFilters] = useState<Filters>(() => {
+    const view = searchParams.get('view') ?? ''
+    return VIEWS.includes(view) ? { view: view as PlanView } : {}
+  })
+  const { params, filters, setFilter, setFilters, onTableChange } = useListParams<Filters>(initialFilters)
   const plans = usePlans(params)
+  const counts = usePlanViewCounts()
   const { submit, approve, reject, remove } = usePlanActions()
   const confirm = useConfirm()
   const notify = useNotify()
 
   const [modal, setModal] = useState<{ open: boolean; plan?: PlanResponse }>({ open: false })
-  const [viewing, setViewing] = useState<PlanResponse>()
+  const [viewingId, setViewingId] = useLinkedDetail('plan')
+  const [inspectionId, setInspectionId] = useState<number>()
+  const { can } = usePermission()
   const [rejectDialog, setRejectDialog] = useState<{ open: boolean; plan?: PlanResponse; reason: string }>({
     open: false,
     reason: '',
@@ -40,7 +60,7 @@ export function PlanListPage() {
     async (p: PlanResponse) => {
       const ok = await confirm({
         title: 'Gửi phê duyệt kế hoạch',
-        content: `Gửi kế hoạch "${p.title}" (${p.planCode}) lên cấp trên phê duyệt?`,
+        content: [`Gửi kế hoạch "${p.title}" (${p.assignmentCount} nhà hàng) lên cấp trên phê duyệt?`, ...planWarnings(p)].join(' '),
         okText: 'Gửi duyệt',
       })
       if (!ok) return
@@ -58,13 +78,13 @@ export function PlanListPage() {
     async (p: PlanResponse) => {
       const ok = await confirm({
         title: 'Phê duyệt kế hoạch',
-        content: `Phê duyệt kế hoạch "${p.title}" (${p.planCode})?`,
+        content: [`Duyệt "${p.title}" và tạo phiếu cho ${p.assignmentCount} nhà hàng?`, ...planWarnings(p)].join(' '),
         okText: 'Phê duyệt',
       })
       if (!ok) return
       try {
         await approve.mutateAsync(p.id)
-        notify.success('Đã phê duyệt kế hoạch')
+        notify.success(`Đã duyệt kế hoạch và tạo phiếu cho ${p.assignmentCount} nhà hàng`)
       } catch (err: unknown) {
         notify.error((err as { message?: string })?.message ?? 'Không thể phê duyệt')
       }
@@ -109,7 +129,6 @@ export function PlanListPage() {
   return (
     <PageContainer
       title="Kế hoạch kiểm soát vận hành"
-      subtitle="Lập kế hoạch kiểm tra định kỳ hoặc đột xuất, phân công chuyên viên và phê duyệt; duyệt xong hệ thống tự sinh phiếu chấm."
       extra={
         <ProtectedAction access={PERMISSIONS.PLAN.CREATE}>
           <Button type="primary" onClick={() => setModal({ open: true })}>
@@ -121,42 +140,46 @@ export function PlanListPage() {
       <Flex vertical gap={16}>
         <AdvancedFilter
           search={{
-            placeholder: 'Tìm theo mã hoặc tiêu đề kế hoạch...',
+            placeholder: 'Tìm theo tên nhà hàng, mã hoặc tiêu đề kế hoạch...',
             value: filters.keyword,
             onSearch,
           }}
-          activeCount={activeFilterCount}
-          onReset={resetFilters}
+          activeCount={[filters.keyword, filters.month].filter(Boolean).length}
+          onReset={() => setFilters({ keyword: undefined, month: undefined })}
         >
-          <Select
-            placeholder="Trạng thái"
-            allowClear
-            value={filters.status}
-            onChange={(v) => setFilter('status', v)}
+          <DatePicker
+            picker="month"
+            placeholder="Tháng"
+            format="MM/YYYY"
+            value={filters.month ? dayjs(filters.month) : null}
+            onChange={(d) => setFilter('month', d?.startOf('month').format('YYYY-MM-DD'))}
             style={{ width: 160 }}
-            options={[
-              { value: 'DRAFT', label: 'Bản nháp' },
-              { value: 'PENDING_APPROVAL', label: 'Chờ duyệt' },
-              { value: 'APPROVED', label: 'Đã duyệt' },
-              { value: 'REJECTED', label: 'Từ chối' },
-            ]}
           />
         </AdvancedFilter>
 
-        <PlanTable
-          data={plans.data?.items}
-          loading={plans.isLoading}
-          currentPage={params.page}
-          pageSize={params.size}
-          totalItems={plans.data?.totalItems}
-          onPageChange={(p, s) => onTableChange({ page: p - 1, size: s })}
-          onView={setViewing}
-          onEdit={(plan) => setModal({ open: true, plan })}
-          onSubmit={onSubmitPlan}
-          onApprove={onApprovePlan}
-          onReject={(plan) => setRejectDialog({ open: true, plan, reason: '' })}
-          onDelete={onDeletePlan}
+        <ViewTabs
+          items={planViewTabs(counts.data)}
+          activeKey={filters.view ?? 'ALL'}
+          onChange={(key) => setFilter('view', key === 'ALL' ? undefined : (key as PlanView))}
         />
+
+        {plans.isError && !plans.data ? (
+          <ErrorState onRetry={() => void plans.refetch()} />
+        ) : (
+          <PlanTable
+            data={plans.data?.items}
+            loading={plans.isLoading}
+            currentPage={params.page}
+            pageSize={params.size}
+            totalItems={plans.data?.totalItems}
+            onPageChange={(p, s, sort) => onTableChange({ page: p - 1, size: s, ...(sort ? { sort } : {}) })}
+            onView={(plan) => setViewingId(plan.id)}
+            onEdit={(plan) => setModal({ open: true, plan })}
+            onSubmit={onSubmitPlan}
+            onDelete={onDeletePlan}
+            onOpenInspection={can(PERMISSIONS.INSPECTION.READ_ALL) ? setInspectionId : undefined}
+          />
+        )}
       </Flex>
 
       <PlanFormModal
@@ -166,13 +189,16 @@ export function PlanListPage() {
       />
 
       <PlanDetailModal
-        open={Boolean(viewing)}
-        planId={viewing?.id}
-        onClose={() => setViewing(undefined)}
+        open={Boolean(viewingId)}
+        planId={viewingId}
+        startWithLate={filters.view === 'LATE'}
+        onClose={() => setViewingId(undefined)}
         onSubmit={onSubmitPlan}
         onApprove={onApprovePlan}
         onReject={(plan) => setRejectDialog({ open: true, plan, reason: '' })}
       />
+
+      <InspectionDetailModal open={inspectionId !== undefined} inspectionId={inspectionId} onClose={() => setInspectionId(undefined)} />
 
       <SheetModal
         open={rejectDialog.open}

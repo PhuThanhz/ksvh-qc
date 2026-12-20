@@ -23,8 +23,8 @@ interface Props {
 
 type Mode = 'lowest' | 'highest'
 
-const TOP = 10
-const ROW_HEIGHT = 30
+const TOP = 5
+const ROW_HEIGHT = 40
 const PASS_THRESHOLD = 85
 const GOOD_THRESHOLD = 90
 
@@ -33,7 +33,7 @@ const bandColor = (score: number) =>
   score >= GOOD_THRESHOLD ? CHART_COLORS.status.good : score >= PASS_THRESHOLD ? CHART_COLORS.series[0] : CHART_COLORS.status.serious
 
 /**
- * Điểm tuân thủ theo nhà hàng (Slide 1 PDF KSVH): chỉ hiện 10 cơ sở thấp nhất (mặc định – cần chú ý) hoặc cao nhất,
+ * Điểm tuân thủ theo nhà hàng (Slide 1 PDF KSVH): chỉ hiện 5 cơ sở thấp nhất (mặc định – cần chú ý) hoặc cao nhất,
  * trục co theo dữ liệu để thấy rõ chênh lệch, tô màu theo mức. Danh sách đủ xem ở Báo cáo › Xếp hạng nhà hàng.
  */
 export function RestaurantComplianceChart({ data, periodLabel, loading, onSelectRestaurant, onViewAll }: Props) {
@@ -81,7 +81,7 @@ export function RestaurantComplianceChart({ data, periodLabel, loading, onSelect
         data: shown.map((r) => r.name),
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { ...axisLabel, fontSize: 12, color: CHART_COLORS.text, width: isPhone ? 120 : 200, overflow: 'truncate' },
+        axisLabel: { ...axisLabel, fontSize: 12, color: CHART_COLORS.text, width: isPhone ? 120 : 180, overflow: 'truncate' },
       },
       series: [
         {

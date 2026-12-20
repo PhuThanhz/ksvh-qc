@@ -106,7 +106,7 @@ public class ReportController {
     // 6. Xuất PDF phiếu chấm và Biên bản M4
     @GetMapping("/inspections/{id}/export-pdf")
     @PreAuthorize("hasAnyAuthority('" + PermissionCodes.REPORT_READ + "', '" + PermissionCodes.INSPECTION_READ_ALL + "', '" + PermissionCodes.INSPECTION_READ_OWN + "')")
-    @Operation(summary = "Xuất PDF phiếu kiểm tra đầy đủ (kèm checkin GPS, kết quả từng tiêu chí và lỗi phát hiện)")
+    @Operation(summary = "Xuất PDF biên bản kiểm tra (thông tin, kết quả, tiêu chí không đạt kèm ảnh, phần ký tên)")
     public ResponseEntity<byte[]> exportInspectionPdf(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         CurrentUser user = CurrentUser.from(jwt);
         if (!user.has(PermissionCodes.REPORT_READ)) {

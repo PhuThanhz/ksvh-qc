@@ -72,7 +72,7 @@ export function InspectionReport({ inspection, items, loading, storeView, onBack
               <button type="button" disabled={isPending} onClick={() => void confirmRead(inspection)}>Xác nhận đã xem</button>
             </div>
           )}
-          <ExecutionPriorFindingsBanner restaurantId={inspection.restaurantId} currentInspectionId={inspection.id} />
+          <ExecutionPriorFindingsBanner restaurantId={inspection.restaurantId} currentInspectionId={inspection.id} defaultExpanded />
         </aside>
 
         <div className="qc-report__main">

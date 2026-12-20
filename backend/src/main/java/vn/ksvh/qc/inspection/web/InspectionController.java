@@ -1,5 +1,8 @@
 package vn.ksvh.qc.inspection.web;
 
+import io.swagger.v3.oas.annotations.Parameter;
+import vn.ksvh.qc.inspection.dto.InspectionCounts;
+import vn.ksvh.qc.inspection.service.InspectionDueService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -29,6 +32,7 @@ public class InspectionController {
 
     private final InspectionService service;
     private final SurpriseInspectionSuggestionService suggestionService;
+    private final InspectionDueService dueService;
 
     /** Gợi ý nơi nên kiểm tra đột xuất: không cho CHT / OBM xem, vì sẽ biết trước nơi sắp bị kiểm tra. */
     @GetMapping("/surprise-suggestions")
@@ -44,9 +48,19 @@ public class InspectionController {
             @RequestParam(required = false) Long restaurantId,
             @RequestParam(required = false) Long inspectorId,
             @RequestParam(required = false) InspectionStatus status,
+            @RequestParam(defaultValue = "false") boolean late,
+            @Parameter(description = "Một ngày bất kỳ trong tháng cần xem: theo ngày nộp, chưa nộp thì theo hạn chấm")
+            @RequestParam(required = false) java.time.LocalDate month,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
             @AuthenticationPrincipal Jwt jwt) {
-        return service.search(keyword, restaurantId, inspectorId, status, pageable, CurrentUser.from(jwt));
+        return service.search(keyword, restaurantId, inspectorId, status, late, month, pageable, CurrentUser.from(jwt));
+    }
+
+    /** Số phiếu từng tab còn việc, chỉ tính phiếu người dùng được xem. */
+    @GetMapping("/counts")
+    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.INSPECTION_READ_ALL + "', '" + PermissionCodes.INSPECTION_READ_OWN + "')")
+    public InspectionCounts counts(@AuthenticationPrincipal Jwt jwt) {
+        return dueService.counts(CurrentUser.from(jwt));
     }
 
     @GetMapping("/my-tasks")

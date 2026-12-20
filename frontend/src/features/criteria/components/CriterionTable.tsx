@@ -27,7 +27,7 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
     <DataTable<Criterion>
       {...props}
       rowKey="id"
-      scroll={{ x: 1080 }}
+      scroll={{ x: 1640 }}
       mobileRender={(c) => (
         <MobileRecordCard
           code={<span className="code-tag--blue">{c.code}</span>}
@@ -66,7 +66,7 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'code',
           key: 'code',
           sorter: true,
-          width: 120,
+          width: 160,
           render: (code: string) => <span className="code-tag--blue">{code}</span>,
         },
         {
@@ -74,7 +74,7 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'groupName',
           key: 'groupName',
           sorter: true,
-          width: 190,
+          width: 510,
           render: (groupName: string, c: Criterion) => (
             <ClampText
               className={onFilterGroup ? 'cell-filter-link' : undefined}
@@ -89,7 +89,7 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'name',
           key: 'name',
           sorter: true,
-          width: 330,
+          width: 480,
           render: (name: string, c: Criterion) => (
             // width 0 + minWidth 100%: dòng phụ dài không kéo giãn cột, chừa chỗ cho Ảnh hưởng và Trạng thái.
             <Flex vertical style={{ width: 0, minWidth: '100%' }}>
@@ -108,6 +108,8 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
         {
           title: 'Trạng thái',
           dataIndex: 'active',
+          key: 'active',
+          sorter: true,
           width: 140,
           render: (a: boolean) => <StatusBadge status={a ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         },

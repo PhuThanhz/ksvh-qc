@@ -1,8 +1,8 @@
 import type { ViewTabItem } from '@/components/layout/ViewTabs'
 import type { BadgeTone } from '@/components/data-display/StatusBadge'
 import type { FindingEventAction, FindingStatus } from '../finding.types'
-import type { ItemResult } from '../inspection.types'
-import type { InspectionStatus, PlanStatus } from '../plan.types'
+import type { InspectionCounts, ItemResult } from '../inspection.types'
+import type { InspectionStatus, PlanStage, PlanViewCounts } from '../plan.types'
 
 export interface StatusMeta {
   label: string
@@ -10,11 +10,14 @@ export interface StatusMeta {
   color: string
 }
 
-export const PLAN_STATUS_META: Record<PlanStatus, StatusMeta> = {
+/** Tên theo sơ đồ "Luồng trạng thái Kế hoạch" (25/09/2026); "Bản nháp" là của phần mềm. */
+export const PLAN_STAGE_META: Record<PlanStage, StatusMeta> = {
   DRAFT: { label: 'Bản nháp', tone: 'default', color: 'default' },
-  PENDING_APPROVAL: { label: 'Chờ duyệt', tone: 'warning', color: 'warning' },
-  APPROVED: { label: 'Đã duyệt', tone: 'success', color: 'success' },
-  REJECTED: { label: 'Từ chối', tone: 'danger', color: 'error' },
+  PENDING_APPROVAL: { label: 'Chờ duyệt phân công', tone: 'warning', color: 'warning' },
+  REJECTED: { label: 'Từ chối phân công', tone: 'danger', color: 'error' },
+  APPROVED: { label: 'Đã duyệt phân công', tone: 'default', color: 'default' },
+  IN_PROGRESS: { label: 'Đang thực hiện', tone: 'processing', color: 'processing' },
+  COMPLETED: { label: 'Hoàn thành', tone: 'success', color: 'success' },
 }
 
 export const INSPECTION_STATUS_META: Record<InspectionStatus, StatusMeta> = {
@@ -41,32 +44,51 @@ export const FINDING_EVENT_ACTION_META: Record<FindingEventAction, StatusMeta> =
   CREATED: { label: 'Ghi nhận điểm không phù hợp', tone: 'default', color: 'gray' },
   CONFIRMED: { label: 'Xác nhận vi phạm', tone: 'default', color: 'gray' },
   APPEALED: { label: 'Gửi khiếu nại', tone: 'warning', color: 'gray' },
+  APPEAL_REVIEWERS_ADDED: { label: 'Mời thêm người thẩm định', tone: 'processing', color: 'gray' },
   APPEAL_REVIEWED: { label: 'Thẩm định viên cho ý kiến', tone: 'processing', color: 'blue' },
-  APPEAL_MEETING: { label: 'Chuyển sang họp thống nhất (bất đồng ý kiến)', tone: 'warning', color: 'magenta' },
-  APPEAL_UPHELD: { label: 'Bác khiếu nại (Giữ nguyên vi phạm)', tone: 'danger', color: 'gray' },
-  APPEAL_DISMISSED: { label: 'Chấp thuận khiếu nại (Huỷ bỏ vi phạm)', tone: 'success', color: 'green' },
+  APPEAL_MEETING: { label: 'Chuyển sang họp thống nhất', tone: 'warning', color: 'magenta' },
+  APPEAL_UPHELD: { label: 'Bác khiếu nại, giữ nguyên lỗi', tone: 'danger', color: 'gray' },
+  APPEAL_DISMISSED: { label: 'Chấp thuận khiếu nại, bỏ lỗi', tone: 'success', color: 'green' },
   REMEDIATION_PLANNED: { label: 'Lập biện pháp khắc phục (quy trình cũ)', tone: 'processing', color: 'gray' },
   REMEDIATION_SUBMITTED: { label: 'Đánh dấu đã khắc phục', tone: 'processing', color: 'gray' },
-  VERIFY_PASSED: { label: 'Thẩm tra đạt (Đóng hồ sơ)', tone: 'success', color: 'green' },
+  VERIFY_PASSED: { label: 'Thẩm tra đạt, đóng lỗi', tone: 'success', color: 'green' },
   VERIFY_FAILED: { label: 'Thẩm tra không đạt', tone: 'danger', color: 'red' },
-  OVERDUE: { label: 'Quá hạn khắc phục (+1 tần suất vi phạm)', tone: 'danger', color: 'red' },
+  OVERDUE: { label: 'Quá hạn khắc phục, tần suất +1', tone: 'danger', color: 'red' },
 }
 
-export const INSPECTION_STATUS_TABS: { value: string; label: string }[] = [
-  { value: 'ALL', label: 'Tất cả' },
-  { value: 'ASSIGNED', label: 'Đã phân công' },
-  { value: 'IN_PROGRESS', label: 'Đang đánh giá' },
-  { value: 'SUBMITTED', label: 'Đã nộp' },
-  { value: 'AWAITING_ACK', label: 'Chờ cơ sở xác nhận' },
-  { value: 'COMPLETED', label: 'Hoàn thành' },
-  { value: 'CANCELLED', label: 'Đã huỷ' },
-]
+/** Tab của trang Biên bản. "Trễ hạn" là phiếu chưa nộp đã qua hạn chấm; chỉ tab này có huy hiệu đỏ. */
+export function inspectionTabs(counts?: InspectionCounts): ViewTabItem[] {
+  return [
+    { key: 'ALL', label: 'Tất cả' },
+    { key: 'LATE', label: 'Trễ hạn', count: counts?.late || undefined },
+    { key: 'ASSIGNED', label: withCount('Đã phân công', counts?.assigned) },
+    { key: 'IN_PROGRESS', label: withCount('Đang đánh giá', counts?.inProgress) },
+    { key: 'SUBMITTED', label: withCount('Đã nộp', counts?.submitted) },
+    { key: 'AWAITING_ACK', label: withCount('Chờ xác nhận', counts?.awaitingAck) },
+    { key: 'COMPLETED', label: 'Hoàn thành' },
+    { key: 'CANCELLED', label: 'Đã huỷ' },
+  ]
+}
 
 export const ITEM_RESULT_META: Record<ItemResult, StatusMeta> = {
   PASS: { label: 'Đạt', tone: 'success', color: 'success' },
   FAIL: { label: 'Không đạt', tone: 'danger', color: 'error' },
   NA: { label: 'K/A', tone: 'default', color: 'default' },
   UNRATED: { label: 'Chưa chấm', tone: 'warning', color: 'warning' },
+}
+
+const withCount = (label: string, count?: number) => (count ? `${label} (${count})` : label)
+
+/** Tab của trang Kế hoạch, theo việc cần làm. "Đang triển khai" gồm kế hoạch đã duyệt chưa hoàn thành, "Trễ hạn" là một phần của nó. Huy hiệu đỏ chỉ dành cho việc phải xử lý. */
+export function planViewTabs(counts?: PlanViewCounts): ViewTabItem[] {
+  return [
+    { key: 'ALL', label: 'Tất cả' },
+    { key: 'PENDING', label: 'Chờ duyệt', count: counts?.pending || undefined },
+    { key: 'RUNNING', label: withCount('Đang triển khai', counts?.running) },
+    { key: 'LATE', label: 'Trễ hạn', count: counts?.late || undefined },
+    { key: 'DONE', label: withCount('Hoàn thành', counts?.done) },
+    { key: 'DRAFT', label: withCount('Nháp, bị từ chối', counts?.draft) },
+  ]
 }
 
 /** Tab trạng thái của danh sách lỗi (đặt dưới bộ lọc, trên bảng). */

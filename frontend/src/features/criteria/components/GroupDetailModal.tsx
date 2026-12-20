@@ -1,6 +1,13 @@
-import { AppstoreOutlined, ArrowRightOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
-import { Button, Col, Empty, Flex, Input, Row, Space, Table, Typography } from 'antd'
-import { DetailDrawer } from '@/components/feedback/detail'
+import { withClientSort } from '@/utils/table-sort'
+import {
+  AppstoreOutlined,
+  ArrowRightOutlined,
+  EditOutlined,
+  PlusOutlined,
+  SearchOutlined,
+} from '@ant-design/icons'
+import { Button, Empty, Flex, Input, Space, Table } from 'antd'
+import { DetailDrawer, DetailSection } from '@/components/feedback/detail'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
@@ -68,11 +75,16 @@ export function GroupDetailModal({
       icon={<AppstoreOutlined />}
       title={
         <Flex align="center" gap={10} wrap="wrap">
-          <span style={{ color: '#0f172a', fontWeight: 700 }}>Chi tiết nhóm tiêu chí: {group.name}</span>
+          <span>{group.name}</span>
           <span className="code-tag--blue">{group.code}</span>
           <StatusBadge status={group.active ? 'active' : 'inactive'} meta={ACTIVE_META} />
         </Flex>
       }
+      stats={[
+        { label: 'Số tiêu chí', value: totalCount },
+        { label: 'Thứ tự', value: group.sortOrder },
+        { label: 'Công ty áp dụng', value: group.companyName ?? 'Toàn hệ thống' },
+      ]}
       actions={
         <Space wrap>
           <Button icon={<ArrowRightOutlined />} onClick={() => { onClose(); navigate(`${ROUTES.admin.criteria}?groupId=${group.id}`) }}>
@@ -95,157 +107,94 @@ export function GroupDetailModal({
         </Space>
       }
     >
-      <div style={{ marginTop: 8 }}>
-        {/* Khối tóm tắt thông tin nhóm chuẩn Apple card: Nền trắng tinh, nhãn xám nét, chữ đen tuyền */}
-        <div
-          style={{
-            background: '#ffffff',
-            borderRadius: 16,
-            border: '1px solid rgba(15, 23, 42, 0.08)',
-            padding: '18px 22px',
-            marginBottom: 18,
-            boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02)',
-          }}
-        >
-          <Row gutter={[24, 14]} align="middle">
-            <Col xs={12} sm={5}>
-              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', marginBottom: 4 }}>
-                Mã nhóm
-              </div>
-              <div>
-                <span className="code-tag--blue">{group.code}</span>
-              </div>
-            </Col>
-            <Col xs={12} sm={4}>
-              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', marginBottom: 4 }}>
-                Thứ tự
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>
-                #{group.sortOrder}
-              </div>
-            </Col>
-            <Col xs={12} sm={5}>
-              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', marginBottom: 4 }}>
-                Số lượng tiêu chí
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>
-                {totalCount} tiêu chí
-              </div>
-            </Col>
-            <Col xs={12} sm={6}>
-              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', marginBottom: 4 }}>
-                Công ty áp dụng
-              </div>
-              <div style={{ fontSize: 13.5, fontWeight: 600, color: '#0f172a' }}>
-                {group.companyName ?? 'Dùng chung toàn hệ thống'}
-              </div>
-            </Col>
-            <Col xs={12} sm={4}>
-              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#64748b', marginBottom: 4 }}>
-                Trạng thái
-              </div>
-              <div>
-                <StatusBadge status={group.active ? 'active' : 'inactive'} meta={ACTIVE_META} />
-              </div>
-            </Col>
-          </Row>
-        </div>
-
-        {/* Khối danh sách tiêu chí */}
-        <div
-          style={{
-            background: '#ffffff',
-            borderRadius: 16,
-            border: '1px solid rgba(15, 23, 42, 0.08)',
-            padding: '18px 20px',
-            boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.04)',
-          }}
-        >
-          <Flex justify="space-between" align="center" style={{ marginBottom: 14 }} wrap="wrap" gap={12}>
-            <Typography.Text strong style={{ fontSize: 15, color: '#0f172a' }}>
-              Danh sách tiêu chí thuộc nhóm ({totalCount})
-            </Typography.Text>
-            <Input
-              size="middle"
-              prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
-              placeholder="Tìm theo mã hoặc tên tiêu chí..."
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              allowClear
-              style={{ width: 280, borderRadius: 8 }}
-            />
-          </Flex>
-
-          <Table<Criterion>
-            rowKey="id"
-            size="small"
-            loading={isLoading}
-            dataSource={filteredList}
-            pagination={{ pageSize: 20, showSizeChanger: true, size: 'small' }}
-            locale={{ emptyText: <Empty description="Nhóm này chưa có tiêu chí nào" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
-            columns={[
-              { title: '#', key: 'idx', width: 44, align: 'center', render: (_, __, i) => i + 1 },
-              {
-                title: 'Mã tiêu chí',
-                dataIndex: 'code',
-                key: 'code',
-                width: 120,
-                className: 'col-code',
-                render: (code: string) => <span className="code-tag--blue">{code}</span>,
-              },
-              {
-                title: 'Nội dung tiêu chí kiểm soát',
-                dataIndex: 'name',
-                key: 'name',
-                render: (name: string, c) => (
-                  <div>
-                    <div style={{ fontWeight: 600, color: c.active ? '#0f172a' : '#94a3b8', fontSize: 13.5, textDecoration: c.active ? 'none' : 'line-through' }}>
-                      {name}
-                    </div>
-                    {c.checkMethod && (
-                      <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
-                        {c.checkMethod}
-                      </div>
-                    )}
-                  </div>
-                ),
-              },
-              {
-                title: 'Mức độ ảnh hưởng',
-                dataIndex: 'baseImpact',
-                key: 'baseImpact',
-                width: 130,
-                align: 'center',
-                render: (val: number) => <ImpactTag value={val} />,
-              },
-              {
-                title: 'Trạng thái',
-                dataIndex: 'active',
-                key: 'active',
-                width: 140,
-                render: (act: boolean) => <StatusBadge status={act ? 'active' : 'inactive'} meta={ACTIVE_META} />,
-              },
-              {
-                title: 'Thao tác',
-                key: 'actions',
-                width: actionColumnWidth(2),
-                className: 'col-actions',
-                align: 'center' as const,
-                render: (_, c) => (
-                  <TableActions
-                    recordName={c.name}
-                    onView={onViewCriterion ? () => onViewCriterion(c) : undefined}
-                    viewLabel="Xem chi tiết tiêu chí"
-                    onEdit={onEditCriterion ? () => { onClose(); onEditCriterion(c) } : undefined}
-                    editLabel="Chỉnh sửa tiêu chí"
-                    editAccess={PERMISSIONS.CRITERIA.MANAGE}
-                  />
-                ),
-              },
-            ]}
+      <DetailSection
+        flush
+        title="Tiêu chí trong nhóm"
+        extra={
+          <Input
+            className="detail-search"
+            prefix={<SearchOutlined />}
+            placeholder="Tìm theo mã hoặc tên"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            allowClear
           />
-        </div>
-      </div>
+        }
+      >
+        <Table<Criterion>
+          rowKey="id"
+          className="table-even"
+          tableLayout="fixed"
+          scroll={{ x: 900 }}
+          size="small"
+          loading={isLoading}
+          dataSource={filteredList}
+          pagination={{ pageSize: 20, hideOnSinglePage: true, size: 'small' }}
+          locale={{ emptyText: <Empty description="Nhóm này chưa có tiêu chí nào" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
+          columns={withClientSort<Criterion>([
+            { title: '#', key: 'idx', width: 44, align: 'center', render: (_, __, i) => i + 1 },
+            {
+              title: 'Mã tiêu chí',
+              dataIndex: 'code',
+              key: 'code',
+              width: 150,
+              className: 'col-code',
+              render: (code: string) => <span className="code-tag--blue">{code}</span>,
+            },
+            {
+              title: 'Nội dung tiêu chí kiểm soát',
+              dataIndex: 'name',
+              key: 'name',
+              render: (name: string, c) => (
+                <div>
+                  <div style={{ fontWeight: 600, color: c.active ? '#0f172a' : '#94a3b8', fontSize: 13.5, textDecoration: c.active ? 'none' : 'line-through' }}>
+                    {name}
+                  </div>
+                  {c.checkMethod && (
+                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
+                      {c.checkMethod}
+                    </div>
+                  )}
+                </div>
+              ),
+            },
+            {
+              title: 'Mức độ ảnh hưởng',
+              dataIndex: 'baseImpact',
+              key: 'baseImpact',
+              // Mở ra thấy ngay tiêu chí ảnh hưởng nặng nhất
+              defaultSortOrder: 'descend',
+              width: 170,
+              align: 'center',
+              render: (val: number) => <ImpactTag value={val} />,
+            },
+            {
+              title: 'Trạng thái',
+              dataIndex: 'active',
+              key: 'active',
+              width: 140,
+              render: (act: boolean) => <StatusBadge status={act ? 'active' : 'inactive'} meta={ACTIVE_META} />,
+            },
+            {
+              title: 'Thao tác',
+              key: 'actions',
+              width: actionColumnWidth(2),
+              className: 'col-actions',
+              align: 'center' as const,
+              render: (_, c) => (
+                <TableActions
+                  recordName={c.name}
+                  onView={onViewCriterion ? () => onViewCriterion(c) : undefined}
+                  viewLabel="Xem chi tiết tiêu chí"
+                  onEdit={onEditCriterion ? () => { onClose(); onEditCriterion(c) } : undefined}
+                  editLabel="Chỉnh sửa tiêu chí"
+                  editAccess={PERMISSIONS.CRITERIA.MANAGE}
+                />
+              ),
+            },
+          ])}
+        />
+      </DetailSection>
     </DetailDrawer>
   )
 }

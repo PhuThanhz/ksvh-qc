@@ -24,6 +24,8 @@ public record InspectionItemResponse(
         String remediationPlan,
         String remediationEvidenceUrls,
         String remediationNote,
+        String rootCause,
+        String preventiveAction,
         String findingStatus
 ) {
     public static InspectionItemResponse from(InspectionItem item) {
@@ -49,6 +51,8 @@ public record InspectionItemResponse(
                 finding != null ? finding.getRemediationPlan() : null,
                 finding != null ? finding.getRemediationEvidenceUrls() : null,
                 finding != null ? finding.getRemediationNote() : null,
+                finding != null ? finding.getRootCause() : null,
+                finding != null ? finding.getPreventiveAction() : null,
                 finding != null && finding.getStatus() != null ? finding.getStatus().name() : null
         );
     }

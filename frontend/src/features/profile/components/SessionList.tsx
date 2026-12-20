@@ -1,5 +1,6 @@
 import { DesktopOutlined, MobileOutlined } from '@ant-design/icons'
 import { Button, Empty, Skeleton, Tag } from 'antd'
+import { useState } from 'react'
 import { useRevokeOtherSessions, useRevokeSession, useSessions } from '@/features/profile/hooks/useProfile'
 import type { SessionInfo } from '@/features/profile/profile.types'
 import { deviceLabel, isMobileDevice } from '@/features/profile/utils/device-label'
@@ -13,6 +14,11 @@ export interface SessionListProps {
   notify: { success: (msg: string) => void; error: (msg: string) => void }
 }
 
+/** Số thiết bị hiện sẵn; còn lại bấm "Xem tất cả". */
+const PREVIEW = 4
+/** IP của chính máy chủ (chạy thử trên máy) không có ý nghĩa với người dùng. */
+const LOOPBACK = new Set(['0:0:0:0:0:0:0:1', '::1', '127.0.0.1'])
+
 const NOTE = 'Thiết bị đó sẽ phải đăng nhập lại (chậm nhất sau 30 phút).'
 
 /** Danh sách thiết bị đang đăng nhập: đăng xuất từng máy hoặc mọi máy khác. */
@@ -20,6 +26,7 @@ export function SessionList({ confirm, notify }: SessionListProps) {
   const { data: sessions, isLoading, isError, error } = useSessions()
   const revoke = useRevokeSession()
   const revokeOthers = useRevokeOtherSessions()
+  const [showAll, setShowAll] = useState(false)
   const others = (sessions ?? []).filter((s) => !s.current)
 
   const signOut = async (s: SessionInfo) => {
@@ -44,7 +51,7 @@ export function SessionList({ confirm, notify }: SessionListProps) {
 
   return (
     <div className="profile-sessions">
-      {sessions.map((s) => (
+      {(showAll ? sessions : sessions.slice(0, PREVIEW)).map((s) => (
         <div key={s.id} className="profile-sessions__item">
           <span className="profile-sessions__icon" aria-hidden>
             {isMobileDevice(s.userAgent) ? <MobileOutlined /> : <DesktopOutlined />}
@@ -56,7 +63,7 @@ export function SessionList({ confirm, notify }: SessionListProps) {
             </div>
             <div className="profile-sessions__meta" title={`Đăng nhập lúc ${formatDateTime(s.signedInAt)}`}>
               {s.current ? 'Đang dùng' : `Hoạt động ${relativeTime(s.lastActiveAt).toLowerCase()}`}
-              {s.ipAddress ? ` · IP ${s.ipAddress}` : ''}
+              {s.ipAddress && !LOOPBACK.has(s.ipAddress) ? ` · IP ${s.ipAddress}` : ''}
             </div>
           </div>
           {!s.current && (
@@ -72,6 +79,11 @@ export function SessionList({ confirm, notify }: SessionListProps) {
           )}
         </div>
       ))}
+      {!showAll && sessions.length > PREVIEW && (
+        <Button block type="text" onClick={() => setShowAll(true)} style={{ marginTop: 12 }}>
+          Xem tất cả {sessions.length} thiết bị
+        </Button>
+      )}
       {others.length > 0 && (
         <Button block type="text" danger loading={revokeOthers.isPending} onClick={() => void signOutOthers()} style={{ marginTop: 12 }}>
           Đăng xuất tất cả thiết bị khác

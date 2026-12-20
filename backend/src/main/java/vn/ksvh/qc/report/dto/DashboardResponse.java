@@ -25,11 +25,16 @@ public record DashboardResponse(
             long inspectionsThisMonth,
             long inspectionsLastMonth,
             long restaurantsInspectedThisMonth,
+            @Schema(description = "Lỗi đang mở đã quá hạn ít nhất một lần (job 00:05 đặt hạn mới nên không thể chỉ so hạn với hôm nay)")
             long overdueFindings,
-            @Schema(nullable = true) BigDecimal onTimeRate) {
+            @Schema(nullable = true) BigDecimal onTimeRate,
+            @Schema(description = "Số biên bản nộp trong kỳ đang chọn") long periodInspections,
+            @Schema(description = "Số nhà hàng có biên bản nộp trong kỳ") long periodRestaurants,
+            @Schema(description = "Số lỗi ghi nhận trong kỳ, không tính lỗi bị bác") long periodFindings,
+            @Schema(description = "Số lỗi đóng (nghiệm thu đạt) trong kỳ") long periodClosedFindings) {
     }
 
-    /** month dạng yyyy-MM. */
+    /** month dạng yyyy-MM, hoặc yyyy-MM-dd khi kỳ từ 31 ngày trở xuống (thống kê theo ngày). */
     public record MonthPoint(String month, long inspections, long findings) {
     }
 

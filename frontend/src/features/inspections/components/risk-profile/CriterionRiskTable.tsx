@@ -1,146 +1,99 @@
-import { ArrowRightOutlined, CheckCircleOutlined, EyeOutlined, RiseOutlined } from '@ant-design/icons'
-import { Empty, Flex, Table, Tooltip } from 'antd'
+import { EyeOutlined } from '@ant-design/icons'
+import { Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { ActionButton } from '@/components/data-display/TableActions'
+import { EmptyState } from '@/components/data-display/EmptyState'
+import { LoadingState } from '@/components/feedback/LoadingState'
+import { RiskCell, RiskCount, RiskImpact, RiskStateCell } from '@/features/inspections/components/risk-profile/RiskCells'
 import type { CriterionRiskProfileItem } from '@/features/inspections/risk-profile.types'
-import { formatDate } from '@/utils/format-date'
+import { criterionRiskState, type EscalationRuleInfo } from '@/features/inspections/utils/criterion-risk-state'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { withClientSort } from '@/utils/table-sort'
 
 export interface CriterionRiskTableProps {
   criteria: CriterionRiskProfileItem[]
   isLoading?: boolean
-  resetPeriodMonths?: number
+  rule: EscalationRuleInfo
   onSelectCriterion: (criterion: CriterionRiskProfileItem) => void
 }
 
-const pillBase: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 4,
-  padding: '2px 8px',
-  borderRadius: 999,
-  fontSize: 12,
-  fontWeight: 600,
-  lineHeight: '18px',
-  whiteSpace: 'nowrap',
-}
+const EMPTY = 'Không có tiêu chí nào'
+const STATE_ORDER = { CLEAR: 0, WATCH: 1, CAPPED: 2, NEAR: 3, ESCALATED: 4 } as const
 
-export function CriterionRiskTable({
-  criteria,
-  isLoading,
-  resetPeriodMonths,
-  onSelectCriterion,
-}: CriterionRiskTableProps) {
+/** Các tiêu chí nhà hàng từng bị lỗi: mức hiện tại, số lần lỗi và chuyện gì xảy ra tiếp theo. */
+export function CriterionRiskTable({ criteria, isLoading, rule, onSelectCriterion }: CriterionRiskTableProps) {
+  const isMobile = useIsMobile()
+
+  if (isMobile) {
+    if (isLoading) return <LoadingState />
+    if (!criteria.length) return <EmptyState description={EMPTY} />
+    return (
+      <div className="risk-cards">
+        {criteria.map((c) => (
+          <MobileRecordCard
+            key={c.criterionId}
+            code={<span className="code-tag--blue">{c.criterionCode}</span>}
+            status={<RiskImpact base={c.baseImpact} effective={c.effectiveImpact} />}
+            title={c.criterionName}
+            meta={[
+              { label: 'Tình trạng', value: <RiskStateCell state={criterionRiskState(c, rule)} />, fullWidth: true },
+              { label: 'Lỗi trong kỳ', value: <RiskCount count={c.frequencyInPeriod} last={c.lastViolationDate} /> },
+              { label: 'Lỗi chưa xong', value: c.openFindingsCount },
+            ]}
+            onClick={c.occurrences.length ? () => onSelectCriterion(c) : undefined}
+          />
+        ))}
+      </div>
+    )
+  }
+
   const columns: ColumnsType<CriterionRiskProfileItem> = [
     {
-      title: 'Tiêu chí kiểm soát',
+      title: 'Tiêu chí',
       dataIndex: 'criterionName',
       key: 'criterionName',
-      render: (v, r) => (
-        <div style={{ minWidth: 220 }}>
-          <Flex align="center" gap={8} style={{ marginBottom: 2 }}>
-            <span className="code-tag--blue" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{r.criterionCode}</span>
-            <span style={{ fontSize: 12, color: '#64748b' }}>{r.groupName || 'Dùng chung'}</span>
-          </Flex>
-          <div style={{ fontWeight: 500, color: '#0f172a', lineHeight: 1.4 }}>{v}</div>
-        </div>
-      ),
+      render: (v: string, r) => <RiskCell main={v} sub={`${r.criterionCode} · ${r.groupName || 'Dùng chung'}`} />,
     },
     {
       title: 'Mức ảnh hưởng',
       key: 'impact',
-      width: 175,
-      render: (_, r) =>
-        r.isEscalated ? (
-          <Flex align="center" gap={6}>
-            <span style={{ ...pillBase, background: '#f1f5f9', color: '#475569' }}>M{r.baseImpact}</span>
-            <ArrowRightOutlined style={{ fontSize: 10, color: '#94a3b8' }} />
-            <span style={{ ...pillBase, background: 'rgba(239, 68, 68, 0.12)', color: '#dc2626' }}>
-              <RiseOutlined /> M{r.effectiveImpact}
-            </span>
-          </Flex>
-        ) : (
-          <span style={{ ...pillBase, background: 'rgba(16, 185, 129, 0.12)', color: '#059669' }}>
-            M{r.effectiveImpact} · Cơ sở
-          </span>
-        ),
+      width: 150,
+      render: (_, r) => <RiskImpact base={r.baseImpact} effective={r.effectiveImpact} />,
     },
     {
-      title: 'Tần suất kỳ',
+      title: 'Lỗi trong kỳ',
       dataIndex: 'frequencyInPeriod',
       key: 'frequencyInPeriod',
-      width: 110,
-      align: 'right',
-      render: (v: number) =>
-        v > 0 ? (
-          <span style={{ fontWeight: 700, color: v >= 3 ? '#dc2626' : '#d97706', fontVariantNumeric: 'tabular-nums' }}>
-            {v} lần
-          </span>
-        ) : (
-          <span style={{ color: '#94a3b8' }}>0</span>
-        ),
+      width: 176,
+      render: (v: number, r) => <RiskCount count={v} last={r.lastViolationDate} />,
     },
     {
-      title: 'Vi phạm gần nhất',
-      dataIndex: 'lastViolationDate',
-      key: 'lastViolationDate',
-      width: 135,
-      render: (v?: string) => (
-        <span style={{ color: v ? '#334155' : '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
-          {v ? formatDate(v) : '—'}
-        </span>
-      ),
+      title: 'Tình trạng',
+      key: 'state',
+      width: 200,
+      render: (_, r) => <RiskStateCell state={criterionRiskState(r, rule)} />,
     },
     {
-      title: 'Hoàn nguyên mức gốc',
-      key: 'reset',
-      width: 185,
-      render: (_, r) => {
-        if (!r.isEscalated) {
-          return (
-            <span style={{ fontSize: 12.5, color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <CheckCircleOutlined style={{ color: '#10b981' }} /> Ổn định
-            </span>
-          )
-        }
-        const totalMonths = resetPeriodMonths ?? 6
-        return (
-          <Tooltip title={`Đã qua ${r.cleanMonthsCount}/${totalMonths} tháng liên tục không vi phạm`}>
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: '#b45309', fontVariantNumeric: 'tabular-nums' }}>
-                {formatDate(r.expectedResetDate)}
-              </div>
-              <div style={{ fontSize: 11.5, color: '#64748b' }}>
-                {r.cleanMonthsCount}/{totalMonths} tháng sạch → về M{r.baseImpact}
-              </div>
-            </div>
-          </Tooltip>
-        )
-      },
-    },
-    {
-      title: 'Lỗi đang mở',
+      title: 'Lỗi chưa xong',
       dataIndex: 'openFindingsCount',
       key: 'openFindingsCount',
-      width: 110,
+      width: 134,
       align: 'right',
-      render: (v: number) =>
-        v > 0 ? (
-          <span style={{ ...pillBase, background: 'rgba(239, 68, 68, 0.1)', color: '#dc2626' }}>{v} lỗi</span>
-        ) : (
-          <span style={{ color: '#94a3b8' }}>0</span>
-        ),
+      render: (v: number) => <span className={v > 0 ? 'risk-open' : 'risk-open risk-open--none'}>{v}</span>,
     },
     {
       title: '',
       key: 'actions',
-      width: 60,
+      className: 'col-actions',
+      width: 64,
       align: 'center',
       render: (_, r) => (
         <ActionButton
           tone="view"
           icon={<EyeOutlined />}
-          tooltip="Xem lịch sử các lần vi phạm"
-          disabledReason={r.occurrences?.length ? undefined : 'Chưa có lần vi phạm nào'}
+          tooltip="Xem từng lần lỗi"
+          disabledReason={r.occurrences.length ? undefined : 'Chưa có lần lỗi nào'}
           onClick={() => onSelectCriterion(r)}
         />
       ),
@@ -151,19 +104,15 @@ export function CriterionRiskTable({
     <Table
       rowKey="criterionId"
       dataSource={criteria}
-      columns={columns}
+      columns={withClientSort(columns, {
+        impact: (r) => r.effectiveImpact,
+        state: (r) => STATE_ORDER[criterionRiskState(r, rule).status],
+      })}
       loading={isLoading}
       pagination={{ pageSize: 15, showSizeChanger: true, hideOnSinglePage: true }}
       size="middle"
-      scroll={{ x: 920 }}
-      locale={{
-        emptyText: (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="Chưa ghi nhận tiêu chí vi phạm nào phù hợp bộ lọc"
-          />
-        ),
-      }}
+      scroll={{ x: 900 }}
+      locale={{ emptyText: <EmptyState description={EMPTY} /> }}
     />
   )
 }

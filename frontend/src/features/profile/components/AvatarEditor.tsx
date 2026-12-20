@@ -1,6 +1,6 @@
 import { CameraFilled, LoadingOutlined } from '@ant-design/icons'
 import { useRef } from 'react'
-import { UserAvatar } from '@/components/data-display/UserAvatar'
+import { ViewableAvatar } from '@/components/data-display/ViewableAvatar'
 import { useAvatar } from '@/features/profile/hooks/useAvatar'
 import type { ProfileResponse } from '@/features/profile/profile.types'
 import { getErrorMessage } from '@/lib/http'
@@ -11,11 +11,10 @@ interface Props {
   notify: { success: (message: string) => void; error: (message: string) => void }
 }
 
-/** Đầu trang hồ sơ: ảnh đại diện lớn (bấm để đổi), tên và vai trò. Dùng chung /admin và /qc. */
+/** Đầu trang hồ sơ: ảnh đại diện (bấm để xem lớn, nút máy ảnh để đổi), tên và vai trò. Dùng chung /admin và /qc. */
 export function AvatarEditor({ profile, notify }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const { upload, remove, pending } = useAvatar()
-  const initial = profile.fullName.trim().split(/\s+/).at(-1)?.[0]?.toUpperCase() ?? 'U'
   const onError = (error: unknown) => notify.error(getErrorMessage(error))
 
   return (
@@ -31,19 +30,23 @@ export function AvatarEditor({ profile, notify }: Props) {
           if (file) upload.mutate(file, { onSuccess: () => notify.success('Đã đổi ảnh đại diện'), onError })
         }}
       />
-      <button
-        type="button"
-        className="avatar-editor__button"
-        aria-label={profile.avatarKey ? 'Đổi ảnh đại diện' : 'Thêm ảnh đại diện'}
-        disabled={pending}
-        onClick={() => input.current?.click()}
-      >
-        <UserAvatar avatarKey={profile.avatarKey} initial={initial} className="avatar-editor__photo" />
-        <span className="avatar-editor__badge" aria-hidden="true">{pending ? <LoadingOutlined /> : <CameraFilled />}</span>
-      </button>
+      <div className="avatar-editor__frame">
+        <ViewableAvatar avatarKey={profile.avatarKey} name={profile.fullName} className="avatar-editor__photo" />
+        <button
+          type="button"
+          className="avatar-editor__badge"
+          aria-label={profile.avatarKey ? 'Đổi ảnh đại diện' : 'Thêm ảnh đại diện'}
+          disabled={pending}
+          onClick={() => input.current?.click()}
+        >
+          {pending ? <LoadingOutlined /> : <CameraFilled />}
+        </button>
+      </div>
       <div className="avatar-editor__info">
         <div className="avatar-editor__name">{profile.fullName}</div>
-        <div className="avatar-editor__role">{profile.roles.map(roleLabel).join(', ')}</div>
+        <div className="avatar-editor__roles">
+          {profile.roles.map((role) => <span key={role} className="avatar-editor__chip">{roleLabel(role)}</span>)}
+        </div>
         <div className="avatar-editor__links">
           <button type="button" disabled={pending} onClick={() => input.current?.click()}>
             {profile.avatarKey ? 'Đổi ảnh' : 'Thêm ảnh'}
