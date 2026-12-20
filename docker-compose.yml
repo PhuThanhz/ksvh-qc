@@ -100,6 +100,9 @@ services:
       APP_PUSH_VAPID_PUBLIC_KEY: ${PUSH_VAPID_PUBLIC_KEY:-}
       APP_PUSH_VAPID_PRIVATE_KEY: ${PUSH_VAPID_PRIVATE_KEY:-}
       APP_PUSH_VAPID_SUBJECT: ${PUSH_VAPID_SUBJECT:-}
+      # Telegram: bot tạo bằng @BotFather; để trống = tắt kênh Telegram.
+      APP_TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      APP_TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
     ports:
       - "${BACKEND_PORT:-8088}:8088"
     networks:

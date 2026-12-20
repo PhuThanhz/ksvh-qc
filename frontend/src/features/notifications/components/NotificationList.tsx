@@ -93,7 +93,7 @@ export function NotificationList({ onItemClick, fullWidth = false, isLive = fals
               <span className="notif-live-pill__dot" /> Trực tiếp
             </span>
           )}
-          <Tooltip title="Cài đặt kênh nhận thông báo (thiết bị / Email)">
+          <Tooltip title="Cài đặt kênh nhận thông báo (thiết bị, Telegram, email)">
             <Button
               type="text"
               size="small"

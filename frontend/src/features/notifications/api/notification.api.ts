@@ -7,6 +7,8 @@ import type {
   PushConfigResponse,
   PushSubscriptionRequest,
   PushTestResponse,
+  TelegramLinkResponse,
+  TelegramStatusResponse,
   UnreadCountResponse,
 } from '@/features/notifications/notification.types'
 
@@ -14,6 +16,9 @@ const PATH = {
   pushKey: '/notifications/push/public-key',
   pushSubscriptions: '/notifications/push/subscriptions',
   pushTest: '/notifications/push/test',
+  telegram: '/notifications/telegram',
+  telegramLink: '/notifications/telegram/link',
+  telegramTest: '/notifications/telegram/test',
 } as const
 
 const data = <T>(r: { data: T }) => r.data
@@ -47,4 +52,12 @@ export const notificationsApi = {
     api.delete<void>(PATH.pushSubscriptions, { data: { endpoint } }).then(() => undefined),
 
   pushTest: () => api.post<PushTestResponse>(PATH.pushTest).then(data),
+
+  telegramStatus: () => api.get<TelegramStatusResponse>(PATH.telegram).then(data),
+
+  telegramLink: () => api.post<TelegramLinkResponse>(PATH.telegramLink).then(data),
+
+  telegramUnlink: () => api.delete<void>(PATH.telegramLink).then(() => undefined),
+
+  telegramTest: () => api.post<void>(PATH.telegramTest).then(() => undefined),
 }

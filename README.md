@@ -65,6 +65,13 @@ Hiện thông báo trên màn hình khoá cả khi đã đóng app (Chrome/Edge/
 - Giữ nguyên khoá giữa các lần triển khai; đổi khoá thì mọi thiết bị phải bật lại.
 - Cần HTTPS với **chứng chỉ hợp lệ** (service worker không chạy với chứng chỉ tự ký của `npm run dev`). Thử trên máy dev: `npm run dev:http` rồi mở `http://localhost:5273` bằng Chrome.
 
+### Thông báo Telegram (miễn phí)
+Mỗi người tự kết nối trong **Cài đặt thông báo → Telegram → Kết nối**: app mở bot, bấm **Start** là xong. Nhắn `/stop` cho bot hoặc bấm **Ngắt kết nối** để ngừng.
+- Tạo bot một lần: nhắn `/newbot` cho **@BotFather** trên Telegram, đặt tên, nhận token và tên bot (kết thúc bằng `bot`).
+- Đặt biến môi trường: `APP_TELEGRAM_BOT_TOKEN`, `APP_TELEGRAM_BOT_USERNAME`. Thiếu một trong hai → tắt kênh này, các kênh khác vẫn chạy. Token là bí mật, không commit; lộ thì nhắn `/revoke` cho @BotFather.
+- Máy chủ phải gọi ra được `api.telegram.org`; không cần mở cổng vào. Mỗi bot chỉ một backend đọc tin: dùng bot riêng cho dev và chạy thật, và nếu chạy nhiều bản backend thì đặt `APP_TELEGRAM_POLLING=false` ở các bản còn lại.
+- Nút "Mở trong KSVH QC" trong tin chỉ hiện khi `APP_CLIENT_URL` là địa chỉ `https` thật (Telegram không nhận `localhost`).
+
 ### 2. Thiết lập sau lần triển khai đầu tiên
 - **Đổi mật khẩu tài khoản Quản trị (`admin`) ngay lập tức**: Đăng nhập tài khoản `admin` và đổi mật khẩu từ `Admin@123` sang mật khẩu mạnh mới.
 - **Bật sao lưu tự động (Cron job)**: Thiết lập cron chạy `./scripts/backup.sh` hàng ngày vào 02:00 sáng.

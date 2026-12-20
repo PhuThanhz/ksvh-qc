@@ -70,7 +70,7 @@ function PushStatusHint({ serverEnabled, status }: { serverEnabled: boolean; sta
   const style = { margin: '0 12px 12px' }
   if (status === 'loading') return null
   if (!serverEnabled) {
-    return <Alert style={style} type="info" showIcon message="Máy chủ chưa cấu hình thông báo đẩy. Liên hệ Quản trị hệ thống." />
+    return <Alert style={style} type="info" showIcon title="Máy chủ chưa cấu hình thông báo đẩy. Liên hệ Quản trị hệ thống." />
   }
   if (status === 'needs-install') {
     return (
@@ -78,7 +78,7 @@ function PushStatusHint({ serverEnabled, status }: { serverEnabled: boolean; sta
         style={style}
         type="warning"
         showIcon
-        message="iPhone/iPad chỉ nhận thông báo khi mở app từ Màn hình chính (iOS 16.4 trở lên)."
+        title="iPhone/iPad chỉ nhận thông báo khi mở app từ Màn hình chính (iOS 16.4 trở lên)."
         action={
           <Button size="small" onClick={() => void requestInstall()}>
             Cách cài
@@ -88,7 +88,7 @@ function PushStatusHint({ serverEnabled, status }: { serverEnabled: boolean; sta
     )
   }
   if (status === 'unsupported') {
-    return <Alert style={style} type="info" showIcon message="Trình duyệt này không hỗ trợ. Hãy dùng Chrome, Edge hoặc Safari bản mới." />
+    return <Alert style={style} type="info" showIcon title="Trình duyệt này không hỗ trợ. Hãy dùng Chrome, Edge hoặc Safari bản mới." />
   }
   if (status === 'denied') {
     return (
@@ -96,7 +96,7 @@ function PushStatusHint({ serverEnabled, status }: { serverEnabled: boolean; sta
         style={style}
         type="warning"
         showIcon
-        message="Bạn đã chặn thông báo của trang này. Mở cài đặt trang (biểu tượng cạnh thanh địa chỉ) → Thông báo → Cho phép, rồi tải lại trang."
+        title="Bạn đã chặn thông báo của trang này. Mở cài đặt trang (biểu tượng cạnh thanh địa chỉ) → Thông báo → Cho phép, rồi tải lại trang."
       />
     )
   }

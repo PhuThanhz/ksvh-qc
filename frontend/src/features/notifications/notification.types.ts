@@ -36,4 +36,6 @@ export type {
   PushConfigResponse,
   PushSubscriptionRequest,
   PushTestResponse,
+  TelegramLinkResponse,
+  TelegramStatusResponse,
 } from '@/types/api.generated'

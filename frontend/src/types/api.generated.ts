@@ -343,6 +343,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/telegram/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi tin thử tới Telegram của tôi */
+        post: operations["test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/telegram/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo đường dẫn kết nối Telegram (dùng một lần, hết hạn sau 10 phút) */
+        post: operations["createLink"];
+        /** Ngắt kết nối Telegram */
+        delete: operations["unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/read-all": {
         parameters: {
             query?: never;
@@ -370,7 +405,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Gửi thông báo thử tới các thiết bị của tôi */
-        post: operations["test"];
+        post: operations["test_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -443,22 +478,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/inspections/{id}/accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["accept"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/inspections/{id}/checkin": {
         parameters: {
             query?: never;
@@ -501,6 +520,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["acknowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["accept"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1475,6 +1510,23 @@ export interface paths {
         };
         /** Đếm số thông báo chưa đọc của người dùng hiện tại */
         get: operations["getUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái kết nối Telegram của tôi */
+        get: operations["status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2517,6 +2569,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        TelegramLinkResponse: {
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         PushTestResponse: {
             /** Format: int32 */
             sent: number;
@@ -3357,6 +3414,11 @@ export interface components {
             /** Format: int64 */
             unreadCount: number;
         };
+        TelegramStatusResponse: {
+            available: boolean;
+            connected: boolean;
+            displayName: string;
+        };
         SseEmitter: {
             /** Format: int64 */
             timeout: number;
@@ -3680,6 +3742,7 @@ export type PasswordResetRequest = components['schemas']['PasswordResetRequest']
 export type ImportResult = components['schemas']['ImportResult'];
 export type ImportRowError = components['schemas']['ImportRowError'];
 export type NotificationResponse = components['schemas']['NotificationResponse'];
+export type TelegramLinkResponse = components['schemas']['TelegramLinkResponse'];
 export type PushTestResponse = components['schemas']['PushTestResponse'];
 export type Keys = components['schemas']['Keys'];
 export type PushSubscriptionRequest = components['schemas']['PushSubscriptionRequest'];
@@ -3754,6 +3817,7 @@ export type PageResponseOrgUnitResponse = components['schemas']['PageResponseOrg
 export type Pageable = components['schemas']['Pageable'];
 export type PageResponseNotificationResponse = components['schemas']['PageResponseNotificationResponse'];
 export type UnreadCountResponse = components['schemas']['UnreadCountResponse'];
+export type TelegramStatusResponse = components['schemas']['TelegramStatusResponse'];
 export type SseEmitter = components['schemas']['SseEmitter'];
 export type PushConfigResponse = components['schemas']['PushConfigResponse'];
 export type PageResponseInspectionResponse = components['schemas']['PageResponseInspectionResponse'];
@@ -4814,6 +4878,62 @@ export interface operations {
             };
         };
     };
+    test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TelegramLinkResponse"];
+                };
+            };
+        };
+    };
+    unlink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     markAllAsRead: {
         parameters: {
             query?: never;
@@ -4832,7 +4952,7 @@ export interface operations {
             };
         };
     };
-    test: {
+    test_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5001,28 +5121,6 @@ export interface operations {
             };
         };
     };
-    accept: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InspectionResponse"];
-                };
-            };
-        };
-    };
     checkin: {
         parameters: {
             query?: never;
@@ -5076,6 +5174,28 @@ export interface operations {
         };
     };
     acknowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InspectionResponse"];
+                };
+            };
+        };
+    };
+    accept: {
         parameters: {
             query?: never;
             header?: never;
@@ -6682,6 +6802,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UnreadCountResponse"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TelegramStatusResponse"];
                 };
             };
         };

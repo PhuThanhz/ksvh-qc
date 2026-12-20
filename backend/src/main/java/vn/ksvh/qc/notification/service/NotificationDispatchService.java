@@ -18,6 +18,8 @@ import vn.ksvh.qc.user.api.UserSummary;
 
 import tools.jackson.databind.json.JsonMapper;
 import vn.ksvh.qc.notification.push.WebPushService;
+import vn.ksvh.qc.notification.telegram.TelegramMessageFormatter;
+import vn.ksvh.qc.notification.telegram.TelegramService;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -37,6 +39,8 @@ public class NotificationDispatchService {
     private final UserAccountApi userAccountApi;
     private final EmployeeLookupApi employeeLookupApi;
     private final WebPushService webPushService;
+    private final TelegramService telegramService;
+    private final TelegramMessageFormatter telegramFormatter;
     private final JsonMapper jsonMapper;
 
     @Async
@@ -73,6 +77,11 @@ public class NotificationDispatchService {
                 createAndSend(notificationId, userId, WebPushNotificationSender.CHANNEL,
                         WebPushNotificationSender.recipientOf(deviceId), title, payload);
             }
+        }
+
+        if (telegramService.canReceive(userId)) {
+            createAndSend(notificationId, userId, TelegramNotificationSender.CHANNEL,
+                    TelegramNotificationSender.recipientOf(userId), title, telegramFormatter.format(title, body));
         }
     }
 
