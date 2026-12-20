@@ -23,6 +23,7 @@ public record InspectionItemResponse(
         String findingEvidenceUrls,
         String remediationPlan,
         String remediationEvidenceUrls,
+        String remediationNote,
         String findingStatus
 ) {
     public static InspectionItemResponse from(InspectionItem item) {
@@ -47,6 +48,7 @@ public record InspectionItemResponse(
                 finding != null ? finding.getEvidenceUrls() : null,
                 finding != null ? finding.getRemediationPlan() : null,
                 finding != null ? finding.getRemediationEvidenceUrls() : null,
+                finding != null ? finding.getRemediationNote() : null,
                 finding != null && finding.getStatus() != null ? finding.getStatus().name() : null
         );
     }

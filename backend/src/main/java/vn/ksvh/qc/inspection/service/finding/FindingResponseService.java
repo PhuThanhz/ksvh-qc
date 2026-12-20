@@ -159,7 +159,9 @@ public class FindingResponseService {
 
     @Transactional
     public FindingResponse submitAppealReview(Long findingId, AppealReviewRequest req, CurrentUser user) {
-        Finding f = lifecycle.load(findingId);
+        // Khoá dòng lỗi: hai người thẩm định cuối gửi cùng lúc phải chạy lần lượt, người sau thấy ý kiến người trước
+        // và chốt kết luận. Không khoá thì mỗi bên đều thấy bên kia còn PENDING → lỗi kẹt mãi ở APPEALED.
+        Finding f = lifecycle.loadForUpdate(findingId);
         lifecycle.requireStatus(f, "Lỗi này không ở trạng thái đang khiếu nại", FindingStatus.APPEALED);
 
         AppealReview review = appealReviewRepository

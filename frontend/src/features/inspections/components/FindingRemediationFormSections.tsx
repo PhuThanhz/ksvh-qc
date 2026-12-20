@@ -1,36 +1,6 @@
-import { DatePicker, Form, Input, Radio } from 'antd'
-import type { Dayjs } from 'dayjs'
+import { Form, Input, Radio } from 'antd'
 import { FormSection } from '@/components/data-entry/FormSection'
 import { PhotoUploadInput } from '@/features/inspections/components/PhotoUploadInput'
-
-interface PlanSectionProps {
-  today: Dayjs
-  maxDeadline: Dayjs
-  remediationDays: number
-  riskLevelCode?: string
-}
-
-export function FindingRemediationPlanSection({
-  today,
-  maxDeadline,
-  remediationDays,
-  riskLevelCode,
-}: PlanSectionProps) {
-  return (
-    <FormSection hint={`Hạn tối đa ${maxDeadline.format('DD/MM/YYYY')} (${remediationDays} ngày${riskLevelCode ? `, mức ${riskLevelCode}` : ''}).`}>
-      <Form.Item name="remediationPlan" label="Biện pháp khắc phục" rules={[{ required: true, message: 'Vui lòng nhập kế hoạch' }]}>
-        <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} placeholder="Việc sẽ làm để khắc phục và phòng ngừa tái diễn" />
-      </Form.Item>
-      <Form.Item name="remediationDeadline" label="Ngày hẹn hoàn thành" rules={[{ required: true, message: 'Vui lòng chọn ngày hẹn' }]}>
-        <DatePicker
-          style={{ width: '100%' }}
-          format="DD/MM/YYYY"
-          disabledDate={(d) => d.isBefore(today, 'day') || d.isAfter(maxDeadline, 'day')}
-        />
-      </Form.Item>
-    </FormSection>
-  )
-}
 
 interface SubmitSectionProps {
   isPhotoProcessing: boolean
@@ -49,6 +19,9 @@ export function FindingRemediationSubmitSection({
         rules={[{ required: true, message: 'Vui lòng tải ảnh bằng chứng' }]}
       >
         <PhotoUploadInput loading={isPhotoProcessing} onSelect={onSelectPhoto} />
+      </Form.Item>
+      <Form.Item name="remediationNote" label="Ghi chú" rules={[{ max: 2000, message: 'Ghi chú tối đa 2000 ký tự' }]}>
+        <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} placeholder="Đã làm gì để khắc phục (không bắt buộc)" />
       </Form.Item>
     </FormSection>
   )

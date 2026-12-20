@@ -17,7 +17,7 @@ export function BatchPasteBox({ pasteText, onChangeText, onClose, onApply }: Bat
       <Flex justify="space-between" align="baseline" wrap gap={8} style={{ marginBottom: 8 }}>
         <Typography.Text strong style={{ fontSize: 13 }}>Dán danh sách tiêu chí</Typography.Text>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          Word: mỗi dòng một tiêu chí · Excel: cột Nội dung | Mức (1–5) | Phương pháp
+          Word: mỗi dòng một tiêu chí · Excel: cột Nội dung | Mức (1–5) | Phương pháp | Bằng chứng
         </Typography.Text>
       </Flex>
       <Input.TextArea
@@ -25,7 +25,7 @@ export function BatchPasteBox({ pasteText, onChangeText, onClose, onApply }: Bat
         rows={4}
         value={pasteText}
         onChange={(e) => onChangeText(e.target.value)}
-        placeholder={'Sàn bếp khô ráo, không đọng nước\t3\tQuan sát khu bếp\nThùng rác có nắp đậy kín\t2\nNhân viên đeo thẻ tên đúng quy định'}
+        placeholder={'Sàn bếp khô ráo, không đọng nước\t3\tQuan sát khu bếp\tẢnh chụp sàn bếp\nThùng rác có nắp đậy kín\t2\nNhân viên đeo thẻ tên đúng quy định'}
         style={{ fontSize: 13 }}
       />
       <Flex justify="space-between" align="center" style={{ marginTop: 10 }}>

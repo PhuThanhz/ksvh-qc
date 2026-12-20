@@ -1,13 +1,11 @@
-import { CheckCircleOutlined, CloseOutlined, FormOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
+import { CheckCircleOutlined, CloseOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { Button, Card, Flex, Space, Typography } from 'antd'
 
 interface Props {
   selectedCount: number
   canConfirm: boolean
-  canPlan: boolean
   canVerify: boolean
   onConfirm: () => void
-  onPlan: () => void
   onVerify: () => void
   onClear: () => void
 }
@@ -15,10 +13,8 @@ interface Props {
 export function FindingBatchToolbar({
   selectedCount,
   canConfirm,
-  canPlan,
   canVerify,
   onConfirm,
-  onPlan,
   onVerify,
   onClear,
 }: Props) {
@@ -47,11 +43,6 @@ export function FindingBatchToolbar({
           {canConfirm && (
             <Button size="small" type="primary" icon={<CheckCircleOutlined />} onClick={onConfirm}>
               Xác nhận nhận lỗi ({selectedCount})
-            </Button>
-          )}
-          {canPlan && (
-            <Button size="small" type="primary" icon={<FormOutlined />} onClick={onPlan}>
-              Lập KH khắc phục ({selectedCount})
             </Button>
           )}
           {canVerify && (

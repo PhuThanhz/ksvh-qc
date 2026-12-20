@@ -46,7 +46,6 @@ export function FindingListPage() {
 
   const { can } = usePermission()
   const canRespond = can(PERMISSIONS.FINDING.RESPOND)
-  const canRemediate = can(PERMISSIONS.FINDING.REMEDIATE)
   const canVerify = can(PERMISSIONS.FINDING.VERIFY)
 
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([])
@@ -66,10 +65,6 @@ export function FindingListPage() {
 
   const canBatchConfirm =
     canRespond && selectedFindings.length > 0 && selectedFindings.every((f) => f.status === 'OPEN')
-  const canBatchPlan =
-    canRemediate &&
-    selectedFindings.length > 0 &&
-    selectedFindings.every((f) => f.status === 'OPEN' || f.status === 'CONFIRMED')
   const canBatchVerify =
     canVerify &&
     selectedFindings.length > 0 &&
@@ -124,10 +119,8 @@ export function FindingListPage() {
         <FindingBatchToolbar
           selectedCount={selectedFindings.length}
           canConfirm={canBatchConfirm}
-          canPlan={canBatchPlan}
           canVerify={canBatchVerify}
           onConfirm={() => setBatchAction('CONFIRM')}
-          onPlan={() => setBatchAction('PLAN')}
           onVerify={() => setBatchAction('VERIFY')}
           onClear={() => setSelectedRowKeys([])}
         />

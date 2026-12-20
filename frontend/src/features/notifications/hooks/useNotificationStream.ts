@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { App } from 'antd'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useSessionStore } from '@/features/auth/store/session.store'
+import { refreshSession, useSessionStore } from '@/features/auth'
 import { inspectionKeys } from '@/features/inspections/hooks/useInspectionData'
 import { NOTIFICATION_KEYS } from '@/features/notifications/hooks/useNotifications'
 import type { NotificationResponse, NotificationType } from '@/features/notifications/notification.types'
@@ -21,6 +21,8 @@ const MAX_RETRY_MS = 30_000
 /**
  * Kết nối SSE tới `/api/v1/notifications/stream` kèm JWT (qua fetch stream)
  * để cập nhật chuông real-time < 1 giây và hiện toast nổi khi có thông báo mới.
+ * Server trả 401 (access token hết hạn): làm mới token qua cơ chế chung của app; store đổi token thì effect tự
+ * kết nối lại. Làm mới thất bại (phiên đã hết) hoặc token vừa làm mới vẫn bị 401 thì dừng, không thử lại mãi.
  */
 export function useNotificationStream(): boolean {
   const accessToken = useSessionStore((s) => s.accessToken)
@@ -28,6 +30,8 @@ export function useNotificationStream(): boolean {
   const { notification } = App.useApp()
   const navigate = useNavigate()
   const [connected, setConnected] = useState(false)
+  // Token do chính hook này vừa làm mới sau 401; nằm ngoài effect để không bị reset khi effect chạy lại.
+  const refreshedTokenRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (!accessToken) return
@@ -59,9 +63,33 @@ export function useNotificationStream(): boolean {
       })
     }
 
+    const scheduleRetry = () => {
+      retryTimer = window.setTimeout(() => void connect(), retryMs)
+      retryMs = Math.min(retryMs * 2, MAX_RETRY_MS)
+    }
+
+    const handleUnauthorized = async () => {
+      // Token vừa làm mới mà server vẫn từ chối → dừng, tránh vòng lặp 401 → làm mới → 401
+      if (refreshedTokenRef.current === accessToken) return
+      try {
+        const token = await refreshSession()
+        // null: phiên đã hết, store xoá token và effect tự dọn dẹp
+        if (!token) return
+        // Ghi trước khi kiểm tra cancelled: refreshSession cập nhật store (effect đã dọn dẹp) trước khi resolve
+        refreshedTokenRef.current = token
+        if (cancelled) return
+        // Token mới khác token hiện tại → store đổi, effect chạy lại và tự kết nối; trùng thì thử lại ở đây
+        if (token === accessToken) scheduleRetry()
+      } catch {
+        // Lỗi mạng khi làm mới: thử lại theo backoff, không đăng xuất người dùng
+        if (!cancelled) scheduleRetry()
+      }
+    }
+
     const connect = async () => {
       if (cancelled) return
       controller = new AbortController()
+      let unauthorized = false
       try {
         const res = await fetch(streamUrl, {
           headers: {
@@ -70,11 +98,19 @@ export function useNotificationStream(): boolean {
           },
           signal: controller.signal,
         })
+        if (res.status === 401) {
+          // Không `return` ở đây: phải đi qua đoạn sau finally để làm mới token
+          unauthorized = true
+          void res.body?.cancel()
+          throw new Error('SSE status 401')
+        }
         if (!res.ok || !res.body) {
           throw new Error(`SSE status ${res.status}`)
         }
         setConnected(true)
         retryMs = BASE_RETRY_MS
+        // Đã kết nối được: 401 về sau (token hết hạn khi kết nối lại) lại được phép làm mới
+        refreshedTokenRef.current = null
 
         const reader = res.body.getReader()
         const decoder = new TextDecoder()
@@ -109,11 +145,10 @@ export function useNotificationStream(): boolean {
         // Bỏ qua lỗi abort hoặc rớt mạng tạm thời -> tự kết nối lại bên dưới
       } finally {
         setConnected(false)
-        if (!cancelled) {
-          retryTimer = window.setTimeout(() => void connect(), retryMs)
-          retryMs = Math.min(retryMs * 2, MAX_RETRY_MS)
-        }
       }
+      if (cancelled) return
+      if (unauthorized) await handleUnauthorized()
+      else scheduleRetry()
     }
 
     void connect()

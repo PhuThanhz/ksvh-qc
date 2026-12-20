@@ -1,3 +1,4 @@
+import { CopyOutlined } from '@ant-design/icons'
 import { Tag } from 'antd'
 import { ClampText } from '@/components/data-display/ClampText'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
@@ -17,10 +18,11 @@ const ACTIVE_META = {
 interface TemplateTableProps extends Omit<DataTableProps<Template>, 'columns' | 'rowKey'> {
   onView: (t: Template) => void
   onEdit: (t: Template) => void
+  onCopy: (t: Template) => void
   onDelete: (t: Template) => void
 }
 
-export function TemplateTable({ onView, onEdit, onDelete, ...props }: TemplateTableProps) {
+export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: TemplateTableProps) {
   return (
     <DataTable<Template>
       {...props}
@@ -46,6 +48,10 @@ export function TemplateTable({ onView, onEdit, onDelete, ...props }: TemplateTa
             actions={
               <TableActions
                 onView={() => onView(t)}
+                onAdd={() => onCopy(t)}
+                addLabel="Nhân bản mẫu phiếu"
+                addIcon={<CopyOutlined />}
+                addAccess={PERMISSIONS.CRITERIA.MANAGE}
                 onEdit={() => onEdit(t)}
                 editAccess={PERMISSIONS.CRITERIA.MANAGE}
                 onDelete={() => onDelete(t)}
@@ -128,13 +134,17 @@ export function TemplateTable({ onView, onEdit, onDelete, ...props }: TemplateTa
         {
           title: 'Thao tác',
           key: 'actions',
-          width: actionColumnWidth(3),
+          width: actionColumnWidth(4),
           // Ghim mép phải bằng CSS sticky (.col-actions), không làm đổi bố cục các cột khác.
       className: 'col-actions',
           align: 'center' as const,
           render: (_: unknown, t: Template) => (
             <TableActions
               onView={() => onView(t)}
+              onAdd={() => onCopy(t)}
+              addLabel="Nhân bản mẫu phiếu"
+              addIcon={<CopyOutlined />}
+              addAccess={PERMISSIONS.CRITERIA.MANAGE}
               onEdit={() => onEdit(t)}
               editAccess={PERMISSIONS.CRITERIA.MANAGE}
               onDelete={() => onDelete(t)}

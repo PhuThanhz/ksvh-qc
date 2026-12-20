@@ -30,17 +30,20 @@ const EMPTY: TemplateFormValues = {
 export interface TemplateFormModalProps {
   open: boolean
   templateId?: number
+  /** Tạo mẫu mới với nội dung chép từ mẫu này (bỏ qua khi có templateId). */
+  copyFromId?: number
   onClose: () => void
 }
 
-export function TemplateFormModal({ open, templateId, onClose }: TemplateFormModalProps) {
+export function TemplateFormModal({ open, templateId, copyFromId, onClose }: TemplateFormModalProps) {
   const notify = useNotify()
   const save = useSaveTemplate()
-  const detail = useTemplate(open ? templateId : undefined)
+  const detail = useTemplate(open ? (templateId ?? copyFromId) : undefined)
   const options = useCriterionOptions(open)
   const templateOptions = useTemplateOptions(open)
   const companies = useCompanies({ page: 0, size: 100, active: true })
   const editing = templateId !== undefined
+  const copying = !editing && copyFromId !== undefined
 
   const [selectedGroupId, setSelectedGroupId] = useState<number | 'ALL' | null>(null)
 
@@ -62,7 +65,7 @@ export function TemplateFormModal({ open, templateId, onClose }: TemplateFormMod
   useEffect(() => {
     if (!open) return
     const t = detail.data
-    if (editing && !t) return
+    if ((editing || copying) && !t) return
     const normalizedType =
       t?.inspectionType?.toUpperCase() === 'SURPRISE' || t?.inspectionType?.toLowerCase().includes('đột')
         ? 'SURPRISE'
@@ -70,17 +73,18 @@ export function TemplateFormModal({ open, templateId, onClose }: TemplateFormMod
     reset(
       t
         ? {
-            code: t.code,
-            name: t.name,
+            code: copying ? autoCode : t.code,
+            name: copying ? `${t.name} (bản sao)`.slice(0, 200) : t.name,
             companyId: t.companyId ?? null,
             inspectionType: normalizedType,
             description: t.description ?? '',
-            criterionIds: t.criteria.map((c) => c.id),
-            active: t.active,
+            // Server không cho đưa tiêu chí đã ngưng vào mẫu mới, nên bản sao chỉ lấy tiêu chí đang áp dụng.
+            criterionIds: t.criteria.filter((c) => !copying || c.active).map((c) => c.id),
+            active: copying ? true : t.active,
           }
         : { ...EMPTY, code: autoCode },
     )
-  }, [open, editing, detail.data, autoCode, reset])
+  }, [open, editing, copying, detail.data, autoCode, reset])
 
   const companyOptions = useMemo(() => {
     const list: CompanyOption[] = (companies.data?.items ?? []).map((c) => ({ value: c.id, label: `${c.code} – ${c.name}`, code: c.code, name: c.name }))
@@ -159,7 +163,8 @@ export function TemplateFormModal({ open, templateId, onClose }: TemplateFormMod
     )
   })
 
-  const loading = (editing && detail.isLoading) || options.isLoading
+  const loading = ((editing || copying) && detail.isLoading) || options.isLoading
+  const skippedInactive = copying ? (detail.data?.criteria ?? []).filter((c) => !c.active).length : 0
 
   const usedGroups = groupStats.filter((g) => g.selectedCount > 0).length
 
@@ -170,13 +175,14 @@ export function TemplateFormModal({ open, templateId, onClose }: TemplateFormMod
       maskClosable={false}
       form="wide"
       closeText="Huỷ"
-      title={editing ? 'Sửa mẫu phiếu' : 'Thêm mẫu phiếu'}
+      title={editing ? 'Sửa mẫu phiếu' : copying ? 'Nhân bản mẫu phiếu' : 'Thêm mẫu phiếu'}
       footerNote={
         errors.criterionIds?.message ? (
           <Typography.Text type="danger">{errors.criterionIds.message}</Typography.Text>
         ) : (
           <span className="plan-summary">
             {selectedSet.size > 0 ? <>Đã chọn <b>{selectedSet.size}</b> tiêu chí trong <b>{usedGroups}</b> nhóm</> : 'Chưa chọn tiêu chí'}
+            {skippedInactive > 0 && <> · Đã bỏ {skippedInactive} tiêu chí ngưng áp dụng của mẫu gốc</>}
           </span>
         )
       }

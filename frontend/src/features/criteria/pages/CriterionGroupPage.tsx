@@ -18,6 +18,7 @@ export function CriterionGroupPage() {
     open: boolean
     defaultGroupId?: number
     criterion?: Criterion
+    defaultMode?: 'single' | 'batch'
   }>({ open: false })
 
   const handleSelectGroup = (groupId: number) => {
@@ -25,7 +26,13 @@ export function CriterionGroupPage() {
   }
 
   const handleAddCriterionToGroup = (group: CriterionGroup) => {
-    setCriterionModal({ open: true, defaultGroupId: group.id, criterion: undefined })
+    // Nhóm chưa có tiêu chí nào thì gần như chắc chắn cần thêm cả loạt.
+    setCriterionModal({
+      open: true,
+      defaultGroupId: group.id,
+      criterion: undefined,
+      defaultMode: group.criterionCount === 0 ? 'batch' : 'single',
+    })
   }
 
   const handleEditCriterion = (criterion: Criterion) => {
@@ -51,13 +58,16 @@ export function CriterionGroupPage() {
         onSelectGroup={handleSelectGroup}
         onAddCriterionToGroup={handleAddCriterionToGroup}
         onEditCriterion={handleEditCriterion}
-        onGroupCreated={(newGroup) => setCriterionModal({ open: true, defaultGroupId: newGroup.id, criterion: undefined })}
+        onGroupCreated={(newGroup) =>
+          setCriterionModal({ open: true, defaultGroupId: newGroup.id, criterion: undefined, defaultMode: 'batch' })
+        }
       />
       <CriterionFormModal
         open={criterionModal.open}
         criterion={criterionModal.criterion}
         groups={groups.data ?? []}
         defaultGroupId={criterionModal.defaultGroupId}
+        defaultMode={criterionModal.defaultMode}
         onClose={() => setCriterionModal({ open: false, criterion: undefined })}
       />
     </PageContainer>

@@ -61,7 +61,7 @@ Dạng `module:action[:scope]`, khai báo trong `PermissionCodes` + `enum Permis
 | `finding:respond` | xác nhận / khiếu nại lỗi | | | | | | ✓ | | |
 | `finding:review-appeal` | thẩm định khiếu nại được chọn | | | | ✓ | ✓ | | ✓ | |
 | `finding:conclude-appeal` | chốt kết luận sau họp | | | | ✓ | | | | |
-| `finding:remediate` | lập kế hoạch khắc phục, gửi bằng chứng | | | | | | ✓ | | |
+| `finding:remediate` | đánh dấu đã khắc phục (bằng chứng + ghi chú) | | | | | | ✓ | | |
 | `finding:verify` | nghiệm thu khắc phục | | | | | ✓ | | | |
 | `report:read` | xem dashboard, báo cáo | | ✓ | ✓ | ✓ | | | | ✓ |
 | `report:export` | xuất Excel / PDF | | | ✓ | ✓ | | | | ✓ |
@@ -138,7 +138,7 @@ flowchart LR
 
 ### Bước 3 – CHT xác nhận [PDF s.11]
 - Phần mềm thông báo CHT. CHT xem **từng lỗi** và bằng chứng. **Mỗi lỗi xử lý độc lập**.
-- **Xác nhận** → ghi nhận lỗi, **tần suất +1** → lập kế hoạch khắc phục (bước 5).
+- **Xác nhận** → ghi nhận lỗi, **tần suất +1** → khắc phục (bước 5).
 - **Khiếu nại** → giải trình, bằng chứng, **chọn người xét** → bước 4.
 - Phiếu không có lỗi: CHT chỉ cần **xác nhận đã xem** → phiếu hoàn thành.
 - **Đã làm (17/11/2026):** phiếu không lỗi sau khi gửi ở `AWAITING_ACK`; CHT của nhà hàng gọi `POST /inspections/{id}/acknowledge` → `COMPLETED`, lưu `acknowledged_by/at`. Màn `/qc` của CHT có mục "Phiếu chờ bạn xác nhận đã xem". Điểm tuân thủ trên dashboard tính cả phiếu `AWAITING_ACK`.
@@ -155,11 +155,12 @@ flowchart LR
    - **[ĐỀ XUẤT]** "Lỗi bị xoá" = đổi trạng thái DISMISSED, **không xoá dòng** (giữ lịch sử).
 
 ### Bước 5 – Khắc phục & nghiệm thu [PDF s.13]
-1. CHT lập kế hoạch khắc phục kèm ngày hẹn. **Ngày hẹn ≤ hạn khắc phục của mức rủi ro** (vd M3 = 7 ngày).
+1. ~~CHT lập kế hoạch khắc phục kèm ngày hẹn. **Ngày hẹn ≤ hạn khắc phục của mức rủi ro** (vd M3 = 7 ngày).~~
 2. CHT khắc phục, gửi ảnh bằng chứng.
+   - **Đã đổi (20/12/2026, theo yêu cầu người dùng – chờ KSVH xác nhận vì khác PDF s.13):** bỏ bước lập kế hoạch. Lỗi `CONFIRMED` → CHT bấm **"Đánh dấu đã khắc phục"**, gửi ảnh/video bằng chứng (bắt buộc) + ghi chú (không bắt buộc, cột `remediation_note`) → `PENDING_VERIFICATION`. Lý do: ngày hẹn không ảnh hưởng tới job quá hạn/nhắc việc (đều tính theo hạn của mức rủi ro), lỗi sửa nhanh phải mở 2 form. Đã gỡ `POST /findings/{id}/remediation-plan` và `/findings/batch-remediation-plan`. Trạng thái `REMEDIATING`, cột `remediation_plan` / `remediation_target_date` và action `REMEDIATION_PLANNED` chỉ còn ở dữ liệu cũ; lỗi cũ đang `REMEDIATING` vẫn đánh dấu khắc phục được. Migration `V20261220_0900__finding_remediation_note.sql`.
 3. Chuyên viên nghiệm thu:
    - **Đạt** → đóng lỗi. Mọi lỗi của phiếu đã đóng (hoặc bị bỏ) → **phiếu hoàn thành**.
-   - **Chưa đạt** → phần mềm **tự +1 tần suất**, mở vòng mới, CHT lập lại kế hoạch.
+   - **Chưa đạt** → phần mềm **tự +1 tần suất**, mở vòng mới, CHT khắc phục lại.
 4. **Quá hạn** mà chưa nghiệm thu đạt → phần mềm **tự +1 tần suất** [PDF s.7, s.13] → cần job định kỳ.
    - **Đã làm (17/11/2026):** `FindingOverdueJob` chạy 00:05 hằng ngày (giờ VN): lỗi `CONFIRMED` / `REMEDIATING` / `PENDING_VERIFICATION` có hạn < hôm nay → ghi `finding_occurrence` nguồn `OVERDUE`, tính lại điểm/mức, **hạn mới = hôm nay + số ngày của mức mới**, về `CONFIRMED` (vòng mới), lịch sử action `OVERDUE` (người thực hiện = hệ thống). Hạn mới ở tương lai nên mỗi vòng chỉ +1 một lần. Lưu ý: tính cả lỗi đang chờ nghiệm thu (theo §5.3) – nếu Chuyên viên nghiệm thu chậm thì nhà hàng vẫn bị +1; cần Phòng KSVH xác nhận.
 
@@ -212,8 +213,8 @@ APPEALED ──(100% đồng thuận bỏ lỗi)───→ DISMISSED (kết th
 APPEALED ──(bất đồng ý kiến)──────────→ APPEAL_MEETING
 APPEAL_MEETING ──(Quản lý KSVH chốt giữ)─→ CONFIRMED (+1, ghi biên bản họp)
 APPEAL_MEETING ──(Quản lý KSVH chốt bỏ)──→ DISMISSED (kết thúc, tiêu chí đổi sang PASS, ghi biên bản họp)
-CONFIRMED ──(CHT lập kế hoạch)───────→ REMEDIATING
-REMEDIATING ──(CHT gửi bằng chứng)───→ PENDING_VERIFICATION
+CONFIRMED ──(CHT đánh dấu đã khắc phục: bằng chứng + ghi chú)→ PENDING_VERIFICATION
+REMEDIATING (chỉ còn ở dữ liệu cũ) ──(CHT đánh dấu đã khắc phục)→ PENDING_VERIFICATION
 PENDING_VERIFICATION ──(CV: đạt)─────→ CLOSED             (kết thúc)
 PENDING_VERIFICATION ──(CV: chưa đạt)→ CONFIRMED (+1, vòng mới)
 REMEDIATING/PENDING_VERIFICATION ──(quá hạn, job)→ CONFIRMED (+1, vòng mới)

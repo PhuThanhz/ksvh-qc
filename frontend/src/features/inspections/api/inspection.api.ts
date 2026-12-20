@@ -3,13 +3,11 @@ import type {
   BatchActionResultResponse,
   BatchFindingConfirmRequest,
   BatchFindingVerifyRequest,
-  BatchRemediationPlanRequest,
   CandidateFindingResponse,
   CandidateReviewerResponse,
   FindingAppealRequest,
   FindingConcludeAppealRequest,
   FindingPageResponse,
-  FindingRemediationPlanRequest,
   FindingResponse,
   FindingStatus,
   FindingSubmitRemediationRequest,
@@ -69,12 +67,10 @@ const PATH = {
   findingCandidateReviewers: (id: Id) => `/findings/${id}/candidate-reviewers`,
   findingPendingReviews: '/findings/pending-reviews',
   findingConcludeAppeal: (id: Id) => `/findings/${id}/conclude-appeal`,
-  findingRemediationPlan: (id: Id) => `/findings/${id}/remediation-plan`,
   findingSubmitRemediation: (id: Id) => `/findings/${id}/submit-remediation`,
   findingVerify: (id: Id) => `/findings/${id}/verify`,
   findingVerificationCandidates: '/findings/verification-candidates',
   findingsBatchConfirm: '/findings/batch-confirm',
-  findingsBatchRemediationPlan: '/findings/batch-remediation-plan',
   findingsBatchVerify: '/findings/batch-verify',
 } as const
 
@@ -149,8 +145,6 @@ export const findingsApi = {
   pendingReviews: () => api.get<FindingResponse[]>(PATH.findingPendingReviews).then(data),
   concludeAppeal: (id: Id, body: FindingConcludeAppealRequest) =>
     api.post<FindingResponse>(PATH.findingConcludeAppeal(id), body).then(data),
-  remediationPlan: (id: Id, body: FindingRemediationPlanRequest) =>
-    api.post<FindingResponse>(PATH.findingRemediationPlan(id), body).then(data),
   submitRemediation: (id: Id, body: FindingSubmitRemediationRequest) =>
     api.post<FindingResponse>(PATH.findingSubmitRemediation(id), body).then(data),
   verify: (id: Id, body: FindingVerifyRequest) => api.post<FindingResponse>(PATH.findingVerify(id), body).then(data),
@@ -158,8 +152,6 @@ export const findingsApi = {
     api.get<CandidateFindingResponse[]>(PATH.findingVerificationCandidates, { params: { restaurantId } }).then(data),
   batchConfirm: (body: BatchFindingConfirmRequest) =>
     api.post<BatchActionResultResponse>(PATH.findingsBatchConfirm, body).then(data),
-  batchRemediationPlan: (body: BatchRemediationPlanRequest) =>
-    api.post<BatchActionResultResponse>(PATH.findingsBatchRemediationPlan, body).then(data),
   batchVerify: (body: BatchFindingVerifyRequest) =>
     api.post<BatchActionResultResponse>(PATH.findingsBatchVerify, body).then(data),
 }

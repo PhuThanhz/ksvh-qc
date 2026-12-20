@@ -83,17 +83,10 @@ export function MobileFindingCard({ finding: f, canRespond, canRemediate, canVer
           </Button>
         </div>
       )}
-      {f.status === 'CONFIRMED' && canRemediate && (
+      {(f.status === 'CONFIRMED' || f.status === 'REMEDIATING') && canRemediate && (
         <div className="qc-card__actions">
-          <Button className="qc-btn qc-btn--filled" onClick={() => onAction(f, 'REMEDIATION_PLAN')}>
-            Lập kế hoạch khắc phục
-          </Button>
-        </div>
-      )}
-      {f.status === 'REMEDIATING' && canRemediate && (
-        <div className="qc-card__actions">
-          <Button className="qc-btn qc-btn--tinted" onClick={() => onAction(f, 'SUBMIT_REMEDIATION')}>
-            Gửi bằng chứng khắc phục
+          <Button className="qc-btn qc-btn--filled" onClick={() => onAction(f, 'SUBMIT_REMEDIATION')}>
+            Đánh dấu đã khắc phục
           </Button>
         </div>
       )}

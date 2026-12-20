@@ -18,8 +18,6 @@ import vn.ksvh.qc.inspection.api.event.FindingVerifiedEvent;
 import vn.ksvh.qc.inspection.api.event.RemediationSubmittedEvent;
 import vn.ksvh.qc.inspection.domain.*;
 import vn.ksvh.qc.inspection.dto.BatchFindingVerifyRequest;
-import vn.ksvh.qc.inspection.dto.BatchRemediationPlanRequest;
-import vn.ksvh.qc.inspection.dto.FindingRemediationPlanRequest;
 import vn.ksvh.qc.inspection.dto.FindingResponse;
 import vn.ksvh.qc.inspection.dto.FindingSubmitRemediationRequest;
 import vn.ksvh.qc.inspection.dto.FindingVerifyRequest;
@@ -65,59 +63,21 @@ public class FindingRemediationService {
     private final PlatformTransactionManager transactionManager;
 
     @Transactional
-    public FindingResponse setRemediationPlan(Long id, FindingRemediationPlanRequest req, CurrentUser user) {
-        Finding f = lifecycle.load(id);
-        access.requireStoreManager(f.getRestaurantId(), user);
-        lifecycle.requireStatus(f, "Chỉ có thể lập kế hoạch khắc phục cho lỗi đã xác nhận", FindingStatus.CONFIRMED);
-
-        LocalDate today = BusinessDates.today(clock);
-        LocalDate target = req.remediationDeadline();
-        if (target.isBefore(today)) {
-            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Ngày hẹn khắc phục không được ở quá khứ");
-        }
-        LocalDate maxDeadline = (f.getDeadlineDate() == null || f.getDeadlineDate().isBefore(today))
-                ? today.plusDays(f.getRemediationDays())
-                : f.getDeadlineDate();
-        if (target.isAfter(maxDeadline)) {
-            throw new BusinessException(ErrorCode.VALIDATION_FAILED,
-                    "Ngày hẹn khắc phục không được sau hạn %s của mức rủi ro %s".formatted(maxDeadline, f.getRiskLevelCode()));
-        }
-        if (f.getDeadlineDate() == null || f.getDeadlineDate().isBefore(today)) {
-            f.setDeadlineDate(maxDeadline);
-        }
-        f.setRemediationPlan(req.remediationPlan().trim());
-        f.setRemediationTargetDate(target);
-        lifecycle.transition(f, FindingStatus.REMEDIATING, FindingEventAction.REMEDIATION_PLANNED, user,
-                "Hẹn hoàn thành " + target + ": " + f.getRemediationPlan());
-        return lifecycle.save(f);
-    }
-
-    @Transactional
-    public int batchSetRemediationPlan(BatchRemediationPlanRequest req, CurrentUser user) {
-        if (req.findingIds() == null || req.findingIds().isEmpty()) {
-            return 0;
-        }
-        int count = 0;
-        var subReq = new FindingRemediationPlanRequest(req.remediationPlan(), req.remediationDeadline());
-        for (Long id : req.findingIds()) {
-            setRemediationPlan(id, subReq, user);
-            count++;
-        }
-        return count;
-    }
-
-    @Transactional
     public FindingResponse submitRemediation(Long id, FindingSubmitRemediationRequest req, CurrentUser user) {
         Finding f = lifecycle.load(id);
         access.requireStoreManager(f.getRestaurantId(), user);
-        lifecycle.requireStatus(f, "Cần lập kế hoạch khắc phục trước khi gửi bằng chứng", FindingStatus.REMEDIATING);
+        // REMEDIATING chỉ còn ở dữ liệu cũ (thời còn bước lập kế hoạch); lỗi mới đi thẳng từ CONFIRMED.
+        lifecycle.requireStatus(f, "Chỉ có thể đánh dấu đã khắc phục cho lỗi đã xác nhận",
+                FindingStatus.CONFIRMED, FindingStatus.REMEDIATING);
         String evidence = evidenceApi.requireUploaded(req.remediationEvidenceUrls(), user.id());
         if (evidence == null) {
             throw new BusinessException(ErrorCode.EVIDENCE_INVALID, "Bắt buộc có ảnh/video bằng chứng khắc phục");
         }
         f.setRemediationEvidenceUrls(evidence);
+        f.setRemediationNote(StringUtils.hasText(req.remediationNote()) ? req.remediationNote().trim() : null);
         f.setRemediationSubmittedAt(clock.instant());
-        lifecycle.transition(f, FindingStatus.PENDING_VERIFICATION, FindingEventAction.REMEDIATION_SUBMITTED, user, null);
+        lifecycle.transition(f, FindingStatus.PENDING_VERIFICATION, FindingEventAction.REMEDIATION_SUBMITTED, user,
+                f.getRemediationNote());
         FindingResponse res = lifecycle.save(f);
         Inspection ins = lifecycle.inspectionOf(f);
         eventPublisher.publishEvent(new RemediationSubmittedEvent(

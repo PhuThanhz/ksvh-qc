@@ -13,10 +13,8 @@ import vn.ksvh.qc.inspection.domain.PlanStatus;
 import vn.ksvh.qc.inspection.dto.AppealReviewRequest;
 import vn.ksvh.qc.inspection.dto.BatchFindingConfirmRequest;
 import vn.ksvh.qc.inspection.dto.BatchFindingVerifyRequest;
-import vn.ksvh.qc.inspection.dto.BatchRemediationPlanRequest;
 import vn.ksvh.qc.inspection.dto.FindingAppealRequest;
 import vn.ksvh.qc.inspection.dto.FindingConcludeAppealRequest;
-import vn.ksvh.qc.inspection.dto.FindingRemediationPlanRequest;
 import vn.ksvh.qc.inspection.dto.FindingSubmitRemediationRequest;
 import vn.ksvh.qc.inspection.dto.FindingVerifyRequest;
 import vn.ksvh.qc.inspection.dto.InspectionBatchCreateRequest;
@@ -81,6 +79,9 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
     @Autowired
     private Clock clock;
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
 
     @Test
     void completeEndToEndInspectionFlow() throws Exception {
@@ -293,25 +294,24 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 Integer.class, findingId)).isEqualTo(1);
 
         // 8. Remediation Flow
-        FindingRemediationPlanRequest planRemReq = new FindingRemediationPlanRequest(
-                "Nhân viên ca sáng quên kiểm tra khu vực sau quầy, sẽ bổ sung checklist",
-                TODAY.plusYears(1)
-        );
-        // Ngày hẹn vượt hạn khắc phục của mức rủi ro → từ chối
-        mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/remediation-plan"), planRemReq).with(as(chtUser, STORE_PERMS)))
+        // Lỗi đã xác nhận → Cửa hàng trưởng đánh dấu đã khắc phục ngay, không cần lập kế hoạch trước.
+        // Thiếu bằng chứng → từ chối
+        mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/submit-remediation"),
+                        new FindingSubmitRemediationRequest("", "Đã bổ sung checklist")).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isBadRequest());
-        planRemReq = new FindingRemediationPlanRequest(planRemReq.remediationPlan(), TODAY);
-        mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/remediation-plan"), planRemReq).with(as(chtUser, STORE_PERMS)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(FindingStatus.REMEDIATING.name()));
 
         // Store submits remediation proof
         FindingSubmitRemediationRequest submitRemReq = new FindingSubmitRemediationRequest(
-                evidenceKey(chtUser)
+                evidenceKey(chtUser),
+                "  Đã bổ sung checklist kiểm tra khu vực sau quầy  "
         );
         mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/submit-remediation"), submitRemReq).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(FindingStatus.PENDING_VERIFICATION.name()));
+                .andExpect(jsonPath("$.status").value(FindingStatus.PENDING_VERIFICATION.name()))
+                .andExpect(jsonPath("$.remediationNote").value("Đã bổ sung checklist kiểm tra khu vực sau quầy"));
+        // Đã nộp rồi thì không nộp lại được
+        mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/submit-remediation"), submitRemReq).with(as(chtUser, STORE_PERMS)))
+                .andExpect(status().isConflict());
 
         // 9. Verification & Closure
         FindingVerifyRequest verifyReq = new FindingVerifyRequest(
@@ -326,7 +326,8 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                         .with(as(qcUser, PermissionCodes.INSPECTION_READ_OWN, PermissionCodes.FINDING_VERIFY)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(FindingStatus.CLOSED.name()))
-                .andExpect(jsonPath("$.history.length()").value(9));
+                // Không còn sự kiện REMEDIATION_PLANNED (đã bỏ bước lập kế hoạch khắc phục)
+                .andExpect(jsonPath("$.history.length()").value(8));
 
         // Mọi lỗi đã đóng → phiếu hoàn thành
         mvc.perform(get("/api/v1/inspections/" + insId).with(as(qcUser, QC_PERMS)))
@@ -527,9 +528,6 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                         .with(as(qcUser, QC_PERMS))).andReturn().getResponse().getContentAsString())
                 .get("items").get(0).get("id").asLong();
         mvc.perform(post("/api/v1/findings/" + findingId + "/confirm").with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
-        mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/remediation-plan"),
-                        new FindingRemediationPlanRequest("Vệ sinh lại", TODAY)).with(as(chtUser, STORE_PERMS)))
-                .andExpect(status().isOk());
 
         // Lùi hạn về hôm qua → quá hạn
         jdbc.update("UPDATE findings SET deadline_date = ? WHERE id = ?", java.sql.Date.valueOf(TODAY.minusDays(1)), findingId);
@@ -782,13 +780,11 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long f1 = findingIds.get(0); // gắn với c2
         long f2 = findingIds.get(1); // gắn với c3
 
-        // 1. Thao tác trên f1: CHT xác nhận trực tiếp -> lên kế hoạch -> gửi bằng chứng -> nghiệm thu ĐẠT (CLOSED)
+        // 1. Thao tác trên f1: CHT xác nhận trực tiếp -> đánh dấu đã khắc phục kèm bằng chứng -> nghiệm thu ĐẠT (CLOSED)
         mvc.perform(post("/api/v1/findings/" + f1 + "/confirm").with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
-        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/remediation-plan"),
-                new FindingRemediationPlanRequest("Lau dọn sàn", TODAY)).with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
         String remEv = evidenceKey(chtUser);
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/submit-remediation"),
-                new FindingSubmitRemediationRequest(remEv)).with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
+                new FindingSubmitRemediationRequest(remEv, "Lau dọn sàn")).with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/verify"),
                 new FindingVerifyRequest(true, "Nghiệm thu đạt")).with(as(inspector, PermissionCodes.INSPECTION_READ_OWN, PermissionCodes.FINDING_VERIFY))).andExpect(status().isOk());
 
@@ -964,14 +960,32 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f1)).isEqualTo("CONFIRMED");
         assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f2)).isEqualTo("CONFIRMED");
 
-        // 2. Batch Remediation Plan
-        var batchPlanReq = new BatchRemediationPlanRequest(List.of(f1, f2), "Kế hoạch khắc phục hàng loạt", TODAY);
-        mvc.perform(withJson(post("/api/v1/findings/batch-remediation-plan"), batchPlanReq).with(as(chtUser, STORE_PERMS)))
+        // 2. Batch Verify: kết quả theo từng lỗi (f1 đạt, f2 chưa đạt)
+        // Test chạy chung một transaction với request nên Hibernate còn giữ bản CONFIRMED trong bộ nhớ:
+        // đẩy thay đổi xuống DB rồi xoá cache trước khi sửa trạng thái bằng SQL.
+        entityManager.flush();
+        entityManager.clear();
+        jdbc.update("UPDATE findings SET status = 'PENDING_VERIFICATION' WHERE id IN (?, ?)", f1, f2);
+        String[] verifierPerms = {PermissionCodes.INSPECTION_READ_OWN, PermissionCodes.FINDING_VERIFY};
+
+        // Payload kiểu cũ của giao diện (findingIds + approved) thiếu "items" → 400, không đổi trạng thái
+        mvc.perform(withJson(post("/api/v1/findings/batch-verify"),
+                        java.util.Map.of("findingIds", List.of(f1, f2), "approved", true)).with(as(qcUser, verifierPerms)))
+                .andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f1))
+                .isEqualTo("PENDING_VERIFICATION");
+
+        var batchVerifyReq = new BatchFindingVerifyRequest(List.of(
+                new BatchFindingVerifyRequest.BatchVerifyItem(f1, true, "Đạt"),
+                new BatchFindingVerifyRequest.BatchVerifyItem(f2, false, "Chưa sạch")));
+        mvc.perform(withJson(post("/api/v1/findings/batch-verify"), batchVerifyReq).with(as(qcUser, verifierPerms)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.successCount").value(2));
 
-        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f1)).isEqualTo("REMEDIATING");
-        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f2)).isEqualTo("REMEDIATING");
+        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f1)).isEqualTo("CLOSED");
+        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f2)).isEqualTo("CONFIRMED");
+        assertThat(jdbc.queryForObject("SELECT verification_comment FROM findings WHERE id = ?", String.class, f2))
+                .isEqualTo("Chưa sạch");
     }
 
     private long insertUser(String prefix, String roleCode) {

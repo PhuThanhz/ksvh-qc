@@ -52,7 +52,8 @@ public class FindingQueryService {
                     cb.like(cb.lower(root.get("description")), kw),
                     cb.like(cb.lower(root.get("riskLevelCode")), kw),
                     cb.like(cb.lower(root.get("appealReason")), kw),
-                    cb.like(cb.lower(root.get("remediationPlan")), kw)
+                    cb.like(cb.lower(root.get("remediationPlan")), kw),
+                    cb.like(cb.lower(root.get("remediationNote")), kw)
             ));
         }
         if (restaurantId != null) {
@@ -212,6 +213,7 @@ public class FindingQueryService {
                     f.getEvidenceUrls(),
                     f.getRemediationPlan(),
                     f.getRemediationEvidenceUrls(),
+                    f.getRemediationNote(),
                     f.getRemediationSubmittedAt(),
                     f.getDeadlineDate()
             );

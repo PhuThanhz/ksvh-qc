@@ -1,6 +1,5 @@
 import { Form } from 'antd'
-import dayjs from 'dayjs'
-import { type ChangeEvent, useEffect, useMemo, useRef } from 'react'
+import { type ChangeEvent, useEffect, useRef } from 'react'
 import {
   FindingMeetingConcludeSection,
   FindingReviewFormSection,
@@ -10,7 +9,6 @@ import { FormSection } from '@/components/data-entry/FormSection'
 import { SheetModal } from '@/components/feedback/SheetModal'
 import { FindingAppealFormSection } from '@/features/inspections/components/FindingAppealFormSection'
 import {
-  FindingRemediationPlanSection,
   FindingRemediationSubmitSection,
   FindingVerifySection,
 } from '@/features/inspections/components/FindingRemediationFormSections'
@@ -39,29 +37,16 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const currentUploadFieldRef = useRef<'appealEvidenceUrls' | 'remediationEvidenceUrls'>('remediationEvidenceUrls')
 
-  const remediationDays = finding?.remediationDays ?? 7
-  const deadlineDate = finding?.deadlineDate
-  // Giữ nguyên giữa các lần vẽ lại: effect bên dưới xoá trắng form mỗi khi giá trị này đổi (vd lúc đang tải ảnh)
-  const { today, maxDeadline } = useMemo(() => {
-    const now = dayjs()
-    const initial = deadlineDate ? dayjs(deadlineDate) : null
-    return {
-      today: now,
-      maxDeadline: !initial || initial.isBefore(now, 'day') ? now.add(remediationDays, 'day') : initial,
-    }
-  }, [deadlineDate, remediationDays])
-
   const { onSubmit, isPending } = useFindingActionSubmit(finding, action, form, onClose)
 
   useEffect(() => {
     if (open) {
       form.resetFields()
-      if (action === 'REMEDIATION_PLAN') form.setFieldValue('remediationDeadline', maxDeadline)
-      else if (action === 'CONCLUDE_APPEAL') form.setFieldValue('conclusion', 'UPHELD')
+      if (action === 'CONCLUDE_APPEAL') form.setFieldValue('conclusion', 'UPHELD')
       else if (action === 'SUBMIT_REVIEW') form.setFieldValue('verdict', 'FINDING_VALID')
       else if (action === 'VERIFY') form.setFieldValue('passed', true)
     }
-  }, [open, action, finding, form, maxDeadline])
+  }, [open, action, finding, form])
 
   const onSelectFile = (field: 'appealEvidenceUrls' | 'remediationEvidenceUrls') => {
     currentUploadFieldRef.current = field
@@ -101,7 +86,7 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
         {action === 'CONFIRM' && (
           <FormSection>
             <p className="sheet-note">
-              Cửa hàng đồng ý với lỗi <b>{finding?.criterionName}</b> và sẽ lập kế hoạch khắc phục trong vòng{' '}
+              Cửa hàng đồng ý với lỗi <b>{finding?.criterionName}</b> và sẽ khắc phục, gửi bằng chứng trong vòng{' '}
               <b>{finding?.remediationDays} ngày</b>.
             </p>
           </FormSection>
@@ -118,15 +103,6 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
         {action === 'SUBMIT_REVIEW' && <FindingReviewFormSection finding={finding} />}
 
         {action === 'CONCLUDE_APPEAL' && <FindingMeetingConcludeSection />}
-
-        {action === 'REMEDIATION_PLAN' && (
-          <FindingRemediationPlanSection
-            today={today}
-            maxDeadline={maxDeadline}
-            remediationDays={remediationDays}
-            riskLevelCode={finding?.riskLevelCode}
-          />
-        )}
 
         {action === 'SUBMIT_REMEDIATION' && (
           <FindingRemediationSubmitSection

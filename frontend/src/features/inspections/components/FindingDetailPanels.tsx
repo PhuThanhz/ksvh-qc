@@ -67,12 +67,18 @@ export function FindingAppealPanel({ finding }: { finding: FindingResponse }) {
   )
 }
 
-/** Kế hoạch, bằng chứng khắc phục và kết quả nghiệm thu. */
+/** Ghi chú, bằng chứng khắc phục và kết quả nghiệm thu. */
 export function FindingRemediationPanel({ finding }: { finding: FindingResponse }) {
   return (
     <DetailSection title="Khắc phục & nghiệm thu">
-      <DetailItem icon={<FileTextOutlined />} label="Kế hoạch khắc phục" value={finding.remediationPlan} />
-      <DetailItem icon={<ScheduleOutlined />} label="Hẹn hoàn thành" value={finding.remediationTargetDate && formatDate(finding.remediationTargetDate)} />
+      <DetailItem icon={<FileTextOutlined />} label="Ghi chú khắc phục" value={finding.remediationNote} />
+      {/* Dữ liệu cũ: thời còn bước lập kế hoạch khắc phục */}
+      {finding.remediationPlan && (
+        <DetailItem icon={<FileTextOutlined />} label="Kế hoạch khắc phục (cũ)" value={finding.remediationPlan} />
+      )}
+      {finding.remediationTargetDate && (
+        <DetailItem icon={<ScheduleOutlined />} label="Hẹn hoàn thành (cũ)" value={formatDate(finding.remediationTargetDate)} />
+      )}
       <DetailItem
         icon={<CalendarOutlined />}
         label="Nộp bằng chứng lúc"

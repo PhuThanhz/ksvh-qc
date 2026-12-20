@@ -28,7 +28,7 @@ export const INSPECTION_STATUS_META: Record<InspectionStatus, StatusMeta> = {
 
 export const FINDING_STATUS_META: Record<FindingStatus, StatusMeta> = {
   OPEN: { label: 'Chờ phản hồi', tone: 'warning', color: 'warning' },
-  CONFIRMED: { label: 'Đã xác nhận', tone: 'processing', color: 'processing' },
+  CONFIRMED: { label: 'Chờ khắc phục', tone: 'processing', color: 'processing' },
   APPEALED: { label: 'Đang khiếu nại', tone: 'warning', color: 'warning' },
   APPEAL_MEETING: { label: 'Họp khiếu nại', tone: 'warning', color: 'magenta' },
   REMEDIATING: { label: 'Đang khắc phục', tone: 'processing', color: 'processing' },
@@ -45,8 +45,8 @@ export const FINDING_EVENT_ACTION_META: Record<FindingEventAction, StatusMeta> =
   APPEAL_MEETING: { label: 'Chuyển sang họp thống nhất (bất đồng ý kiến)', tone: 'warning', color: 'magenta' },
   APPEAL_UPHELD: { label: 'Bác khiếu nại (Giữ nguyên vi phạm)', tone: 'danger', color: 'gray' },
   APPEAL_DISMISSED: { label: 'Chấp thuận khiếu nại (Huỷ bỏ vi phạm)', tone: 'success', color: 'green' },
-  REMEDIATION_PLANNED: { label: 'Lập biện pháp khắc phục', tone: 'processing', color: 'gray' },
-  REMEDIATION_SUBMITTED: { label: 'Gửi minh chứng khắc phục', tone: 'processing', color: 'gray' },
+  REMEDIATION_PLANNED: { label: 'Lập biện pháp khắc phục (quy trình cũ)', tone: 'processing', color: 'gray' },
+  REMEDIATION_SUBMITTED: { label: 'Đánh dấu đã khắc phục', tone: 'processing', color: 'gray' },
   VERIFY_PASSED: { label: 'Thẩm tra đạt (Đóng hồ sơ)', tone: 'success', color: 'green' },
   VERIFY_FAILED: { label: 'Thẩm tra không đạt', tone: 'danger', color: 'red' },
   OVERDUE: { label: 'Quá hạn khắc phục (+1 tần suất vi phạm)', tone: 'danger', color: 'red' },
@@ -77,7 +77,7 @@ export function findingStatusTabs(pendingCount?: number): ViewTabItem[] {
     { key: 'OPEN', label: 'Chờ phản hồi' },
     { key: 'APPEALED', label: 'Đang khiếu nại' },
     { key: 'APPEAL_MEETING', label: 'Họp khiếu nại' },
-    { key: 'REMEDIATING', label: 'Đang khắc phục' },
+    { key: 'CONFIRMED', label: 'Chờ khắc phục' },
     { key: 'PENDING_VERIFICATION', label: 'Chờ thẩm tra' },
     { key: 'CLOSED', label: 'Đã đóng' },
   ]

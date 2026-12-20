@@ -120,6 +120,7 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
         findingEvidenceUrls={item.findingEvidenceUrls}
         remediationPlan={item.remediationPlan}
         remediationEvidenceUrls={item.remediationEvidenceUrls}
+        remediationNote={item.remediationNote}
       />
 
       <ExecutionResultSegmented value={rating.result} disabled={readOnly} onChange={handleSetResult} />

@@ -69,7 +69,7 @@ function findingStats(f: FindingResponse): DetailStat[] {
 function findingTabs(f: FindingResponse): DetailTab[] {
   const tabs: DetailTab[] = [{ key: 'site', label: 'Hiện trường', children: <FindingSitePanel finding={f} /> }]
   if (f.appealReason || f.appealEvidenceUrls) tabs.push({ key: 'appeal', label: 'Khiếu nại', children: <FindingAppealPanel finding={f} /> })
-  if (f.remediationPlan || f.remediationEvidenceUrls || f.verifiedByName) {
+  if (f.remediationPlan || f.remediationNote || f.remediationEvidenceUrls || f.verifiedByName) {
     tabs.push({ key: 'remediation', label: 'Khắc phục', children: <FindingRemediationPanel finding={f} /> })
   }
   tabs.push({

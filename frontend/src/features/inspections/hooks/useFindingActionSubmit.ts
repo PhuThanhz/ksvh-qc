@@ -8,7 +8,6 @@ export type FindingActionType =
   | 'APPEAL'
   | 'SUBMIT_REVIEW'
   | 'CONCLUDE_APPEAL'
-  | 'REMEDIATION_PLAN'
   | 'SUBMIT_REMEDIATION'
   | 'VERIFY'
 
@@ -17,8 +16,7 @@ export const FINDING_ACTION_TITLES: Record<FindingActionType, string> = {
   APPEAL: 'Gửi khiếu nại điểm không phù hợp',
   SUBMIT_REVIEW: 'Thẩm định khiếu nại',
   CONCLUDE_APPEAL: 'Kết luận khiếu nại (Quản lý KSVH)',
-  REMEDIATION_PLAN: 'Lập biện pháp khắc phục',
-  SUBMIT_REMEDIATION: 'Báo cáo hoàn thành & Gửi minh chứng khắc phục',
+  SUBMIT_REMEDIATION: 'Đánh dấu đã khắc phục',
   VERIFY: 'Thẩm tra & Nghiệm thu khắc phục',
 }
 
@@ -28,7 +26,7 @@ export function useFindingActionSubmit(
   form: FormInstance,
   onClose: () => void,
 ) {
-  const { confirm, appeal, submitReview, concludeAppeal, remediationPlan, submitRemediation, verify } =
+  const { confirm, appeal, submitReview, concludeAppeal, submitRemediation, verify } =
     useFindingMutations()
   const notify = useNotify()
 
@@ -37,7 +35,6 @@ export function useFindingActionSubmit(
     appeal.isPending ||
     submitReview.isPending ||
     concludeAppeal.isPending ||
-    remediationPlan.isPending ||
     submitRemediation.isPending ||
     verify.isPending
 
@@ -71,19 +68,15 @@ export function useFindingActionSubmit(
           body: { conclusion: vals.conclusion, meetingNotes: vals.meetingNotes },
         })
         notify.success('Đã kết luận họp thẩm định khiếu nại')
-      } else if (action === 'REMEDIATION_PLAN') {
-        const deadline = vals.remediationDeadline.format('YYYY-MM-DD')
-        await remediationPlan.mutateAsync({
-          id: finding.id,
-          body: { remediationPlan: vals.remediationPlan, remediationDeadline: deadline },
-        })
-        notify.success('Đã lập kế hoạch khắc phục')
       } else if (action === 'SUBMIT_REMEDIATION') {
         await submitRemediation.mutateAsync({
           id: finding.id,
-          body: { remediationEvidenceUrls: vals.remediationEvidenceUrls },
+          body: {
+            remediationEvidenceUrls: vals.remediationEvidenceUrls,
+            remediationNote: vals.remediationNote?.trim() || undefined,
+          },
         })
-        notify.success('Đã gửi bằng chứng khắc phục để nghiệm thu')
+        notify.success('Đã đánh dấu khắc phục, chờ nghiệm thu')
       } else if (action === 'VERIFY') {
         await verify.mutateAsync({ id: finding.id, body: { passed: vals.passed, comment: vals.comment } })
         notify.success('Đã nghiệm thu kết quả khắc phục')

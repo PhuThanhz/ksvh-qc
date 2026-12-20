@@ -52,11 +52,18 @@ public class NotificationEventListener {
                 ? ""
                 : " (" + String.join(", ", event.restaurantNames())
                         + (event.taskCount() > event.restaurantNames().size() ? "…" : "") + ")";
+        List<String> parts = new ArrayList<>();
+        if (event.scheduledCount() > 0) {
+            parts.add(event.scheduledCount() + " phiếu có lịch kiểm tra hôm nay");
+        }
+        if (event.dueCount() > 0) {
+            parts.add(event.dueCount() + " phiếu đến hạn hoàn thành hôm nay");
+        }
         notificationService.create(
                 event.inspectorId(),
-                NotificationType.INSPECTION_ASSIGNED,
+                NotificationType.DAILY_SCHEDULE_REMINDER,
                 "Lịch kiểm tra hôm nay",
-                "Bạn đang có " + event.taskCount() + " phiếu cần thực hiện" + preview + ". Bấm để xem lịch việc.",
+                "Bạn có " + String.join(" và ", parts) + preview + ". Bấm để xem lịch việc.",
                 QC_SCHEDULE
         );
     }

@@ -26,9 +26,9 @@ export function newRow(partial?: Partial<BatchItem>): BatchItem {
 
 /**
  * Đọc nội dung dán từ Excel / Word. Mỗi dòng một tiêu chí; nếu dán từ Excel (cách nhau bằng Tab):
- * cột 1 = nội dung, cột 2 = mức ảnh hưởng 1–5 (tuỳ chọn), cột 3 = phương pháp đánh giá (tuỳ chọn).
+ * cột 1 = nội dung, cột 2 = mức ảnh hưởng 1–5 (tuỳ chọn), kế đó là phương pháp đánh giá rồi bằng chứng (tuỳ chọn).
  */
-export function parsePasted(text: string): Pick<BatchItem, 'name' | 'baseImpact' | 'checkMethod'>[] {
+export function parsePasted(text: string): Pick<BatchItem, 'name' | 'baseImpact' | 'checkMethod' | 'evidenceRequired'>[] {
   return text
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -38,7 +38,9 @@ export function parsePasted(text: string): Pick<BatchItem, 'name' | 'baseImpact'
       const name = (cols[0] ?? '').replace(/^[-*•\d.)\s]+/, '').trim()
       const impact = Number(cols[1])
       const hasImpact = Number.isInteger(impact) && impact >= 1 && impact <= 5
-      return { name, baseImpact: hasImpact ? impact : DEFAULT_IMPACT, checkMethod: (hasImpact ? cols[2] : cols[1]) ?? '' }
+      // Không có cột mức thì các cột sau dồn lên một vị trí.
+      const rest = cols.slice(hasImpact ? 2 : 1)
+      return { name, baseImpact: hasImpact ? impact : DEFAULT_IMPACT, checkMethod: rest[0] ?? '', evidenceRequired: rest[1] ?? '' }
     })
     .filter((r) => r.name.length > 0)
 }

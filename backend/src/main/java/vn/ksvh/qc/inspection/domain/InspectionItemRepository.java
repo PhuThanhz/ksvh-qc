@@ -10,6 +10,16 @@ import java.util.List;
 public interface InspectionItemRepository extends JpaRepository<InspectionItem, Long> {
     List<InspectionItem> findByInspectionIdOrderBySortOrderAsc(Long inspectionId);
 
+    /** Các dòng nghiệm thu (lỗi + phiếu) thuộc phiếu kiểm tra khắc phục còn mở (chưa gửi, chưa huỷ). */
+    @Query("""
+            select ii from InspectionItem ii join fetch ii.inspection i
+            where ii.findingId in :findingIds
+              and i.inspectionType = vn.ksvh.qc.inspection.domain.InspectionKind.VERIFICATION
+              and i.status in (vn.ksvh.qc.inspection.domain.InspectionStatus.ASSIGNED,
+                               vn.ksvh.qc.inspection.domain.InspectionStatus.IN_PROGRESS)
+            """)
+    List<InspectionItem> findInOpenVerifications(@Param("findingIds") Collection<Long> findingIds);
+
     /** Tổng hợp số lượng và trọng số tiêu chí theo kết quả cho nhiều phiếu chấm trong 1 query, tránh tải toàn bộ InspectionItem entity khi hiển thị danh sách. */
     @Query("""
             select ii.inspection.id,

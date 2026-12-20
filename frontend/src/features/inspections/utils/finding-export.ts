@@ -24,7 +24,7 @@ export function exportFindingsToCsv(list: FindingResponse[]) {
       { header: 'Mức rủi ro', accessor: (f) => f.riskLevelCode },
       { header: 'Trạng thái', accessor: (f) => f.status },
       { header: 'Hạn khắc phục', accessor: (f) => formatDate(f.deadlineDate) },
-      { header: 'Hẹn hoàn thành', accessor: (f) => formatDate(f.remediationTargetDate) },
+      { header: 'Ghi chú khắc phục', accessor: (f) => f.remediationNote || f.remediationPlan || '' },
     ],
     list,
   )

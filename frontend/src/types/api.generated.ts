@@ -667,22 +667,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/findings/{id}/remediation-plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["setRemediationPlan"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/findings/{id}/confirm": {
         parameters: {
             query?: never;
@@ -757,22 +741,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["batchVerify"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/findings/batch-remediation-plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["batchSetRemediationPlan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1507,6 +1475,23 @@ export interface paths {
         };
         /** Đếm số thông báo chưa đọc của người dùng hiện tại */
         get: operations["getUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kênh SSE nhận thông báo real-time cho người dùng hiện tại */
+        get: operations["stream"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2461,7 +2446,7 @@ export interface components {
             id: number;
             code: string;
             name: string;
-            englishName?: string;
+            englishName: string;
             active: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -2522,7 +2507,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            type: "PLAN_SUBMITTED" | "PLAN_APPROVED" | "PLAN_REJECTED" | "INSPECTION_ASSIGNED" | "INSPECTION_SUBMITTED" | "FINDING_APPEALED" | "APPEAL_MEETING_REQUIRED" | "FINDING_APPEAL_CONCLUDED" | "REMEDIATION_SUBMITTED" | "FINDING_VERIFIED" | "FINDING_REMINDER_DUE" | "FINDING_OVERDUE" | "FINDING_M4_ALERT" | "SYSTEM";
+            type: "PLAN_SUBMITTED" | "PLAN_APPROVED" | "PLAN_REJECTED" | "INSPECTION_ASSIGNED" | "DAILY_SCHEDULE_REMINDER" | "INSPECTION_SUBMITTED" | "FINDING_APPEALED" | "APPEAL_MEETING_REQUIRED" | "FINDING_APPEAL_CONCLUDED" | "REMEDIATION_SUBMITTED" | "FINDING_VERIFIED" | "FINDING_REMINDER_DUE" | "FINDING_OVERDUE" | "FINDING_M4_ALERT" | "SYSTEM";
             title: string;
             body: string;
             link: string;
@@ -2600,6 +2585,7 @@ export interface components {
             findingEvidenceUrls: string;
             remediationPlan: string;
             remediationEvidenceUrls: string;
+            remediationNote: string;
             findingStatus: string;
         };
         InspectionResponse: {
@@ -2662,6 +2648,12 @@ export interface components {
             items: components["schemas"]["InspectionItemResponse"][];
             /** Format: date */
             dueDate: string | null;
+            /** Format: double */
+            restaurantLat: number | null;
+            /** Format: double */
+            restaurantLng: number | null;
+            /** Format: int32 */
+            restaurantCheckinRadiusM: number | null;
         };
         InspectionSubmitItemRequest: {
             /** Format: int64 */
@@ -2817,6 +2809,7 @@ export interface components {
             /** Format: date */
             remediationTargetDate: string;
             remediationEvidenceUrls: string;
+            remediationNote: string;
             /** Format: date-time */
             remediationSubmittedAt: string;
             verificationComment: string;
@@ -2840,14 +2833,13 @@ export interface components {
             appealRound: number;
             appealReviews: components["schemas"]["AppealReviewResponse"][];
             history: components["schemas"]["FindingEventResponse"][];
+            inspectorName: string;
+            storeManagerName: string;
+            obmName: string;
         };
         FindingSubmitRemediationRequest: {
             remediationEvidenceUrls: string;
-        };
-        FindingRemediationPlanRequest: {
-            remediationPlan: string;
-            /** Format: date */
-            remediationDeadline: string;
+            remediationNote?: string;
         };
         FindingConcludeAppealRequest: {
             /** @enum {string} */
@@ -2879,13 +2871,6 @@ export interface components {
             /** Format: int32 */
             successCount: number;
             message: string;
-        };
-        /** @description Yêu cầu lập kế hoạch khắc phục cho nhiều lỗi cùng lúc */
-        BatchRemediationPlanRequest: {
-            findingIds: number[];
-            remediationPlan: string;
-            /** Format: date */
-            remediationDeadline: string;
         };
         /** @description Yêu cầu xác nhận nhận lỗi hàng loạt (dành cho CHT) */
         BatchFindingConfirmRequest: {
@@ -3372,6 +3357,10 @@ export interface components {
             /** Format: int64 */
             unreadCount: number;
         };
+        SseEmitter: {
+            /** Format: int64 */
+            timeout: number;
+        };
         PushConfigResponse: {
             enabled: boolean;
             publicKey: string;
@@ -3544,6 +3533,7 @@ export interface components {
             evidenceUrls: string;
             remediationPlan: string;
             remediationEvidenceUrls: string;
+            remediationNote: string;
             /** Format: date-time */
             remediationSubmittedAt: string;
             /** Format: date */
@@ -3712,14 +3702,12 @@ export type AppealReviewResponse = components['schemas']['AppealReviewResponse']
 export type FindingEventResponse = components['schemas']['FindingEventResponse'];
 export type FindingResponse = components['schemas']['FindingResponse'];
 export type FindingSubmitRemediationRequest = components['schemas']['FindingSubmitRemediationRequest'];
-export type FindingRemediationPlanRequest = components['schemas']['FindingRemediationPlanRequest'];
 export type FindingConcludeAppealRequest = components['schemas']['FindingConcludeAppealRequest'];
 export type FindingAppealRequest = components['schemas']['FindingAppealRequest'];
 export type AppealReviewRequest = components['schemas']['AppealReviewRequest'];
 export type BatchFindingVerifyRequest = components['schemas']['BatchFindingVerifyRequest'];
 export type BatchVerifyItem = components['schemas']['BatchVerifyItem'];
 export type BatchActionResultResponse = components['schemas']['BatchActionResultResponse'];
-export type BatchRemediationPlanRequest = components['schemas']['BatchRemediationPlanRequest'];
 export type BatchFindingConfirmRequest = components['schemas']['BatchFindingConfirmRequest'];
 export type EscalationRuleRequest = components['schemas']['EscalationRuleRequest'];
 export type EscalationRuleResponse = components['schemas']['EscalationRuleResponse'];
@@ -3766,6 +3754,7 @@ export type PageResponseOrgUnitResponse = components['schemas']['PageResponseOrg
 export type Pageable = components['schemas']['Pageable'];
 export type PageResponseNotificationResponse = components['schemas']['PageResponseNotificationResponse'];
 export type UnreadCountResponse = components['schemas']['UnreadCountResponse'];
+export type SseEmitter = components['schemas']['SseEmitter'];
 export type PushConfigResponse = components['schemas']['PushConfigResponse'];
 export type PageResponseInspectionResponse = components['schemas']['PageResponseInspectionResponse'];
 export type SurpriseInspectionSuggestion = components['schemas']['SurpriseInspectionSuggestion'];
@@ -5435,32 +5424,6 @@ export interface operations {
             };
         };
     };
-    setRemediationPlan: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FindingRemediationPlanRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FindingResponse"];
-                };
-            };
-        };
-    };
     confirm: {
         parameters: {
             query?: never;
@@ -5571,30 +5534,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BatchFindingVerifyRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchActionResultResponse"];
-                };
-            };
-        };
-    };
-    batchSetRemediationPlan: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BatchRemediationPlanRequest"];
             };
         };
         responses: {
@@ -6743,6 +6682,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UnreadCountResponse"];
+                };
+            };
+        };
+    };
+    stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SseEmitter"];
                 };
             };
         };

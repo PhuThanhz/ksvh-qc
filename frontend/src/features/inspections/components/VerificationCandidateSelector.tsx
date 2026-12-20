@@ -47,12 +47,12 @@ export function VerificationCandidateSelector({ restaurantId, value, onChange }:
         render: (code: string) => <RiskLevelTag code={code} />,
       },
       {
-        title: 'Phương án khắc phục',
-        key: 'remediationPlan',
+        title: 'Ghi chú khắc phục',
+        key: 'remediationNote',
         render: (_, r) => (
           <div>
             <Typography.Text style={{ fontSize: 13 }}>
-              {r.remediationPlan || 'Chưa cập nhật phương án'}
+              {r.remediationNote || r.remediationPlan || 'Không có ghi chú'}
             </Typography.Text>
             {r.remediationEvidenceUrls && (
               <div style={{ fontSize: 12, color: 'var(--app-primary)' }}>Có ảnh bằng chứng khắc phục</div>

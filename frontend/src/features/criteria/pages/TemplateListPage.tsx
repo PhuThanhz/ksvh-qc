@@ -30,7 +30,7 @@ export function TemplateListPage() {
   const confirm = useConfirm()
   const notify = useNotify()
 
-  const [modal, setModal] = useState<{ open: boolean; id?: number }>({ open: false })
+  const [modal, setModal] = useState<{ open: boolean; id?: number; copyFromId?: number }>({ open: false })
   const [viewing, setViewing] = useState<Template>()
 
   const onSearch = useCallback((keyword: string) => setFilter('keyword', keyword || undefined), [setFilter])
@@ -147,10 +147,11 @@ export function TemplateListPage() {
           onParamsChange={onTableChange}
           onView={setViewing}
           onEdit={(t) => setModal({ open: true, id: t.id })}
+          onCopy={(t) => setModal({ open: true, copyFromId: t.id })}
           onDelete={onDelete}
         />
       </Flex>
-      <TemplateFormModal open={modal.open} templateId={modal.id} onClose={() => setModal({ open: false })} />
+      <TemplateFormModal open={modal.open} templateId={modal.id} copyFromId={modal.copyFromId} onClose={() => setModal({ open: false })} />
       <TemplateDetailModal
         open={Boolean(viewing)}
         template={viewing}
