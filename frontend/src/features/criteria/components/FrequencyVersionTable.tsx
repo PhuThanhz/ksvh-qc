@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { Flex, Table, Typography } from 'antd'
 import { TableActions } from '@/components/data-display/TableActions'
 import { TableCard } from '@/components/data-display/TableCard'
@@ -27,7 +28,7 @@ export function FrequencyVersionTable({ configs, loading, onView, onEdit, onDele
         pagination={false}
         scroll={{ x: 760 }}
         locale={{ emptyText: 'Chưa khai báo phiên bản kỳ đếm (mặc định hệ thống: 6 tháng)' }}
-        columns={[
+        columns={withClientSort<FrequencyConfig>([
           {
             title: '#',
             key: 'index',
@@ -97,7 +98,7 @@ export function FrequencyVersionTable({ configs, loading, onView, onEdit, onDele
               />
             ),
           },
-        ]}
+        ], { by: (c) => c.createdAt })}
       />
     </TableCard>
   )

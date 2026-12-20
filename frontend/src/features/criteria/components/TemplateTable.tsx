@@ -27,7 +27,7 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
     <DataTable<Template>
       {...props}
       rowKey="id"
-      scroll={{ x: 1600 }}
+      scroll={{ x: 2190 }}
       mobileRender={(t) => {
         const isSurprise = t.inspectionType === 'SURPRISE' || t.inspectionType?.toLowerCase().includes('đột')
         return (
@@ -89,22 +89,23 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
           dataIndex: 'name',
           key: 'name',
           sorter: true,
-          width: 340,
+          width: 690,
           render: (name: string, t: Template) => <ClampText className="cell-title-link" text={name} onClick={() => onView(t)} />,
         },
         {
           title: 'Loại mẫu',
           dataIndex: 'inspectionType',
           key: 'inspectionType',
+          sorter: true,
           width: 120,
           render: (type: string | null | undefined) => {
             const isSurprise = type === 'SURPRISE' || type?.toLowerCase().includes('đột')
             return isSurprise ? (
-              <Tag color="orange" style={{ fontWeight: 600 }}>
+              <Tag color="orange">
                 Đột xuất
               </Tag>
             ) : (
-              <Tag color="blue" style={{ fontWeight: 600 }}>
+              <Tag color="blue">
                 Định kỳ
               </Tag>
             )
@@ -114,23 +115,28 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
           title: 'Công ty áp dụng',
           dataIndex: 'companyName',
           key: 'companyName',
-          width: 280,
+          sorter: true,
+          width: 470,
           render: (companyName: string | null | undefined) => <ClampText text={companyName ?? 'Dùng chung toàn hệ thống'} />,
         },
         {
           title: 'Số lượng tiêu chí',
           dataIndex: 'criterionCount',
+          key: 'criterionCount',
+          sorter: true,
           align: 'center',
-          width: 130,
+          width: 170,
           render: (cnt: number) => `${cnt} tiêu chí`,
         },
         {
           title: 'Trạng thái',
           dataIndex: 'active',
+          key: 'active',
+          sorter: true,
           width: 160,
           render: (a: boolean) => <StatusBadge status={a ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         },
-        { title: 'Cập nhật', dataIndex: 'updatedAt', width: 160, render: formatDateTime },
+        { title: 'Cập nhật', dataIndex: 'updatedAt', key: 'updatedAt', sorter: true, width: 160, render: formatDateTime },
         {
           title: 'Thao tác',
           key: 'actions',

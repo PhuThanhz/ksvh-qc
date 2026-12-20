@@ -22,8 +22,8 @@ public record OrgUnitRequest(
         @NotNull(message = "Vui lòng chọn loại đơn vị")
         OrgUnitType unitType,
 
-        @NotBlank(message = "Vui lòng nhập mã đơn vị")
-        @Size(max = 30, message = "Mã đơn vị tối đa 30 ký tự")
+        @NotBlank(message = "Vui lòng nhập mã")
+        @Size(max = 30, message = "Mã tối đa 30 ký tự")
         @Pattern(regexp = "^[A-Za-z0-9_-]*$", message = "Mã chỉ gồm chữ không dấu, số, dấu gạch ngang hoặc gạch dưới")
         String code,
 

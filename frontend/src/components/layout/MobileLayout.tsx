@@ -1,6 +1,6 @@
 import { LeftOutlined } from '@ant-design/icons'
 import { SafeArea, TabBar } from 'antd-mobile'
-import { Suspense, useEffect, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { ContentErrorBoundary } from '@/components/feedback/ContentErrorBoundary'
 import { LoadingState } from '@/components/feedback/LoadingState'
@@ -12,6 +12,7 @@ export interface MobileLayoutProps {
   title: ReactNode
   documentTitle?: string
   rootPath: string
+  hideBack?: boolean
   tabs: readonly MenuEntry[]
   /** Sidebar bên trái dành cho iPad & PC (>= 768px); điện thoại ẩn, dùng `footer`. */
   sidebar?: ReactNode
@@ -25,23 +26,30 @@ export function MobileLayout({
   title,
   documentTitle,
   rootPath,
+  hideBack = false,
   tabs,
   sidebar,
   headerRight,
   footer,
 }: MobileLayoutProps) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+  const workspaceTab = new URLSearchParams(search).get('tab')
   const { allows } = usePermission()
   const visibleTabs = tabs.filter((t) => allows(t.access))
   const active = visibleTabs.find((t) => t.path === pathname)?.path ?? rootPath
   const activeLabel = visibleTabs.find((t) => t.path === active)?.label
-  const showBack = pathname !== rootPath
+  const showBack = pathname !== rootPath && !hideBack
 
   useEffect(() => {
     const base = documentTitle || (typeof title === 'string' ? title : 'KSVH QC')
     document.title = activeLabel ? `${activeLabel} · ${base}` : base
   }, [activeLabel, title, documentTitle])
+
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0)
+  }, [pathname, workspaceTab])
 
   return (
     <div className="qc-shell app-shell--themed app-shell--tone-dark">
@@ -73,7 +81,7 @@ export function MobileLayout({
 
       <div className="qc-shell__body">
         {sidebar && <aside className="qc-shell__sidebar">{sidebar}</aside>}
-        <main className="qc-shell__main">
+        <main className="qc-shell__main" ref={mainRef}>
           <ContentErrorBoundary>
             <Suspense fallback={<LoadingState />}>
               <Outlet />

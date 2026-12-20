@@ -1,8 +1,9 @@
-import { CheckOutlined, SettingOutlined } from '@ant-design/icons'
-import { Button, Empty, Flex, Spin, Tooltip, Typography } from 'antd'
+import { CheckOutlined, EllipsisOutlined, SettingOutlined } from '@ant-design/icons'
+import { Dropdown, Spin } from 'antd'
 import dayjs from 'dayjs'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { FilterChips } from '@/components/data-entry/FilterChips'
 import {
   useNotificationMutations,
   useNotifications,
@@ -12,16 +13,18 @@ import { NotificationItem } from '@/features/notifications/components/Notificati
 import { NotificationPreferenceModal } from '@/features/notifications/components/NotificationPreferenceModal'
 import type { NotificationResponse } from '@/features/notifications/notification.types'
 
-const { Text } = Typography
-
 type FilterTab = 'all' | 'unread' | 'urgent'
+
+const EMPTY_TEXT: Record<FilterTab, string> = {
+  all: 'Chưa có thông báo nào',
+  unread: 'Bạn đã đọc hết thông báo',
+  urgent: 'Không có cảnh báo khẩn cấp',
+}
 
 export interface NotificationListProps {
   onItemClick?: () => void
   /** Bảng trên điện thoại: chiếm hết chiều ngang, danh sách cao hơn. */
   fullWidth?: boolean
-  /** Đang kết nối kênh SSE real-time. */
-  isLive?: boolean
 }
 
 function groupByDay(items: readonly NotificationResponse[]) {
@@ -41,7 +44,7 @@ function groupByDay(items: readonly NotificationResponse[]) {
   return buckets.filter((b) => b.items.length > 0)
 }
 
-export function NotificationList({ onItemClick, fullWidth = false, isLive = false }: NotificationListProps) {
+export function NotificationList({ onItemClick, fullWidth = false }: NotificationListProps) {
   const navigate = useNavigate()
   const [prefOpen, setPrefOpen] = useState(false)
   const [tab, setTab] = useState<FilterTab>('all')
@@ -73,105 +76,48 @@ export function NotificationList({ onItemClick, fullWidth = false, isLive = fals
     }
   }
 
-  return (
-    <div style={{ width: fullWidth ? '100%' : 390, maxWidth: '100%' }}>
-      <Flex
-        justify="space-between"
-        align="center"
-        style={{
-          padding: '12px 14px 10px',
-          borderBottom: '0.5px solid var(--app-border, rgba(0, 0, 0, 0.06))',
-        }}
-      >
-        <Flex align="center" gap={8}>
-          <Text strong style={{ fontSize: fullWidth ? 17 : 15, letterSpacing: '-0.01em' }}>
-            Thông báo
-          </Text>
-          {isLive && (
-            <span className="notif-live-pill" title="Đang kết nối nhận thông báo trực tiếp">
-              <span className="notif-live-pill__dot" /> Trực tiếp
-            </span>
-          )}
-          <Tooltip title="Cài đặt kênh nhận thông báo (thiết bị / Email)">
-            <Button
-              type="text"
-              size="small"
-              icon={<SettingOutlined style={{ fontSize: 13.5, color: '#6e6e73' }} />}
-              onClick={() => setPrefOpen(true)}
-            />
-          </Tooltip>
-        </Flex>
-        {unreadCount > 0 && (
-          <Button
-            type="link"
-            size="small"
-            icon={<CheckOutlined />}
-            loading={markAllAsRead.isPending}
-            onClick={() => markAllAsRead.mutate()}
-            style={{ padding: 0, fontSize: 12.5, fontWeight: 500 }}
-          >
-            Đọc tất cả
-          </Button>
-        )}
-      </Flex>
+  const filters: { value: FilterTab; label: string; count?: number }[] = [
+    { value: 'all', label: 'Tất cả' },
+    { value: 'unread', label: 'Chưa đọc', count: unreadCount || undefined },
+    ...(urgentCount > 0 ? [{ value: 'urgent' as const, label: 'Khẩn cấp', count: urgentCount }] : []),
+  ]
 
-      <div className="notif-tabs" role="tablist" aria-label="Lọc thông báo">
-        {(
-          [
-            { key: 'all', label: 'Tất cả', count: notifications.length },
-            { key: 'unread', label: 'Chưa đọc', count: unreadCount },
-            { key: 'urgent', label: 'Khẩn cấp', count: urgentCount, danger: true },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            className={`notif-tabs__btn${tab === t.key ? ' is-active' : ''}`}
-            onClick={() => setTab(t.key)}
-          >
-            <span>{t.label}</span>
-            {t.count > 0 && (
-              <span className={`notif-tabs__badge${'danger' in t && t.danger ? ' notif-tabs__badge--danger' : ''}`}>
-                {t.count}
-              </span>
-            )}
+  return (
+    <div className={fullWidth ? 'notif-panel notif-panel--full' : 'notif-panel'}>
+      <header className="notif-panel__head">
+        <h2>Thông báo</h2>
+        <Dropdown
+          trigger={['click']}
+          placement="bottomRight"
+          menu={{
+            items: [
+              { key: 'read-all', icon: <CheckOutlined />, label: 'Đánh dấu đã đọc tất cả', disabled: unreadCount === 0 || markAllAsRead.isPending, onClick: () => markAllAsRead.mutate() },
+              { key: 'settings', icon: <SettingOutlined />, label: 'Cài đặt thông báo', onClick: () => setPrefOpen(true) },
+            ],
+          }}
+        >
+          <button type="button" className="notif-panel__more" aria-label="Tuỳ chọn thông báo">
+            <EllipsisOutlined aria-hidden="true" />
           </button>
-        ))}
+        </Dropdown>
+      </header>
+      <div className="notif-panel__filter">
+        <FilterChips label="Lọc thông báo" value={tab} options={filters} onChange={setTab} />
       </div>
 
-      <div
-        style={{
-          maxHeight: fullWidth ? 'calc(80vh - 140px)' : 430,
-          overflowY: 'auto',
-          padding: '4px 6px 8px',
-        }}
-      >
+      <div className="notif-panel__list">
         {isLoading ? (
-          <Flex justify="center" align="center" style={{ padding: 32 }}>
-            <Spin size="small" />
-          </Flex>
+          <div className="notif-panel__empty"><Spin size="small" /></div>
         ) : grouped.length === 0 ? (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              tab === 'unread'
-                ? 'Bạn đã đọc hết thông báo'
-                : tab === 'urgent'
-                  ? 'Không có cảnh báo khẩn cấp'
-                  : 'Không có thông báo nào'
-            }
-            style={{ margin: '28px 0' }}
-          />
+          <p className="notif-panel__empty">{EMPTY_TEXT[tab]}</p>
         ) : (
           grouped.map((group) => (
-            <div key={group.label} className="notif-group">
-              <div className="notif-group__label">{group.label}</div>
+            <section key={group.label} className="notif-group">
+              <h3 className="notif-group__label">{group.label}</h3>
               {group.items.map((n) => (
                 <NotificationItem key={n.id} notification={n} onClick={handleClick} />
               ))}
-            </div>
+            </section>
           ))
         )}
       </div>

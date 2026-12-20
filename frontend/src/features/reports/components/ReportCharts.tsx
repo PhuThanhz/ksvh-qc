@@ -1,3 +1,4 @@
+import { formatMonthShort } from '@/utils/format-date'
 import { Col, Row } from 'antd'
 import { useMemo, type ReactNode } from 'react'
 import { CHART_COLORS, ChartCard, EChart } from '@/components/charts'
@@ -53,7 +54,7 @@ export function MonthlyCharts({ items, loading }: { items: MonthlySummaryItem[];
         subtitle: 'Số lỗi phát hiện M1 → M4, chồng theo tháng',
         span: 14,
         empty: sum(items, (i) => i.totalFindings) === 0,
-        option: columnOption(items.map((i) => i.month), levels.map((k, idx) => ({
+        option: columnOption(items.map((i) => formatMonthShort(i.month)), levels.map((k, idx) => ({
           name: `M${idx + 1}`, data: items.map((i) => i[k]), color: SEVERITY_COLORS[idx] ?? '#64748b', stack: 'lỗi',
         }))),
       },

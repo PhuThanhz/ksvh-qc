@@ -9,9 +9,9 @@ import type { CriterionFormValues } from '@/features/criteria/schemas/criteria.s
 
 const IMPACT_META: Record<number, { short: string; label: string; desc: string; tone: string }> = {
   1: { short: 'Rất nhẹ', label: 'Mức 1 – Rất nhẹ', desc: 'Theo dõi & nhắc nhở tại ca trực', tone: 'm1' },
-  2: { short: 'Nhẹ', label: 'Mức 2 – Nhẹ', desc: 'Khắc phục có kế hoạch (hạn 30 ngày)', tone: 'm2' },
-  3: { short: 'Trung bình', label: 'Mức 3 – Trung bình', desc: 'Khắc phục nhanh & phòng ngừa (hạn 7 ngày)', tone: 'm3' },
-  4: { short: 'Nặng', label: 'Mức 4 – Nặng (ATTP / PCCC)', desc: 'Khắc phục khẩn cấp trong 24h & báo cáo lãnh đạo', tone: 'm4' },
+  2: { short: 'Nhẹ', label: 'Mức 2 – Nhẹ', desc: 'Khắc phục có kế hoạch', tone: 'm2' },
+  3: { short: 'Trung bình', label: 'Mức 3 – Trung bình', desc: 'Khắc phục nhanh & phòng ngừa', tone: 'm3' },
+  4: { short: 'Nặng', label: 'Mức 4 – Nặng (ATTP / PCCC)', desc: 'Khắc phục khẩn cấp & báo cáo lãnh đạo', tone: 'm4' },
   5: { short: 'Nghiêm trọng', label: 'Mức 5 – Nghiêm trọng', desc: 'Đình chỉ hạng mục vi phạm, lập biên bản tức thì', tone: 'm5' },
 }
 

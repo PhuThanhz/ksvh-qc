@@ -140,19 +140,21 @@
 
 /* Hero: nền trắng sáng, chữ đậm tối; chỉ điểm xuyết màu nhấn rất nhẹ */
 .detail-hero {
-  position: relative; overflow: hidden; display: flex; align-items: center; gap: 20px;
-  padding: 24px 28px; border-radius: 18px; color: #0f172a;
+  position: relative; overflow: hidden; padding: 24px 28px; border-radius: 18px; color: #0f172a;
   background:
     radial-gradient(circle at 100% 0%, rgba(37, 99, 235, 0.07), transparent 45%),
     linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
   border: 1px solid rgba(15, 23, 42, 0.08);
 }
+.detail-hero__main { display: flex; align-items: center; gap: 20px; }
 .detail-hero__avatar {
   width: 72px; height: 72px; flex: none; border-radius: 20px;
   display: inline-flex; align-items: center; justify-content: center;
   background: #f1f5f9; color: #334155; font-size: 28px; font-weight: 700;
   border: 1px solid rgba(15, 23, 42, 0.06);
 }
+.detail-hero__avatar:has(.detail-hero__person) { overflow: hidden; }
+.detail-hero__person { width: 100%; height: 100%; }
 .detail-hero__body { min-width: 0; flex: 1; }
 .detail-hero__eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: #6e6e73; }
 .detail-hero__title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
@@ -212,22 +214,21 @@
 .tpl-impacts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
 .tpl-impact { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; }
 
-/* Dải chỉ số */
-.detail-stats { display: grid; gap: 12px; }
-@media (max-width: 900px) { .detail-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
-.detail-stat { background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.07); border-radius: 14px; padding: 14px 16px; border-top: 3px solid #cbd5e1; }
-.detail-stat--good { border-top-color: #16a34a; }
-.detail-stat--warning { border-top-color: #d97706; }
-.detail-stat--danger { border-top-color: #dc2626; }
-.detail-stat--info { border-top-color: #2563eb; }
-.detail-stat__head { display: flex; align-items: center; gap: 6px; color: #64748b; font-size: 12.5px; font-weight: 600; }
-.detail-stat__icon { font-size: 14px; }
-.detail-stat__value { margin-top: 6px; font-size: 22px; font-weight: 800; color: #0f172a; line-height: 1.2; }
-.detail-stat--good .detail-stat__value { color: #15803d; }
-.detail-stat--warning .detail-stat__value { color: #b45309; }
-.detail-stat--danger .detail-stat__value { color: #b91c1c; }
-.detail-stat__hint { margin-top: 4px; font-size: 12.5px; color: #64748b; }
-.detail-hero__avatar--text { font-size: 26px; letter-spacing: -0.02em; }
+/* Các số chính: một hàng liền, ngăn nhau bằng vạch mảnh */
+.detail-facts { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); margin: 22px 0 0; padding-top: 18px; border-top: 1px solid rgba(60, 60, 67, 0.14); }
+.detail-fact { min-width: 0; padding-inline: 20px; border-inline-start: 1px solid rgba(60, 60, 67, 0.14); }
+.detail-fact:first-child { padding-inline-start: 0; border-inline-start: 0; }
+.detail-fact dt { font-size: 13px; line-height: 18px; color: #55565c; }
+.detail-fact dd { margin: 0; }
+.detail-fact__value { font-size: 18px; font-weight: 650; line-height: 26px; color: #1d1d1f; font-variant-numeric: tabular-nums; }
+.detail-fact--good .detail-fact__value { color: #2c6e43; }
+.detail-fact--warning .detail-fact__value { color: #8a4d14; }
+.detail-fact--danger .detail-fact__value { color: #a3342d; }
+.detail-fact__hint { font-size: 12.5px; line-height: 18px; color: #55565c; }
+@media (max-width: 900px) {
+  .detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+  .detail-fact:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
+}
 
 /* Trang ít thông tin: tấm trượt co theo nội dung, tối đa gần hết màn hình */
 .detail-drawer--fit .ant-drawer-content-wrapper { max-height: calc(100vh / var(--app-zoom) - 24px); }
@@ -249,3 +250,41 @@
   width: calc(100% - 56px) !important;
 }
 /* Nền, đầu, chân và thẻ bên trong: xem overlay.css */
+
+/* Đầu trang chi tiết trên điện thoại: huy hiệu nhỏ ở góc phải, tiêu đề dùng hết chiều ngang */
+@media (max-width: 640px) {
+  .detail-hero { padding: 18px; }
+  .detail-hero__main { display: flow-root; }
+  .detail-hero__avatar { float: right; width: 44px; height: 44px; margin: 0 0 8px 12px; border-radius: 12px; font-size: 18px; }
+  .detail-hero__title { font-size: 18px; font-weight: 700; line-height: 1.35; }
+  .detail-hero__title-row { display: block; }
+  .detail-hero__status { display: inline-block; margin-top: 8px; }
+  .detail-hero__chips { gap: 6px; margin-top: 12px; }
+}
+/* Điện thoại: đã có nút đóng tròn ở góc, bỏ nút Đóng ở chân để các nút thao tác không bị cắt */
+@media (max-width: 640px) {
+  .detail-drawer__dismiss--extra { display: none; }
+}
+
+/* Thẻ đầu của bản ghi có mức rủi ro: nền trung tính, trạng thái ở góc phải, chỉ chữ mức rủi ro có màu */
+.detail-hero--m1 { --risk-fg: #2c6e43; }
+.detail-hero--m2 { --risk-fg: #2b5c9e; }
+.detail-hero--m3 { --risk-fg: #8a4d14; }
+.detail-hero--m4 { --risk-fg: #a3342d; }
+.detail-fact__risk { color: var(--risk-fg, inherit); }
+.detail-hero--risk { padding: 20px 22px; }
+.detail-hero--risk .detail-hero__eyebrow { font-weight: 400; }
+.detail-hero--risk .detail-hero__title-row { flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.detail-hero--risk .detail-hero__title { font-size: 20px; font-weight: 600; line-height: 28px; color: var(--ov-text); text-wrap: pretty; }
+.detail-hero--risk .detail-hero__status { flex: none; line-height: 28px; }
+.detail-hero--risk .detail-facts { margin-top: 18px; padding-top: 16px; border-top-color: var(--ov-line); column-gap: 24px; }
+.detail-hero--risk .detail-fact { padding-inline: 0; border-inline-start: 0; }
+.detail-hero--risk .detail-fact__value { margin-block: 2px; font-size: 16px; font-weight: 600; line-height: 24px; }
+@media (max-width: 640px) {
+  .detail-hero--risk { padding: 18px; }
+  .detail-hero--risk .detail-hero__title { font-size: 17px; line-height: 24px; }
+  .detail-hero--risk .detail-hero__status { line-height: normal; }
+}
+/* Vòng báo phím Tab nằm gọn trong tab, không bị khung cắt */
+.detail-drawer .detail-drawer__tabs .ant-tabs-tab-btn:focus-visible { outline: none; }
+.detail-drawer .detail-drawer__tabs .ant-tabs-tab:has(:focus-visible) { outline: 2px solid rgba(30, 64, 175, 0.55) !important; outline-offset: -2px; }

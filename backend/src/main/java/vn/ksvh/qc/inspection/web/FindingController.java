@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import vn.ksvh.qc.inspection.domain.FindingFocus;
 import vn.ksvh.qc.inspection.domain.FindingStatus;
 import vn.ksvh.qc.inspection.dto.*;
 import vn.ksvh.qc.inspection.service.FindingService;
@@ -34,9 +35,10 @@ public class FindingController {
             @RequestParam(required = false) Long restaurantId,
             @RequestParam(required = false) Long inspectionId,
             @RequestParam(required = false) FindingStatus status,
+            @RequestParam(required = false) FindingFocus focus,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
             @AuthenticationPrincipal Jwt jwt) {
-        return service.search(keyword, restaurantId, inspectionId, status, pageable, CurrentUser.from(jwt));
+        return service.search(keyword, restaurantId, inspectionId, status, focus, pageable, CurrentUser.from(jwt));
     }
 
     @GetMapping("/pending-reviews")
@@ -58,8 +60,22 @@ public class FindingController {
         return service.get(id, CurrentUser.from(jwt));
     }
 
+    @GetMapping("/{id}/appeal-panel")
+    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.FINDING_RESPOND + "')")
+    public List<CandidateReviewerResponse> previewAppealPanel(@PathVariable Long id,
+                                                              @AuthenticationPrincipal Jwt jwt) {
+        return service.previewAppealPanel(id, CurrentUser.from(jwt));
+    }
+
+    @PostMapping("/{id}/appeal-reviewers")
+    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.FINDING_ASSIGN_REVIEWERS + "')")
+    public FindingResponse addAppealReviewers(@PathVariable Long id, @Valid @RequestBody AppealReviewersAddRequest req,
+                                              @AuthenticationPrincipal Jwt jwt) {
+        return service.addAppealReviewers(id, req, CurrentUser.from(jwt));
+    }
+
     @GetMapping("/{id}/candidate-reviewers")
-    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.FINDING_RESPOND + "', '" + PermissionCodes.INSPECTION_READ_ALL + "', '" + PermissionCodes.INSPECTION_READ_OWN + "')")
+    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.FINDING_ASSIGN_REVIEWERS + "')")
     public List<CandidateReviewerResponse> getCandidateReviewers(@PathVariable Long id,
                                                                  @AuthenticationPrincipal Jwt jwt) {
         return service.getCandidateReviewers(id, CurrentUser.from(jwt));

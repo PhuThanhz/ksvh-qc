@@ -71,6 +71,19 @@ describe('useInspectionDraft', () => {
     expect(localStorage.getItem('qc_draft_ins_99')).toBeNull()
   })
 
+  it('không ghi lại bản nháp sau khi nộp và rời màn chấm trước khi trạng thái tải lại', () => {
+    const { result, unmount } = renderHook(() => useInspectionDraft(42, 'IN_PROGRESS'))
+    act(() => result.current.setCriterionResult(101, 'PASS'))
+    act(() => result.current.clearDraft())
+
+    act(() => vi.advanceTimersByTime(400))
+    window.dispatchEvent(new Event('pagehide'))
+    unmount()
+
+    expect(localStorage.getItem('qc_draft_ins_42')).toBeNull()
+    expect(localStorage.getItem('qc_draft_ins_42_ts')).toBeNull()
+  })
+
   it('không ghi lại nháp khi unmount ngay sau clearDraft (nộp xong rồi chuyển trang)', () => {
     const { result, unmount } = renderHook(() => useInspectionDraft(7, 'IN_PROGRESS'))
     act(() => {

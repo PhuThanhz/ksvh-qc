@@ -16,7 +16,8 @@ public record ProfileResponse(
         @Schema(nullable = true) String email,
         @Schema(nullable = true) String resetEmail,
         List<String> roles,
-        @Schema(nullable = true) EmployeeInfo employee) {
+        @Schema(nullable = true) EmployeeInfo employee,
+        @Schema(nullable = true) String avatarKey) {
 
     public record EmployeeInfo(
             String employeeCode,

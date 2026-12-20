@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import { AppProviders } from '@/app/providers/AppProviders'
 import { AuthBootstrap } from '@/app/providers/AuthBootstrap'
 import { router } from '@/app/router/router'

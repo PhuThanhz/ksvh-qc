@@ -1,0 +1,79 @@
+/* ==========================================================================
+   Biên bản kiểm tra khổ A4 (InspectionPrintDocument): dùng chung cho xem trước và bản in
+   ========================================================================== */
+.print-preview :is(.ant-modal-content, .ant-modal-container) { background: var(--ov-bg) !important; }
+.print-preview .ant-modal-footer { background: transparent !important; }
+.print-preview .ant-modal-body { max-height: calc(100vh / var(--app-zoom) - 190px); overflow-y: auto; }
+.print-preview .print-doc { max-width: 210mm; margin: 0 auto; padding: 16mm 15mm; background: #fdfdfd; box-shadow: 0 2px 14px rgba(20, 24, 36, 0.16); }
+.print-portal { display: none; }
+
+.print-doc { color: #1a1a1c; font-size: 10.5pt; line-height: 1.5; }
+.print-doc :is(p, dl, dd, h1, h2) { margin: 0; }
+.print-doc section { margin-top: 8mm; }
+.print-doc h2 { margin-bottom: 2.5mm; font-size: 11.5pt; font-weight: 700; color: #1a1a1c; break-after: avoid; }
+.print-doc dt { color: #55555b; }
+
+.print-doc__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10mm; padding-bottom: 5mm; border-bottom: 1.5px solid #1a1a1c; }
+.print-doc__org { display: flex; align-items: center; gap: 3.5mm; }
+.print-doc__org img { width: 12mm; height: 12mm; }
+.print-doc__org strong { display: block; font-size: 11.5pt; line-height: 1.3; }
+.print-doc__org span { color: #55555b; font-size: 9.5pt; }
+.print-doc__ref { display: grid; grid-template-columns: auto auto; gap: 0.5mm 4mm; font-size: 9.5pt; }
+.print-doc__ref dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.print-doc__title { margin-top: 9mm; }
+.print-doc h1 { font-size: 20pt; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; color: #1a1a1c; }
+.print-doc__restaurant { margin-top: 2mm !important; font-size: 13pt; font-weight: 600; }
+.print-doc__title p:last-child { color: #55555b; }
+
+.print-doc__info { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10mm; border-top: 0.5px solid #b4b4ba; }
+.print-doc__info > div { display: flex; justify-content: space-between; gap: 4mm; padding: 2mm 0; border-bottom: 0.5px solid #d6d6da; }
+.print-doc__info dt { flex: none; }
+.print-doc__info dd { font-weight: 600; text-align: end; font-variant-numeric: tabular-nums; }
+
+.print-doc__results { display: grid; grid-template-columns: repeat(4, 1fr); border: 0.5px solid #b4b4ba; border-radius: 2mm; break-inside: avoid; }
+.print-doc__results > div { padding: 3.5mm 4mm; }
+.print-doc__results > div + div { border-left: 0.5px solid #d6d6da; }
+.print-doc__results dt { font-size: 9pt; }
+.print-doc__results dd { margin-top: 1mm; font-size: 16pt; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.print-doc__results .is-bad { color: #b3261e; }
+.print-doc__summary { margin-top: 3mm !important; }
+.print-doc__notes { white-space: pre-line; }
+
+.print-doc__table { width: 100%; border-collapse: collapse; }
+.print-doc__table th { padding: 2mm; border-bottom: 1px solid #1a1a1c; font-size: 9pt; font-weight: 600; text-align: start; color: #55555b; }
+.print-doc__table td { padding: 3mm 2mm; border-bottom: 0.5px solid #d6d6da; vertical-align: top; }
+.print-doc__table tr { break-inside: avoid; }
+.print-doc__table .is-narrow { width: 11mm; padding-left: 0; }
+.print-doc__table .is-impact { width: 30mm; padding-right: 0; text-align: end; }
+.print-doc__table strong { display: block; font-weight: 600; }
+.print-doc__table small { display: block; font-size: 9pt; color: #55555b; }
+.print-doc__table p { margin-top: 1.5mm; }
+.print-doc__photos { display: flex; flex-wrap: wrap; gap: 2mm; margin-top: 2.5mm; }
+.print-doc__photos img { width: 34mm; height: 26mm; object-fit: cover; border-radius: 1mm; }
+
+.print-doc__opinion { break-inside: avoid; break-after: avoid; } /* chữ ký không nằm lẻ loi một trang */
+.print-doc__opinion > div { height: 8mm; border-bottom: 1px dotted #8a8a90; }
+.print-doc__signs { display: grid; grid-template-columns: 1fr 1fr; gap: 14mm; margin-top: 11mm !important; text-align: center; break-inside: avoid; }
+.print-doc__signs strong { display: block; }
+.print-doc__signs span { font-size: 9pt; color: #55555b; }
+.print-doc__signs p { min-height: 1.5em; margin-top: 24mm; padding-top: 1.5mm; border-top: 0.5px solid #8a8a90; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .print-preview .print-doc { padding: 20px 16px; }
+  .print-preview .print-doc__top { display: grid; gap: 12px; }
+  .print-preview .print-doc__ref { justify-content: start; }
+  .print-preview .print-doc__info { grid-template-columns: 1fr; }
+  .print-preview .print-doc__results { grid-template-columns: 1fr 1fr; }
+  .print-preview .print-doc__results > div:nth-child(3) { border-left: 0; }
+  .print-preview .print-doc__results > div:nth-child(n + 3) { border-top: 0.5px solid #d6d6da; }
+}
+
+@page { size: A4 portrait; margin: 15mm 15mm 17mm; @bottom-right { content: 'Trang ' counter(page) '/' counter(pages); font-family: Inter, Arial, sans-serif; font-size: 8.5pt; color: #55555b; } }
+@media print {
+  html:has(.print-portal) { zoom: 1 !important; }
+  :is(html, body):has(.print-portal) { height: auto !important; overflow: visible !important; background: #ffffff !important; }
+  body:has(> .print-portal)::before, body:has(> .print-portal)::after { display: none !important; }
+  body:has(> .print-portal) > :not(.print-portal) { display: none !important; }
+  .print-portal { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

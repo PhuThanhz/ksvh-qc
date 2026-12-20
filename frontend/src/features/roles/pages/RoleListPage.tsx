@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { Button, Flex, Table, Typography } from 'antd'
 import { useMemo, useState } from 'react'
 import { TableActions } from '@/components/data-display/TableActions'
@@ -56,7 +57,6 @@ export function RoleListPage() {
   return (
     <PageContainer
       title="Vai trò người dùng"
-      subtitle="Quản lý các nhóm vai trò và thiết lập tập quyền hạn tương ứng cho từng vị trí chức danh"
       extra={
         <ProtectedAction access={PERMISSIONS.ROLE.MANAGE}>
           <Button type="primary" onClick={() => setEditing({ open: true })}>
@@ -87,8 +87,8 @@ export function RoleListPage() {
               loading={roles.isFetching}
               dataSource={filteredRoles}
               pagination={false}
-              scroll={{ x: 1050 }}
-            columns={[
+              scroll={{ x: 1380 }}
+            columns={withClientSort<Role>([
               {
                 title: '#',
                 key: 'index',
@@ -99,12 +99,12 @@ export function RoleListPage() {
               {
                 title: 'Vai trò',
                 dataIndex: 'name',
-                width: 200,
+                width: 230,
                 render: (name: string) => <Typography.Text strong>{name}</Typography.Text>,
               },
-              { title: 'Mô tả', dataIndex: 'description', width: 280, render: (d: string | null) => d ?? '—' },
-              { title: 'Số quyền', dataIndex: 'permissions', width: 100, align: 'right', render: (p: string[]) => p.length },
-              { title: 'Người dùng', dataIndex: 'userCount', width: 110, align: 'right' },
+              { title: 'Mô tả', dataIndex: 'description', width: 520, render: (d: string | null) => d ?? '—' },
+              { title: 'Số quyền', dataIndex: 'permissions', width: 120, align: 'right', render: (p: string[]) => p.length },
+              { title: 'Người dùng', dataIndex: 'userCount', width: 135, align: 'right' },
               {
                 title: 'Cập nhật',
                 key: 'updated',
@@ -141,7 +141,7 @@ export function RoleListPage() {
                   />
                 ),
               },
-            ]}
+            ], { updated: (r) => r.updatedAt })}
           />
         )}
         </TableCard>

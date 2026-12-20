@@ -2,7 +2,9 @@ import { Tag } from 'antd'
 import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { PlanActionButtons } from '@/features/inspections/components/PlanActionButtons'
-import { PLAN_STATUS_META } from '@/features/inspections/constants/status'
+import { PlanProgressCell } from '@/features/inspections/components/PlanProgressCell'
+import { PlanRestaurantMatches } from '@/features/inspections/components/PlanRestaurantMatches'
+import { PLAN_STAGE_META } from '@/features/inspections/constants/status'
 import type { PlanResponse } from '@/features/inspections/inspection.types'
 import { formatDate } from '@/utils/format-date'
 
@@ -10,12 +12,11 @@ interface PlanMobileCardProps {
   plan: PlanResponse
   canCreate: boolean
   canApprove: boolean
-  onView?: (plan: PlanResponse) => void
+  onView: (plan: PlanResponse) => void
   onEdit: (plan: PlanResponse) => void
   onSubmit: (plan: PlanResponse) => void
-  onApprove: (plan: PlanResponse) => void
-  onReject: (plan: PlanResponse) => void
   onDelete: (plan: PlanResponse) => void
+  onOpenInspection?: (inspectionId: number) => void
 }
 
 export function PlanMobileCard({
@@ -25,9 +26,8 @@ export function PlanMobileCard({
   onView,
   onEdit,
   onSubmit,
-  onApprove,
-  onReject,
   onDelete,
+  onOpenInspection,
 }: PlanMobileCardProps) {
   const isSurprise = plan.inspectionKind === 'SURPRISE'
   return (
@@ -40,13 +40,16 @@ export function PlanMobileCard({
           </Tag>
         </span>
       }
-      status={<StatusBadge status={plan.status} meta={PLAN_STATUS_META} />}
+      status={<StatusBadge status={plan.stage} meta={PLAN_STAGE_META} />}
       title={plan.title}
       subtitle={plan.rejectionReason ? `Từ chối: ${plan.rejectionReason}` : undefined}
-      onClick={onView ? () => onView(plan) : undefined}
+      onClick={() => onView(plan)}
       meta={[
+        ...(plan.matchedRestaurants?.length > 0
+          ? [{ label: 'Nhà hàng khớp tìm kiếm', value: <PlanRestaurantMatches plan={plan} onOpenInspection={onOpenInspection} />, fullWidth: true }]
+          : []),
         { label: 'Hạn hoàn thành', value: formatDate(plan.endDate) },
-        { label: 'Số cơ sở', value: `${plan.assignmentCount ?? 0} cơ sở` },
+        { label: 'Tiến độ', value: <PlanProgressCell plan={plan} /> },
         { label: 'Người tạo', value: plan.createdByName || '—' },
         { label: 'Người duyệt', value: plan.approvedByName || '—' },
       ]}
@@ -58,8 +61,6 @@ export function PlanMobileCard({
           onView={onView}
           onEdit={onEdit}
           onSubmit={onSubmit}
-          onApprove={onApprove}
-          onReject={onReject}
           onDelete={onDelete}
         />
       }

@@ -82,6 +82,14 @@ public class Finding extends BaseEntity {
     @Column(name = "remediation_note", columnDefinition = "text")
     private String remediationNote;
 
+    /** Nguyên nhân gây lỗi; bắt buộc với lỗi rủi ro cao khi đánh dấu đã khắc phục. */
+    @Column(name = "root_cause", columnDefinition = "text")
+    private String rootCause;
+
+    /** Cách phòng tái diễn; bắt buộc với lỗi rủi ro cao khi đánh dấu đã khắc phục. */
+    @Column(name = "preventive_action", columnDefinition = "text")
+    private String preventiveAction;
+
     @Column(name = "remediation_submitted_at")
     private Instant remediationSubmittedAt;
 
@@ -112,4 +120,9 @@ public class Finding extends BaseEntity {
 
     @Column(name = "appeal_round", nullable = false)
     private int appealRound = 1;
+
+    /** Mức M3, M4 phải "khắc phục, phòng ngừa" (DOMAIN_SPEC §6.2) nên cần nguyên nhân và cách phòng tái diễn. */
+    public boolean isRootCauseRequired() {
+        return "M3".equalsIgnoreCase(riskLevelCode) || "M4".equalsIgnoreCase(riskLevelCode);
+    }
 }

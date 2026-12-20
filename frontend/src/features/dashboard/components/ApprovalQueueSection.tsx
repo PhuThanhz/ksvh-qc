@@ -24,10 +24,11 @@ interface QueueCardProps {
   emptyText: string
   actionLabel: string
   onOpen: () => void
+  onOpenRow: (id: number) => void
 }
 
 /** Một hàng chờ: tiêu đề kèm số việc, tối đa 3 dòng mới nhất ngăn bằng kẻ mảnh, mỗi dòng một nút xử lý. */
-function QueueCard({ title, rows, loading, emptyText, actionLabel, onOpen }: QueueCardProps) {
+function QueueCard({ title, rows, loading, emptyText, actionLabel, onOpen, onOpenRow }: QueueCardProps) {
   return (
     <Card loading={loading} style={{ height: '100%' }} styles={{ body: { padding: '20px 22px 10px' } }}>
       <Flex align="center" justify="space-between" gap={12} style={{ marginBottom: 6 }}>
@@ -49,7 +50,7 @@ function QueueCard({ title, rows, loading, emptyText, actionLabel, onOpen }: Que
               <div className="queue-row__title" title={r.title}>{r.title}</div>
               <div className="queue-row__note" title={r.note}>{r.note}</div>
             </div>
-            <Button shape="round" onClick={onOpen}>{actionLabel}</Button>
+            <Button shape="round" onClick={() => onOpenRow(r.id)}>{actionLabel}</Button>
           </div>
         ))
       )}
@@ -95,7 +96,8 @@ export function ApprovalQueueSection() {
             loading={isLoading}
             emptyText="Không có kế hoạch chờ duyệt"
             actionLabel="Duyệt"
-            onOpen={() => navigate(ROUTES.admin.plans)}
+            onOpen={() => navigate(`${ROUTES.admin.plans}?view=PENDING`)}
+            onOpenRow={(id) => navigate(`${ROUTES.admin.plans}?plan=${id}`)}
             rows={pendingPlans.map((p) => ({
               id: p.id,
               title: p.title,
@@ -112,6 +114,7 @@ export function ApprovalQueueSection() {
             emptyText="Không có khiếu nại cần họp chốt"
             actionLabel="Kết luận"
             onOpen={() => navigate(`${ROUTES.admin.findings}?status=APPEAL_MEETING`)}
+            onOpenRow={(id) => navigate(`${ROUTES.admin.findings}?status=APPEAL_MEETING&finding=${id}`)}
             rows={appealMeetings.map((f) => ({
               id: f.id,
               tag: <RiskLevelTag code={f.riskLevelCode} />,

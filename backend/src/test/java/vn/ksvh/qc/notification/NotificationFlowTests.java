@@ -101,7 +101,7 @@ class NotificationFlowTests extends ApiTestSupport {
         assertThat(managerNotifs).isNotEmpty();
         assertThat(managerNotifs.get(0).getType()).isEqualTo(NotificationType.PLAN_SUBMITTED);
         assertThat(managerNotifs.get(0).getTitle()).contains("chờ duyệt");
-        assertThat(managerNotifs.get(0).getLink()).isEqualTo("/admin/inspections/plans");
+        assertThat(managerNotifs.get(0).getLink()).isEqualTo("/admin/plans?plan=100");
 
         // Test event InspectionAssignedEvent
         context.publishEvent(new InspectionAssignedEvent(200L, "PER-2611-TEST-01", 1L, "Nhà hàng Test", inspectorId, "PERIODIC"));
@@ -110,7 +110,7 @@ class NotificationFlowTests extends ApiTestSupport {
         assertThat(inspectorNotifs).isNotEmpty();
         assertThat(inspectorNotifs.get(0).getType()).isEqualTo(NotificationType.INSPECTION_ASSIGNED);
         assertThat(inspectorNotifs.get(0).getTitle()).contains("phân công");
-        assertThat(inspectorNotifs.get(0).getLink()).isEqualTo("/qc?tab=tasks");
+        assertThat(inspectorNotifs.get(0).getLink()).isEqualTo("/qc?tab=tasks&task=receive");
         assertThat(inspectorNotifs.get(0).getBody()).contains("(định kỳ)").doesNotContain("PERIODIC");
     }
 

@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { Table } from 'antd'
 import { EmptyState } from '@/components/data-display/EmptyState'
 import { TableCard } from '@/components/data-display/TableCard'
@@ -60,12 +61,12 @@ export function GroupTable({
         loading={loading}
         dataSource={groups as CriterionGroup[]}
         pagination={false}
-        scroll={{ x: 960 }}
+        scroll={{ x: 1450 }}
         onRow={(record) => ({
           onDoubleClick: () => onViewCriteria(record),
           style: { cursor: 'pointer' },
         })}
-        columns={columns}
+        columns={withClientSort(columns)}
       />
     </TableCard>
   )

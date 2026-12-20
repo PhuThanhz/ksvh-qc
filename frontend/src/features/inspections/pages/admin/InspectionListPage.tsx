@@ -1,7 +1,7 @@
 import { DownloadOutlined, ThunderboltOutlined } from '@ant-design/icons'
+import { ErrorState } from '@/components/feedback/ErrorState'
 import { Button, Flex, Space } from 'antd'
-import dayjs from 'dayjs'
-import { useCallback, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { CountBadge } from '@/components/data-display/CountBadge'
 import { PageContainer } from '@/components/layout/PageContainer'
@@ -9,59 +9,57 @@ import { ViewTabs } from '@/components/layout/ViewTabs'
 import { CancelInspectionModal } from '@/features/inspections/components/CancelInspectionModal'
 import { InspectionDetailModal } from '@/features/inspections/components/InspectionDetailModal'
 import { InspectionFormModal } from '@/features/inspections/components/InspectionFormModal'
-import { InspectionListFilterBar } from '@/features/inspections/components/InspectionListFilterBar'
+import { InspectionListFilterBar, type InspectionFilterValues } from '@/features/inspections/components/InspectionListFilterBar'
 import { InspectionTable } from '@/features/inspections/components/InspectionTable'
 import { SurpriseSuggestionsModal } from '@/features/inspections/components/SurpriseSuggestionsModal'
-import { useInspectionMutations, useInspections } from '@/features/inspections/hooks/useInspectionData'
+import { useInspectionCounts, useInspectionMutations, useInspections } from '@/features/inspections/hooks/useInspectionData'
 import { useSurpriseSuggestions } from '@/features/inspections/hooks/useVerificationAndSurprise'
 import {
-  INSPECTION_KIND_LABEL,
-  INSPECTION_MODE_LABEL,
   type InspectionCreateRequest,
   type InspectionStatus,
   type SurpriseInspectionSuggestion,
 } from '@/features/inspections/inspection.types'
-import { getComplianceGrade } from '@/features/inspections/utils/inspection-metrics'
-import { useOrgUnits } from '@/features/organizations/hooks/useOrganizations'
+import { inspectionsApi } from '@/features/inspections/api/inspection.api'
+import { exportInspectionsToCsv } from '@/features/inspections/utils/inspection-export'
+import { useLinkedDetail } from '@/hooks/useLinkedDetail'
 import { useListParams } from '@/hooks/useListParams'
+import { fetchAllPages } from '@/utils/fetch-all-pages'
 import { useNotify } from '@/hooks/useNotify'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
-import { exportToCsv } from '@/utils/export-csv'
-import { formatDate } from '@/utils/format-date'
-import { INSPECTION_STATUS_TABS } from '@/features/inspections/constants/status'
+import { INSPECTION_STATUS_META, inspectionTabs } from '@/features/inspections/constants/status'
 
-interface Filters extends Record<string, unknown> {
-  keyword?: string
-  restaurantId?: number
+interface Filters extends InspectionFilterValues, Record<string, unknown> {
   status?: InspectionStatus
+  late?: boolean
 }
 
 export function InspectionListPage() {
   const [searchParams] = useSearchParams()
-  const statusParam = searchParams.get('status') as InspectionStatus | null
-  const initialFilters = useMemo(
-    () => (statusParam ? { status: statusParam } : undefined),
-    [statusParam],
-  )
-
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } =
-    useListParams<Filters>(initialFilters)
+  // Bộ lọc mở sẵn từ link ở Tổng quan và thông báo; chỉ đọc lúc vào trang
+  const [initialFilters] = useState<Filters>(() => {
+    const status = searchParams.get('status') as InspectionStatus | null
+    return {
+      status: status && status in INSPECTION_STATUS_META ? status : undefined,
+      late: searchParams.get('late') === 'true' || undefined,
+      restaurantId: Number(searchParams.get('restaurantId')) || undefined,
+    }
+  })
+  const { params, filters, setFilters, onTableChange } = useListParams<Filters>(initialFilters)
   const inspections = useInspections(params)
+  const counts = useInspectionCounts()
   const suggestions = useSurpriseSuggestions()
-  const restaurants = useOrgUnits({ unitType: 'RESTAURANT', page: 0, size: 200, active: true })
   const { cancel } = useInspectionMutations()
   const notify = useNotify()
 
   const [createModal, setCreateModal] = useState(false)
   const [surpriseModal, setSurpriseModal] = useState(false)
   const [prefilledCreate, setPrefilledCreate] = useState<Partial<InspectionCreateRequest> | undefined>()
-  const [detailModal, setDetailModal] = useState<{ open: boolean; id?: number }>({ open: false })
+  const [viewingId, setViewingId] = useLinkedDetail('inspection')
+  const [exporting, setExporting] = useState(false)
   const [cancelDialog, setCancelDialog] = useState<{ open: boolean; id?: number; reason: string }>({
     open: false,
     reason: '',
   })
-
-  const onSearch = useCallback((kw: string) => setFilter('keyword', kw || undefined), [setFilter])
 
   const onConfirmCancel = async () => {
     if (!cancelDialog.id) return
@@ -78,42 +76,33 @@ export function InspectionListPage() {
     }
   }
 
-  const onExportInspections = () => {
-    const list = inspections.data?.items ?? []
-    if (list.length === 0) return
-    exportToCsv(
-      `danh-sach-bien-ban-kiem-tra-${dayjs().format('YYYYMMDD')}`,
-      [
-        { header: 'Mã biên bản', accessor: (i) => i.code },
-        { header: 'Cơ sở', accessor: (i) => i.restaurantName },
-        { header: 'Mẫu / Chuyên đề', accessor: (i) => i.templateName ?? (i.topicNames.join(', ') || 'Chuyên đề') },
-        { header: 'Loại', accessor: (i) => INSPECTION_KIND_LABEL[i.inspectionType] },
-        { header: 'Hình thức', accessor: (i) => INSPECTION_MODE_LABEL[i.inspectionMode] },
-        { header: 'Chuyên viên', accessor: (i) => i.inspectorName },
-        { header: 'Điểm tuân thủ (%)', accessor: (i) => i.complianceScore ?? '' },
-        { header: 'Xếp loại', accessor: (i) => getComplianceGrade(i.complianceScore, i.maxRiskLevel).label },
-        { header: 'Điểm rủi ro', accessor: (i) => i.totalRiskScore },
-        { header: 'Mức rủi ro cao nhất', accessor: (i) => i.maxRiskLevel ?? '' },
-        { header: 'Trạng thái', accessor: (i) => i.status },
-        { header: 'Ngày tạo', accessor: (i) => formatDate(i.createdAt) },
-      ],
-      list,
-    )
+  const onExport = async () => {
+    setExporting(true)
+    try {
+      const { page: _page, size: _size, ...query } = params
+      const list = await fetchAllPages((page) => inspectionsApi.list({ ...query, ...page }))
+      exportInspectionsToCsv(list)
+      notify.success(`Đã xuất ${list.length} phiếu kiểm tra`)
+    } catch {
+      notify.error('Không thể xuất danh sách phiếu kiểm tra')
+    } finally {
+      setExporting(false)
+    }
   }
 
-  const activeTab = (filters.status as string) || 'ALL'
-  const canCreateRule = { anyOf: [PERMISSIONS.PLAN.CREATE, PERMISSIONS.INSPECTION.PERFORM] }
+  const activeTab = filters.late ? 'LATE' : (filters.status ?? 'ALL')
+  const onTab = (key: string) =>
+    setFilters({ late: key === 'LATE' || undefined, status: key === 'ALL' || key === 'LATE' ? undefined : (key as InspectionStatus) })
 
   return (
     <PageContainer
-      title="Biên bản kiểm tra KSVH"
-      subtitle="Quản lý và giám sát quá trình thực hiện đánh giá kiểm soát vận hành tại các cơ sở"
+      title="Phiếu kiểm tra nhà hàng"
       headerExtra={
         <Space size={8}>
-          <Button className="btn-tint-excel" icon={<DownloadOutlined />} onClick={onExportInspections} disabled={!inspections.data?.items?.length}>
+          <Button className="btn-tint-excel" icon={<DownloadOutlined />} loading={exporting} onClick={() => void onExport()} disabled={!inspections.data?.totalItems}>
             Xuất CSV
           </Button>
-          <ProtectedAction access={canCreateRule}>
+          <ProtectedAction access={PERMISSIONS.PLAN.CREATE}>
             <CountBadge count={suggestions.data?.length}>
               <Button className="btn-tint-surprise" icon={<ThunderboltOutlined />} onClick={() => setSurpriseModal(true)}>
                 Cơ sở rủi ro cao
@@ -123,7 +112,7 @@ export function InspectionListPage() {
         </Space>
       }
       extra={
-        <ProtectedAction access={canCreateRule}>
+        <ProtectedAction access={PERMISSIONS.PLAN.CREATE}>
           <Button
             type="primary"
             onClick={() => {
@@ -137,33 +126,22 @@ export function InspectionListPage() {
       }
     >
       <Flex vertical gap={16}>
-        <InspectionListFilterBar
-          keyword={filters.keyword}
-          restaurantId={filters.restaurantId}
-          status={filters.status}
-          activeFilterCount={activeFilterCount}
-          restaurants={restaurants.data?.items ?? []}
-          onSearch={onSearch}
-          onFilterStatus={(val) => setFilter('status', val)}
-          onFilterRestaurant={(val) => setFilter('restaurantId', val)}
-          onReset={resetFilters}
-        />
-
-        <ViewTabs
-          items={INSPECTION_STATUS_TABS.map((t) => ({ key: t.value, label: t.label }))}
-          activeKey={activeTab}
-          onChange={(val) => setFilter('status', val === 'ALL' ? undefined : (val as InspectionStatus))}
-        />
-        <InspectionTable
-          data={inspections.data?.items}
-          loading={inspections.isLoading}
-          currentPage={params.page}
-          pageSize={params.size}
-          totalItems={inspections.data?.totalItems}
-          onPageChange={(p, s) => onTableChange({ page: p - 1, size: s })}
-          onView={(ins) => setDetailModal({ open: true, id: ins.id })}
-          onCancel={(ins) => setCancelDialog({ open: true, id: ins.id, reason: '' })}
-        />
+        <InspectionListFilterBar values={filters} onChange={setFilters} />
+        <ViewTabs items={inspectionTabs(counts.data)} activeKey={activeTab} onChange={onTab} />
+        {inspections.isError && !inspections.data ? (
+          <ErrorState onRetry={() => void inspections.refetch()} />
+        ) : (
+          <InspectionTable
+            data={inspections.data?.items}
+            loading={inspections.isLoading}
+            currentPage={params.page}
+            pageSize={params.size}
+            totalItems={inspections.data?.totalItems}
+            onPageChange={(p, s, sort) => onTableChange({ page: p - 1, size: s, ...(sort ? { sort } : {}) })}
+            onView={(ins) => setViewingId(ins.id)}
+            onCancel={(ins) => setCancelDialog({ open: true, id: ins.id, reason: '' })}
+          />
+        )}
       </Flex>
 
       <InspectionFormModal
@@ -187,9 +165,9 @@ export function InspectionListPage() {
       />
 
       <InspectionDetailModal
-        open={detailModal.open}
-        inspectionId={detailModal.id}
-        onClose={() => setDetailModal({ open: false })}
+        open={viewingId !== undefined}
+        inspectionId={viewingId}
+        onClose={() => setViewingId(undefined)}
       />
 
       <CancelInspectionModal

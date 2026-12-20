@@ -27,7 +27,7 @@ import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.error.NotFoundException;
 import vn.ksvh.qc.shared.web.PageResponse;
-import vn.ksvh.qc.shared.web.Pageables;
+import vn.ksvh.qc.shared.web.SortKeys;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -39,7 +39,9 @@ import java.util.stream.Collectors;
 public class CriterionService {
 
     /** Trường được phép sắp xếp ở danh sách tiêu chí. */
-    public static final Set<String> SORTABLE = Set.of("code", "name", "sortOrder", "baseImpact", "createdAt");
+    private static final SortKeys<Criterion> SORT_KEYS = new SortKeys<Criterion>()
+            .fields("code", "name", "sortOrder", "baseImpact", "active", "createdAt")
+            .key("groupName", (root, cb) -> root.get("group").get("name"));
 
     private final CriterionGroupRepository groupRepository;
     private final CriterionRepository criterionRepository;
@@ -170,7 +172,6 @@ public class CriterionService {
             Boolean assignedToTemplate,
             Boolean active,
             Pageable pageable) {
-        Pageable safe = Pageables.restrictSort(pageable, SORTABLE);
         Specification<Criterion> spec = Specification.unrestricted();
         if (StringUtils.hasText(keyword)) {
             String kw = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
@@ -184,14 +185,14 @@ public class CriterionService {
         if (templateId != null) {
             List<Long> idsInTemplate = templateRepository.findCriterionIdsByTemplateId(templateId);
             if (idsInTemplate.isEmpty()) {
-                return PageResponse.empty(safe);
+                return PageResponse.empty(pageable);
             }
             spec = spec.and((root, q, cb) -> root.get("id").in(idsInTemplate));
         }
         if (assignedToTemplate != null) {
             List<Long> allAssignedIds = templateRepository.findAllAssignedCriterionIds();
             if (assignedToTemplate) {
-                if (allAssignedIds.isEmpty()) return PageResponse.empty(safe);
+                if (allAssignedIds.isEmpty()) return PageResponse.empty(pageable);
                 spec = spec.and((root, q, cb) -> root.get("id").in(allAssignedIds));
             } else {
                 if (!allAssignedIds.isEmpty()) {
@@ -203,7 +204,7 @@ public class CriterionService {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("active"), active));
         }
 
-        Page<Criterion> page = criterionRepository.findAll(spec, safe);
+        Page<Criterion> page = SORT_KEYS.search(spec, pageable, criterionRepository::findAll);
         List<Long> criterionIds = page.getContent().stream().map(Criterion::getId).toList();
         Map<Long, List<CriterionResponse.CriterionTemplateRef>> templateMap = new HashMap<>();
         if (!criterionIds.isEmpty()) {

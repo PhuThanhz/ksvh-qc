@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { Empty, Flex, Spin, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useMemo } from 'react'
@@ -117,7 +118,7 @@ export function VerificationCandidateSelector({ restaurantId, value, onChange }:
       <Table<CandidateFindingResponse>
         rowKey="id"
         size="small"
-        columns={columns}
+        columns={withClientSort(columns, { criterion: (r) => r.criterionName, remediationNote: (r) => r.remediationNote })}
         dataSource={candidates}
         pagination={false}
         rowSelection={{

@@ -16,4 +16,5 @@ export interface MenuEntry {
 export interface LayoutUser {
   fullName: string
   roles: readonly string[]
+  avatarKey?: string | null
 }

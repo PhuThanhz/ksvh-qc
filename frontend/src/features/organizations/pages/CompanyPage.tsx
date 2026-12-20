@@ -1,6 +1,7 @@
 import { Button } from 'antd'
 import { useState } from 'react'
 import { PageContainer } from '@/components/layout/PageContainer'
+import { CompanyExcelActions } from '@/features/organizations/components/CompanyExcelActions'
 import { CompanyTab } from '@/features/organizations/components/CompanyTab'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
 
@@ -11,7 +12,7 @@ export function CompanyPage() {
   return (
     <PageContainer
       title="Công ty"
-      subtitle="Danh mục các công ty pháp nhân và thương hiệu trực thuộc hệ thống"
+      headerExtra={<CompanyExcelActions />}
       extra={
         <ProtectedAction access={PERMISSIONS.ORGANIZATION.MANAGE}>
           <Button type="primary" onClick={() => setCreateOpen(true)}>

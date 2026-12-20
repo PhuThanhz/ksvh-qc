@@ -1,3 +1,5 @@
+import { withClientSort } from '@/utils/table-sort'
+import { formatDecimal } from '@/utils/format-number'
 import { FileExcelOutlined } from '@ant-design/icons'
 import { Button, Flex, Progress, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -83,7 +85,7 @@ export function InspectorProductivityTab() {
       key: 'avgFindingsPerInspection',
       align: 'right',
       width: 130,
-      render: (v: number) => v.toFixed(1),
+      render: (v: number) => formatDecimal(v),
     },
   ]
 
@@ -121,7 +123,10 @@ export function InspectorProductivityTab() {
         <Table
           rowKey="inspectorId"
           dataSource={items}
-          columns={columns}
+          columns={withClientSort(columns, {
+            inspector: (r) => r.inspectorFullName,
+            completionRate: (r) => (r.totalAssigned > 0 ? r.completedInspections / r.totalAssigned : 0),
+          })}
           loading={isLoading}
           pagination={false}
           size="middle"

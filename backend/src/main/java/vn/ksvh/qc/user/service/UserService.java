@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import vn.ksvh.qc.media.api.AvatarApi;
 import vn.ksvh.qc.security.permission.PermissionCodes;
 import vn.ksvh.qc.security.permission.RoleCodes;
 import vn.ksvh.qc.shared.error.BusinessException;
@@ -20,7 +21,7 @@ import vn.ksvh.qc.user.dto.PasswordResetRequest;
 import vn.ksvh.qc.user.dto.UserCreateRequest;
 import vn.ksvh.qc.user.dto.UserUpdateRequest;
 import vn.ksvh.qc.shared.web.PageResponse;
-import vn.ksvh.qc.shared.web.Pageables;
+import vn.ksvh.qc.shared.web.SortKeys;
 import vn.ksvh.qc.user.domain.User;
 import vn.ksvh.qc.user.domain.UserRepository;
 import vn.ksvh.qc.user.dto.UserResponse;
@@ -41,12 +42,14 @@ public class UserService {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher events;
+    private final AvatarApi avatars;
 
     /** Trường được phép sắp xếp ở danh sách người dùng. */
-    public static final Set<String> SORTABLE = Set.of("username", "fullName", "createdAt", "lastLoginAt");
+    private static final SortKeys<User> SORT_KEYS = new SortKeys<User>()
+            .fields("username", "fullName", "email", "active", "createdAt", "lastLoginAt")
+            .sql("roles", String.class, "(select min(r.name) from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = ?)", "id");
 
     public PageResponse<UserResponse> search(String keyword, String role, Boolean active, Pageable pageable) {
-        Pageable safe = Pageables.restrictSort(pageable, SORTABLE);
         Specification<User> spec = Specification.unrestricted();
         if (StringUtils.hasText(keyword)) {
             String kw = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
@@ -60,7 +63,7 @@ public class UserService {
         if (active != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("active"), active));
         }
-        return PageResponse.of(userRepository.findAll(spec, safe), UserResponse::from);
+        return PageResponse.of(SORT_KEYS.search(spec, pageable, userRepository::findAll), UserResponse::from);
     }
 
     public UserResponse get(Long id) {
@@ -156,6 +159,35 @@ public class UserService {
                     "Đặt lại mật khẩu cho tài khoản " + user.getUsername()
             ));
         }
+    }
+
+    public AvatarApi.AvatarUpload presignAvatar(Long id, String contentType, long sizeBytes) {
+        load(id);
+        return avatars.presign(contentType, sizeBytes, AvatarApi.Owner.user(id));
+    }
+
+    /** Quản trị đặt ảnh đại diện cho người dùng: key phải được cấp cho đúng người đó. */
+    @Transactional
+    public UserResponse updateAvatar(Long id, String objectKey, Long actorId) {
+        User user = load(id);
+        avatars.requireUploaded(objectKey, AvatarApi.Owner.user(id));
+        return saveAvatar(user, objectKey, actorId, "Đổi ảnh đại diện của tài khoản " + user.getUsername());
+    }
+
+    @Transactional
+    public UserResponse removeAvatar(Long id, Long actorId) {
+        User user = load(id);
+        return user.getAvatarKey() == null ? UserResponse.from(user)
+                : saveAvatar(user, null, actorId, "Gỡ ảnh đại diện của tài khoản " + user.getUsername());
+    }
+
+    private UserResponse saveAvatar(User user, String avatarKey, Long actorId, String summary) {
+        user.setAvatarKey(avatarKey);
+        user.setUpdatedBy(actorId);
+        User saved = userRepository.saveAndFlush(user);
+        events.publishEvent(vn.ksvh.qc.shared.audit.AuditLogEvent.of(
+                actorId, "USER_AVATAR_CHANGE", "USER", saved.getUsername(), summary));
+        return UserResponse.from(saved);
     }
 
     @Transactional

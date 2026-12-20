@@ -1,13 +1,14 @@
+import { withClientSort } from '@/utils/table-sort'
 import { Modal, Table, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { CriterionRiskProfileItem, OccurrenceSummary } from '@/features/inspections/risk-profile.types'
 import { formatDate } from '@/utils/format-date'
 
 const SOURCE_TAG: Record<string, { color: string; label: string }> = {
-  CONFIRMED: { color: 'default', label: 'Xác nhận vi phạm' },
-  APPEAL_UPHELD: { color: 'volcano', label: 'Bác khiếu nại (Giữ lỗi)' },
-  VERIFY_FAILED: { color: 'error', label: 'Nghiệm thu không đạt' },
-  OVERDUE: { color: 'red', label: 'Quá hạn khắc phục (+1)' },
+  CONFIRMED: { color: 'default', label: 'Cửa hàng xác nhận lỗi' },
+  APPEAL_UPHELD: { color: 'volcano', label: 'Khiếu nại không được chấp nhận' },
+  VERIFY_FAILED: { color: 'error', label: 'Khắc phục chưa đạt' },
+  OVERDUE: { color: 'red', label: 'Quá hạn khắc phục' },
 }
 
 export interface OccurrenceHistoryModalProps {
@@ -28,14 +29,14 @@ export function OccurrenceHistoryModal({ open, criterion, onClose }: OccurrenceH
       render: (_, __, i) => i + 1,
     },
     {
-      title: 'Ngày phát sinh',
+      title: 'Ngày tính lỗi',
       dataIndex: 'occurredAt',
       key: 'occurredAt',
       width: 140,
       render: (v: string) => <b>{formatDate(v)}</b>,
     },
     {
-      title: 'Nguồn phát sinh',
+      title: 'Vì sao tính một lần lỗi',
       dataIndex: 'source',
       key: 'source',
       render: (s: string) => {
@@ -44,7 +45,7 @@ export function OccurrenceHistoryModal({ open, criterion, onClose }: OccurrenceH
       },
     },
     {
-      title: 'Mã lỗi liên quan',
+      title: 'Mã lỗi',
       className: 'col-code',
       dataIndex: 'findingId',
       key: 'findingId',
@@ -58,9 +59,9 @@ export function OccurrenceHistoryModal({ open, criterion, onClose }: OccurrenceH
       open={open}
       title={
         <div>
-          <div>Lịch sử phát sinh vi phạm tiêu chí</div>
+          <div>Các lần lỗi đã tính</div>
           <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 400 }}>
-            {criterion.criterionCode} - {criterion.criterionName}
+            {criterion.criterionCode} · {criterion.criterionName}
           </Typography.Text>
         </div>
       }
@@ -73,7 +74,7 @@ export function OccurrenceHistoryModal({ open, criterion, onClose }: OccurrenceH
         <Table
           rowKey={(r, i) => `${r.occurredAt}-${r.source}-${i}`}
           dataSource={criterion.occurrences}
-          columns={columns}
+          columns={withClientSort(columns)}
           pagination={false}
           size="small"
         />

@@ -1,5 +1,5 @@
 import { EnvironmentOutlined } from '@ant-design/icons'
-import { Flex, Space, Tooltip, Typography } from 'antd'
+import { Flex, Grid, Tooltip, Typography } from 'antd'
 import { ClampText } from '@/components/data-display/ClampText'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
 import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
@@ -21,106 +21,83 @@ type OrgUnitTableProps = Omit<DataTableProps<OrgUnit>, 'columns' | 'rowKey'> & {
   onEdit: (unit: OrgUnit) => void
   onDelete: (unit: OrgUnit) => void
   onFilterType?: (type: OrgUnitType) => void
-  fixedUnitType?: OrgUnitType
 }
 
-export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, fixedUnitType, ...props }: OrgUnitTableProps) {
-  const isDepartment = fixedUnitType === 'DEPARTMENT'
-  const isRestaurant = fixedUnitType === 'RESTAURANT'
+/** Bán kính check-in, bấm để mở Google Maps (toạ độ đầy đủ ở chi tiết). Phòng ban không check-in. */
+function CheckinLocation({ unit }: { unit: OrgUnit }) {
+  if (unit.unitType === 'DEPARTMENT') return <span className="cell-sub">Không áp dụng</span>
+  if (unit.latitude === null || unit.longitude === null) return <span className="cell-sub">Chưa có vị trí</span>
+  return (
+    <Typography.Link
+      href={`https://www.google.com/maps?q=${unit.latitude},${unit.longitude}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="cell-nowrap cell-num"
+      title="Mở Google Maps"
+    >
+      <EnvironmentOutlined style={{ marginRight: 4 }} />
+      {`Trong ${unit.checkinRadiusM ?? '?'} m`}
+    </Typography.Link>
+  )
+}
 
+/** Nhà hàng và phòng ban chung một bảng. Quy tắc nâng mức xem ở chi tiết; nhà hàng có quy tắc riêng được đánh dấu. */
+export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, ...props }: OrgUnitTableProps) {
+  const screens = Grid.useBreakpoint()
   const columns = [
     {
-      title: '#',
-      key: 'index',
-      width: 60,
-      align: 'center' as const,
-      render: (_: unknown, __: unknown, index: number) =>
-        ((props.params?.page ?? 0) * (props.params?.size ?? 20)) + index + 1,
+      title: 'Mã',
+      dataIndex: 'code',
+      key: 'code',
+      sorter: true,
+      width: 130,
+      // iPad dọc: mã chuyển xuống dòng phụ dưới tên
+      responsive: ['lg' as const],
+      render: (code: string) => <span className="cell-nowrap">{code}</span>,
     },
-    { title: 'Mã đơn vị', dataIndex: 'code', key: 'code', sorter: true, width: 130, className: 'col-code', render: (code: string) => <span className="code-tag--blue">{code}</span> },
     {
-      title: isDepartment ? 'Tên phòng ban' : isRestaurant ? 'Tên nhà hàng / cơ sở' : 'Tên đơn vị / cơ sở',
+      title: 'Nhà hàng / Phòng ban',
       dataIndex: 'name',
       key: 'name',
       sorter: true,
       render: (name: string, row: OrgUnit) => (
-        <Flex vertical style={{ maxWidth: 260 }}>
-          <span className="cell-title-link" onClick={() => onView(row)} title="Nhấp để xem chi tiết">
-            {name}
-          </span>
-          {row.address && (
-            <Typography.Text type="secondary" ellipsis={{ tooltip: row.address }}>
-              {row.address}
-            </Typography.Text>
-          )}
+        <Flex vertical >
+          <span className="cell-title-link" onClick={() => onView(row)} title="Nhấp để xem chi tiết">{name}</span>
+          <Typography.Text type="secondary" ellipsis={{ tooltip: row.address ?? undefined }}>
+            {[!screens.lg && row.code, row.address].filter(Boolean).join(' · ')}
+          </Typography.Text>
         </Flex>
       ),
     },
-    ...(!fixedUnitType
-      ? [
-          {
-            title: 'Loại đơn vị',
-            dataIndex: 'unitType',
-            key: 'unitType',
-            sorter: true,
-            width: 170,
-            render: (t: OrgUnitType) => {
-              return (
-                <Space size={4} wrap>
-                  <Tooltip title={onFilterType ? `Nhấp để lọc riêng ${ORG_UNIT_TYPE_LABEL[t]}` : undefined}>
-                    <OrgUnitTypeTag
-                      type={t}
-                      onClick={onFilterType ? () => onFilterType(t) : undefined}
-                    />
-                  </Tooltip>
-                </Space>
-              )
-            },
-          },
-        ]
-      : []),
+    {
+      title: 'Loại',
+      dataIndex: 'unitType',
+      key: 'unitType',
+      sorter: true,
+      width: 125,
+      render: (t: OrgUnitType, row: OrgUnit) => (
+        <Flex vertical gap={2} align="flex-start">
+          <Tooltip title={onFilterType ? `Nhấp để lọc riêng ${ORG_UNIT_TYPE_LABEL[t].toLowerCase()}` : undefined}>
+            <OrgUnitTypeTag type={t} onClick={onFilterType ? () => onFilterType(t) : undefined} />
+          </Tooltip>
+          {t === 'RESTAURANT' && hasEscalationOverride(row) && <span className="cell-sub">Quy tắc riêng</span>}
+        </Flex>
+      ),
+    },
     // Tên công ty dài: xuống tối đa 2 dòng theo từ (không bẻ từng chữ), rê chuột xem đủ.
     // Không dùng `ellipsis` của antd (nó chuyển cả bảng sang table-layout: fixed, bóp cột không khai báo độ rộng).
     {
       title: 'Công ty',
       dataIndex: 'companyName',
-      width: 240,
-      render: (v: string) => <ClampText text={v} minWidth={250} />,
+      key: 'companyName',
+      sorter: true,
+      // iPad dọc: nhường chỗ cho vị trí và trạng thái, công ty xem ở chi tiết
+      responsive: ['lg' as const],
+      width: 450,
+      render: (v: string) => <ClampText text={v} minWidth={145} />,
     },
-    ...(!isDepartment
-      ? [
-          {
-            title: 'Định vị GPS / Check-in',
-            key: 'gps',
-            width: 200,
-            // Toạ độ trên một dòng (bấm để mở Google Maps), bán kính check-in là dòng phụ.
-            render: (_: unknown, row: OrgUnit) =>
-              row.latitude !== null && row.longitude !== null ? (
-                <Flex vertical gap={2}>
-                  <Typography.Link
-                    href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="cell-nowrap cell-num"
-                  >
-                    <EnvironmentOutlined style={{ marginRight: 4 }} />
-                    {`${row.latitude.toFixed(5)}, ${row.longitude.toFixed(5)}`}
-                  </Typography.Link>
-                  <span className="cell-sub">{`Bán kính ${row.checkinRadiusM ?? '?'} m`}</span>
-                </Flex>
-              ) : (
-                <span className="cell-sub">Chưa có toạ độ</span>
-              ),
-          },
-          {
-            title: 'Ngưỡng nâng mức',
-            key: 'escalation',
-            width: 170,
-            render: (_: unknown, u: OrgUnit) => <EscalationCell unit={u} compact />,
-          },
-        ]
-      : []),
-    { title: 'Trạng thái', dataIndex: 'active', width: 160, render: (active: boolean) => <ActiveBadge active={active} /> },
+    { title: 'Vị trí check-in', key: 'checkinRadiusM', sorter: true, width: 165, render: (_: unknown, row: OrgUnit) => <CheckinLocation unit={row} /> },
+    { title: 'Trạng thái', dataIndex: 'active', key: 'active', sorter: true, width: 170, render: (active: boolean) => <ActiveBadge active={active} /> },
     {
       title: 'Thao tác',
       key: 'actions',
@@ -155,7 +132,7 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, fixedUnit
           meta={[
             { label: 'Loại', value: <OrgUnitTypeTag type={row.unitType} /> },
             { label: 'Công ty', value: row.companyName },
-            ...(!isDepartment
+            ...(row.unitType === 'RESTAURANT'
               ? [
                   {
                     label: 'Bán kính GPS',
@@ -179,8 +156,7 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, fixedUnit
       )}
       // Nhà hàng dùng ngưỡng nâng mức riêng: vạch cam ở mép trái dòng để dễ nhận ra khi lướt bảng
       rowClassName={(u: OrgUnit) => (u.unitType === 'RESTAURANT' && hasEscalationOverride(u) ? 'row--custom-escalation' : '')}
-      // Độ rộng các cột phù hợp sau khi ẩn 2 cột CHT và OBM ra modal chi tiết
-      scroll={{ x: 1390 }}
+      scroll={{ x: screens.lg ? 1690 : 800 }}
       columns={columns}
     />
   )

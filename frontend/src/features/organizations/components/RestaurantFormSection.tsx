@@ -5,6 +5,7 @@ import type { Control, UseFormSetValue } from 'react-hook-form'
 import { FormNumber } from '@/components/data-entry/FormNumber'
 import { FormSection } from '@/components/data-entry/FormSection'
 import { useNotify } from '@/components/feedback/useNotify'
+import { EscalationRuleFields } from '@/features/organizations/components/EscalationRuleFields'
 import { GoogleMapsCoordsInput } from '@/features/organizations/components/GoogleMapsCoordsInput'
 import type { OrgUnit } from '@/features/organizations/organizations.types'
 import type { OrgUnitFormValues } from '@/features/organizations/schemas/organization.schema'
@@ -12,12 +13,12 @@ import { useGeolocation } from '@/hooks/useGeolocation'
 
 export interface RestaurantFormSectionProps {
   control: Control<OrgUnitFormValues>
-  setValue?: UseFormSetValue<OrgUnitFormValues>
+  setValue: UseFormSetValue<OrgUnitFormValues>
   unit?: OrgUnit
 }
 
 /**
- * Nhóm trường nhập liệu riêng cho đơn vị Nhà hàng (GPS, bán kính – GPS chưa bắt buộc).
+ * Phần chỉ có ở Nhà hàng: vị trí check-in (chưa bắt buộc) và quy tắc nâng mức riêng.
  * CHT / OBM không chọn ở đây: gán ở màn Người dùng (chọn nhà hàng phụ trách) hoặc file Excel.
  */
 export function RestaurantFormSection({ control, setValue, unit }: RestaurantFormSectionProps) {
@@ -25,11 +26,10 @@ export function RestaurantFormSection({ control, setValue, unit }: RestaurantFor
   const notify = useNotify()
 
   useEffect(() => {
-    if (fix && setValue) {
-      setValue('latitude', Number(fix.lat.toFixed(6)), { shouldDirty: true, shouldValidate: true })
-      setValue('longitude', Number(fix.lng.toFixed(6)), { shouldDirty: true, shouldValidate: true })
-      notify.success(`Đã lấy toạ độ: ${fix.lat.toFixed(6)}, ${fix.lng.toFixed(6)} (sai số ±${Math.round(fix.accuracy)}m)`)
-    }
+    if (!fix) return
+    setValue('latitude', Number(fix.lat.toFixed(6)), { shouldDirty: true, shouldValidate: true })
+    setValue('longitude', Number(fix.lng.toFixed(6)), { shouldDirty: true, shouldValidate: true })
+    notify.success(`Đã lấy toạ độ: ${fix.lat.toFixed(6)}, ${fix.lng.toFixed(6)} (sai số ±${Math.round(fix.accuracy)}m)`)
   }, [fix, setValue, notify])
 
   useEffect(() => {
@@ -37,89 +37,29 @@ export function RestaurantFormSection({ control, setValue, unit }: RestaurantFor
   }, [error, notify])
 
   return (
-    <>
+    <div className={unit ? undefined : 'unit-reveal'}>
       <FormSection
-        title="Định vị và bán kính check-in"
-        extra={
-          setValue && (
-            <Button icon={<AimOutlined />} loading={status === 'locating'} onClick={locate}>
-              Lấy toạ độ hiện tại
-            </Button>
-          )
-        }
+        title="Vị trí check-in"
+        extra={<Button icon={<AimOutlined />} loading={status === 'locating'} onClick={locate}>Lấy vị trí hiện tại</Button>}
       >
-        {unit && (
-          <div className="form-note">
-            Cửa hàng trưởng: <b>{unit.storeManager?.fullName ?? 'Chưa gán'}</b>
-            {' · '}
-            OBM phụ trách: <b>{unit.obm?.fullName ?? 'Chưa gán'}</b>
-            {' '}(phân công tại trang Người dùng)
-          </div>
-        )}
-
-        {setValue && <GoogleMapsCoordsInput control={control} setValue={setValue} />}
-
-            <FormNumber
-              control={control}
-              name="latitude"
-              label="Vĩ độ"
-              min={-90}
-              max={90}
-              step={0.000001}
-              precision={6}
-              placeholder="VD: 10.772400"
-            />
-            <FormNumber
-              control={control}
-              name="longitude"
-              label="Kinh độ"
-              min={-180}
-              max={180}
-              step={0.000001}
-              precision={6}
-              placeholder="VD: 106.696100"
-            />
-            <FormNumber
-              control={control}
-              name="checkinRadiusM"
-              label="Bán kính hợp lệ (mét)"
-              min={10}
-              max={5000}
-              step={10}
-              precision={0}
-              placeholder="Mặc định 100m"
-            />
+        <GoogleMapsCoordsInput control={control} setValue={setValue} />
+        <div className="sheet-cols sheet-cols--3">
+          <FormNumber control={control} name="latitude" label="Vĩ độ" min={-90} max={90} step={0.000001} precision={6} placeholder="10.772400" />
+          <FormNumber control={control} name="longitude" label="Kinh độ" min={-180} max={180} step={0.000001} precision={6} placeholder="106.696100" />
+          <FormNumber control={control} name="checkinRadiusM" label="Bán kính" min={10} max={5000} step={10} precision={0} placeholder="100" suffix="m" />
+        </div>
       </FormSection>
 
-      <FormSection title="Quy tắc nâng mức rủi ro riêng" hint="Không bắt buộc. Để trống thì dùng quy tắc chung.">
-        <FormNumber
-          control={control}
-          name="escalationThreshold"
-          label="Nâng mức từ lần tái phạm"
-          min={2}
-          max={50}
-          precision={0}
-          placeholder="Theo quy tắc chung"
-        />
-        <FormNumber
-          control={control}
-          name="escalationStep"
-          label="Số bậc nâng mỗi lần (+)"
-          min={1}
-          max={4}
-          precision={0}
-          placeholder="Theo quy tắc chung"
-        />
-        <FormNumber
-          control={control}
-          name="escalationResetMonths"
-          label="Chu kỳ hoàn nguyên (tháng)"
-          min={1}
-          max={24}
-          precision={0}
-          placeholder="Theo quy tắc chung"
-        />
-      </FormSection>
-    </>
+      <EscalationRuleFields control={control} setValue={setValue} />
+
+      {unit && (
+        <FormSection title="Người phụ trách" hint="Phân công tại trang Người dùng.">
+          <dl className="unit-people">
+            <div><dt>Cửa hàng trưởng</dt><dd>{unit.storeManager?.fullName ?? 'Chưa gán'}</dd></div>
+            <div><dt>OBM</dt><dd>{unit.obm?.fullName ?? 'Chưa gán'}</dd></div>
+          </dl>
+        </FormSection>
+      )}
+    </div>
   )
 }

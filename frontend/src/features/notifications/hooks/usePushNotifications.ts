@@ -93,6 +93,9 @@ export function usePushSync() {
   )
 }
 
+/** Thời gian tối đa đăng xuất phải chờ bước gỡ thiết bị. */
+const UNREGISTER_TIMEOUT_MS = 800
+
 /** Trước khi đăng xuất: gỡ thiết bị này để người sau dùng chung máy không nhận thông báo của mình. */
 export async function unregisterPushDevice(): Promise<void> {
   const work = (async () => {
@@ -100,5 +103,5 @@ export async function unregisterPushDevice(): Promise<void> {
     if (endpoint) await notificationsApi.pushUnsubscribe(endpoint).catch(() => undefined)
   })()
   // Không để đăng xuất bị treo vì mạng chậm.
-  await Promise.race([work.catch(() => undefined), new Promise((r) => setTimeout(r, 3000))])
+  await Promise.race([work.catch(() => undefined), new Promise((r) => setTimeout(r, UNREGISTER_TIMEOUT_MS))])
 }

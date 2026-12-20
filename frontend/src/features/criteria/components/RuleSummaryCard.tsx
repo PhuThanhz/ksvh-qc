@@ -54,7 +54,7 @@ export function RuleSummaryCard(props: RuleSummaryCardProps) {
         <Alert
           type="info"
           showIcon
-          message={<>Sẽ đổi thành {scheduled.label} từ ngày {formatDate(scheduled.from)}</>}
+          title={<>Sẽ đổi thành {scheduled.label} từ ngày {formatDate(scheduled.from)}</>}
         />
       )}
       {footnote && <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>{footnote}</Typography.Text>}

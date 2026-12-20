@@ -1,4 +1,3 @@
-import { PlusCircleOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -27,13 +26,11 @@ export function CriteriaPage() {
   return (
     <PageContainer
       title="Tiêu chí kiểm soát"
-      subtitle="Danh mục tiêu chí kiểm soát chi tiết, phương pháp đánh giá, mức độ ảnh hưởng cơ sở và mẫu phiếu kiểm tra áp dụng"
       headerExtra={<CriteriaExcelActions />}
       extra={
         <ProtectedAction access={PERMISSIONS.CRITERIA.MANAGE}>
           <Button
             type="primary"
-            icon={<PlusCircleOutlined />}
             onClick={() => setCriterionModal({ open: true, defaultGroupId: initialGroupId, defaultMode: 'single' })}
           >
             Thêm tiêu chí

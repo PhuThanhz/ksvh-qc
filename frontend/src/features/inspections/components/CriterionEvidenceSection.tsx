@@ -5,7 +5,6 @@ import { isVideoUrl, toMediaUrl } from '@/utils/media-url'
 
 interface Props {
   evidenceList: string[]
-  readOnly: boolean
   isBusy: boolean
   photoStep: string
   photoProgress: number
@@ -17,7 +16,6 @@ interface Props {
 /** Khu ảnh/video bằng chứng dạng lưới: ô cuối là nút chụp, mỗi ảnh có nút xoá. */
 export function CriterionEvidenceSection({
   evidenceList,
-  readOnly,
   isBusy,
   photoStep,
   photoProgress,
@@ -27,12 +25,10 @@ export function CriterionEvidenceSection({
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
 
-  if (readOnly && evidenceList.length === 0) return null
-
   return (
     <div className="ios-evidence">
-      <div className="ios-evidence__label">Ảnh / video bằng chứng ({evidenceList.length})</div>
-      <div className="ios-evidence__grid">
+      <div className="ios-evidence__label">Ảnh / video bằng chứng{evidenceList.length > 0 && ` (${evidenceList.length})`}</div>
+      <div className={evidenceList.length === 0 ? 'ios-evidence__grid ios-evidence__grid--empty' : 'ios-evidence__grid'}>
         {evidenceList.map((url) => (
           <div key={url} className="ios-evidence__tile">
             {isVideoUrl(url) ? (
@@ -40,41 +36,35 @@ export function CriterionEvidenceSection({
             ) : (
               <Image lazy src={toMediaUrl(url)} width="100%" height="100%" fit="cover" />
             )}
-            {!readOnly && (
-              <button type="button" aria-label="Xoá bằng chứng" className="ios-evidence__remove" onClick={() => onRemovePhoto(url)}>
-                <CloseOutlined />
-              </button>
-            )}
+            <button type="button" aria-label="Xoá bằng chứng" className="ios-evidence__remove" onClick={() => onRemovePhoto(url)}>
+              <CloseOutlined />
+            </button>
           </div>
         ))}
 
-        {!readOnly && (
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => inputRef.current?.click()}
-            className="ios-evidence__tile ios-evidence__add"
-          >
-            {isBusy ? (
-              <SpinLoading style={{ '--size': '20px', '--color': '#007aff' } as CSSProperties} />
-            ) : (
-              <CameraOutlined style={{ fontSize: 22 }} />
-            )}
-            {isBusy ? (photoStep === 'uploading' ? `${photoProgress}%` : 'Đang xử lý') : 'Chụp / quay'}
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={isBusy}
+          onClick={() => inputRef.current?.click()}
+          className="ios-evidence__tile ios-evidence__add"
+        >
+          {isBusy ? (
+            <SpinLoading style={{ '--size': '20px', '--color': '#007aff' } as CSSProperties} />
+          ) : (
+            <CameraOutlined style={{ fontSize: 22 }} />
+          )}
+          {isBusy ? (photoStep === 'uploading' ? `${photoProgress}%` : 'Đang xử lý') : evidenceList.length === 0 ? 'Chụp ảnh hoặc quay video' : 'Thêm'}
+        </button>
       </div>
 
-      {!readOnly && (
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*,video/mp4,video/quicktime"
-          capture="environment"
-          hidden
-          onChange={onCapturePhoto}
-        />
-      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*,video/mp4,video/quicktime"
+        capture="environment"
+        hidden
+        onChange={onCapturePhoto}
+      />
       {photoStep === 'uploading' && (
         <ProgressBar percent={photoProgress} style={{ marginTop: 8, '--fill-color': '#007aff' } as CSSProperties} />
       )}

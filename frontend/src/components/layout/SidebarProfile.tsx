@@ -1,7 +1,8 @@
-import { BgColorsOutlined, UpOutlined, IdcardOutlined, KeyOutlined, LogoutOutlined, MobileOutlined } from '@ant-design/icons'
-import { Avatar, Dropdown, Flex, Tooltip } from 'antd'
+import { KeyOutlined, LogoutOutlined, MobileOutlined, PictureOutlined, UpOutlined, UserOutlined } from '@ant-design/icons'
+import { Dropdown, Flex, Tooltip } from 'antd'
 import React, { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { UserAvatar } from '@/components/data-display/UserAvatar'
 import type { LayoutUser } from '@/components/layout/menu.types'
 import { SidebarProfileItem as FlyoutItem } from '@/components/layout/SidebarProfileItem'
 import { ROUTES } from '@/constants/routes'
@@ -18,14 +19,6 @@ export interface SidebarProfileProps {
   collapsed: boolean
   /** Có khi người dùng được vào giao diện chấm /qc. */
   onOpenQc?: () => void
-}
-
-function initialsOf(fullName?: string): string {
-  const clean = cleanDisplayName(fullName)
-  if (!clean) return 'U'
-  const parts = clean.trim().split(/\s+/)
-  const last = parts[parts.length - 1]
-  return (last?.[0] ?? 'U').toUpperCase()
 }
 
 function getPrimaryRoleLabel(roles?: readonly string[]): string {
@@ -56,23 +49,7 @@ export const SidebarProfile = React.memo(function SidebarProfile({
     action()
   }
 
-  const avatar = (
-    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <Avatar
-        size={collapsed ? 34 : 36}
-        style={{
-          background: 'rgba(255, 255, 255, 0.22)',
-          color: '#ffffff',
-          fontWeight: 700,
-          fontSize: 14,
-          flexShrink: 0,
-          border: '1px solid rgba(255, 255, 255, 0.35)',
-        }}
-      >
-        {initialsOf(user?.fullName)}
-      </Avatar>
-    </div>
-  )
+  const avatar = <UserAvatar avatarKey={user?.avatarKey} name={user?.fullName} className="sidebar-account-avatar" />
 
   return (
     <div
@@ -90,61 +67,32 @@ export const SidebarProfile = React.memo(function SidebarProfile({
         rootClassName="sidebar-profile-dropdown"
         popupRender={() => (
           <div className="sidebar-profile-flyout">
-            <div className="sidebar-profile-flyout__header">
-              <Avatar size={40} className="sidebar-profile-flyout__avatar">
-                {initialsOf(user?.fullName)}
-              </Avatar>
-              <div className="sidebar-profile-flyout__info">
-                <div className="sidebar-profile-flyout__name" title={cleanDisplayName(user?.fullName)}>
-                  {cleanDisplayName(user?.fullName)}
-                </div>
-                <div className="sidebar-profile-flyout__role-badge">
-                  <span>{getPrimaryRoleLabel(user?.roles)}</span>
-                </div>
+            {/* Thanh bên mở rộng đã hiện tên ngay dưới menu; chỉ cần lặp lại khi thanh bên thu gọn */}
+            {collapsed && (
+              <div className="sidebar-profile-flyout__header">
+                <div className="sidebar-profile-flyout__name">{cleanDisplayName(user?.fullName)}</div>
+                <div className="sidebar-profile-flyout__role">{getPrimaryRoleLabel(user?.roles)}</div>
               </div>
-            </div>
-
-            <div className="sidebar-profile-flyout__menu">
-              <FlyoutItem
-                tone="profile"
-                icon={<IdcardOutlined />}
-                title="Hồ sơ cá nhân"
-                desc="Email, số điện thoại, thiết bị đăng nhập"
-                onClick={() => pick(() => void navigate(ROUTES.admin.profile))}
-              />
-              <FlyoutItem
-                tone="theme"
-                icon={<BgColorsOutlined />}
-                title="Đổi chủ đề / Hình nền"
-                desc="Tùy biến không gian làm việc"
-                onClick={() => pick(() => setThemeOpen(true))}
-              />
-              <FlyoutItem
-                tone="password"
-                icon={<KeyOutlined />}
-                title="Đổi mật khẩu"
-                desc="Bảo vệ tài khoản của bạn"
-                onClick={() => pick(() => setPasswordOpen(true))}
-              />
-              {onOpenQc && (
-                <FlyoutItem
-                  tone="switch"
-                  icon={<MobileOutlined />}
-                  title="Giao diện chấm"
-                  desc="Chấm phiếu, xác nhận và nghiệm thu lỗi"
-                  onClick={() => pick(onOpenQc)}
-                />
-              )}
-              <FlyoutItem
-                tone="logout"
-                danger
-                disabled={loggingOut}
-                icon={<LogoutOutlined />}
-                title={loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất tài khoản'}
-                desc="Kết thúc phiên làm việc"
-                onClick={() => pick(onLogout)}
-              />
-            </div>
+            )}
+            <FlyoutItem
+              tone="blue"
+              icon={<UserOutlined />}
+              title="Hồ sơ cá nhân"
+              onClick={() => pick(() => void navigate(ROUTES.admin.profile))}
+            />
+            <FlyoutItem tone="gray" icon={<KeyOutlined />} title="Đổi mật khẩu" onClick={() => pick(() => setPasswordOpen(true))} />
+            <FlyoutItem tone="purple" icon={<PictureOutlined />} title="Hình nền" onClick={() => pick(() => setThemeOpen(true))} />
+            {onOpenQc && (
+              <FlyoutItem tone="indigo" icon={<MobileOutlined />} title="Cổng kiểm tra" onClick={() => pick(onOpenQc)} />
+            )}
+            <div className="sidebar-profile-flyout__divider" />
+            <FlyoutItem
+              tone="red"
+              disabled={loggingOut}
+              icon={<LogoutOutlined />}
+              title={loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
+              onClick={() => pick(onLogout)}
+            />
           </div>
         )}
       >

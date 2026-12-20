@@ -1,3 +1,4 @@
+import { formatDecimal } from '@/utils/format-number'
 import {
   AlertOutlined,
   CalendarOutlined,
@@ -17,7 +18,6 @@ export interface QcOverviewKpis {
   doneMonth: number
   urgentCount: number
   pendingVerify: number
-  pendingReviewCount: number
 }
 
 interface KpiItem {
@@ -26,7 +26,6 @@ interface KpiItem {
   sub: string
   tab: QcTabKey
   icon: ReactNode
-  iconColor: string
 }
 
 interface Props {
@@ -42,15 +41,13 @@ export function QcOverviewKpiGrid({ kpis, onSwitchTab }: Props) {
       sub: `${kpis.inProgress} đang chấm · ${kpis.assigned} chờ`,
       tab: 'tasks',
       icon: <CheckSquareOutlined />,
-      iconColor: '#0b4fd8',
     },
     {
       label: 'Tuân thủ',
-      value: kpis.avgScore != null ? `${kpis.avgScore.toFixed(1)}%` : '—',
+      value: kpis.avgScore != null ? `${formatDecimal(kpis.avgScore)}%` : '—',
       sub: `Trung bình ${kpis.scoredCount} biên bản`,
       tab: 'tasks',
       icon: <CheckCircleOutlined />,
-      iconColor: '#059669',
     },
     {
       label: 'Lịch tháng này',
@@ -58,7 +55,6 @@ export function QcOverviewKpiGrid({ kpis, onSwitchTab }: Props) {
       sub: `Đã xong ${kpis.doneMonth}/${kpis.monthTotal} lượt`,
       tab: 'schedule',
       icon: <CalendarOutlined />,
-      iconColor: '#4f46e5',
     },
     {
       label: 'Vi phạm',
@@ -66,7 +62,6 @@ export function QcOverviewKpiGrid({ kpis, onSwitchTab }: Props) {
       sub: `${kpis.pendingVerify} chờ nghiệm thu`,
       tab: 'findings',
       icon: <AlertOutlined />,
-      iconColor: '#dc2626',
     },
   ]
 
@@ -74,7 +69,7 @@ export function QcOverviewKpiGrid({ kpis, onSwitchTab }: Props) {
     <div className="qc-kpi-grid">
       {items.map((item) => (
         <button key={item.label} type="button" className="qc-kpi-card" onClick={() => onSwitchTab(item.tab)}>
-          <span className="qc-kpi-card__label" style={{ color: item.iconColor }}>
+          <span className="qc-kpi-card__label">
             {item.icon}
             {item.label}
           </span>

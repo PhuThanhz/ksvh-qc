@@ -7,6 +7,8 @@ spring:
     # Migration mẫu đã ngừng dùng (db/dev-seed-retired) vẫn có trong lịch sử DB dev cũ → bỏ qua, không báo lỗi.
     ignore-migration-patterns: "*:future,*:missing"
 app:
+  # Telegram không nhận nút trỏ tới localhost nên dùng 127.0.0.1. Muốn mở từ điện thoại cùng Wi-Fi: APP_CLIENT_URL=http://<IP-máy-tính>:5273
+  client-url: ${APP_CLIENT_URL:http://127.0.0.1:5273}
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
   auth:
@@ -29,6 +31,8 @@ app:
       allowed-origins:
         - http://localhost:5273
         - https://localhost:5273
+        - http://127.0.0.1:5273
+        - https://127.0.0.1:5273
         # Bản build chạy thử (vite preview, cấu hình frontend-preview) để thử cài app PWA.
         - http://localhost:4273
   seed:

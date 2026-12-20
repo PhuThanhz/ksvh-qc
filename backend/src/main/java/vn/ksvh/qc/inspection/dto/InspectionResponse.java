@@ -32,6 +32,7 @@ public record InspectionResponse(
         List<String> topicNames,
         InspectionStatus status,
         String cancelReason,
+        @Schema(nullable = true) Instant acceptedAt,
         Double checkinLat,
         Double checkinLng,
         Double checkinDistanceM,
@@ -53,7 +54,7 @@ public record InspectionResponse(
         String notes,
         Instant createdAt,
         List<InspectionItemResponse> items,
-        /** Hạn chấm: hạn riêng của dòng phân công, nếu không có thì hạn kết thúc kế hoạch; null với phiếu không thuộc kế hoạch. Chỉ điền ở /my-tasks. */
+        /** Hạn chấm: hạn riêng của dòng phân công, nếu không có thì hạn kết thúc kế hoạch; null với phiếu không thuộc kế hoạch. Điền ở các danh sách và chi tiết. */
         @Schema(nullable = true) LocalDate dueDate,
         /** Toạ độ nhà hàng mục tiêu & bán kính check-in (m) để hiển thị bản đồ 2 điểm & khoảng cách. */
         @Schema(nullable = true) Double restaurantLat,
@@ -63,7 +64,7 @@ public record InspectionResponse(
     /** Bản sao kèm hạn chấm. */
     public InspectionResponse withDueDate(LocalDate due) {
         return new InspectionResponse(id, code, planId, restaurantId, restaurantName, templateId, templateName, inspectorId,
-                inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, checkinLat,
+                inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, acceptedAt, checkinLat,
                 checkinLng, checkinDistanceM, checkinAt, submittedAt, completedAt, acknowledgedAt, totalCriteria,
                 passedCriteria, failedCriteria, naCriteria, complianceScore, adjustedComplianceScore, totalRiskScore,
                 maxRiskLevel, notes, createdAt, items, due, restaurantLat, restaurantLng, restaurantCheckinRadiusM);
@@ -72,7 +73,7 @@ public record InspectionResponse(
     /** Bản sao kèm toạ độ & bán kính check-in của nhà hàng mục tiêu. */
     public InspectionResponse withRestaurantLocation(Double lat, Double lng, Integer radiusM) {
         return new InspectionResponse(id, code, planId, restaurantId, restaurantName, templateId, templateName, inspectorId,
-                inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, checkinLat,
+                inspectorName, inspectionType, inspectionMode, locationStatus, topicNames, status, cancelReason, acceptedAt, checkinLat,
                 checkinLng, checkinDistanceM, checkinAt, submittedAt, completedAt, acknowledgedAt, totalCriteria,
                 passedCriteria, failedCriteria, naCriteria, complianceScore, adjustedComplianceScore, totalRiskScore,
                 maxRiskLevel, notes, createdAt, items, dueDate, lat, lng, radiusM);
@@ -134,6 +135,7 @@ public record InspectionResponse(
                 topicNames,
                 i.getStatus(),
                 i.getCancelReason(),
+                i.getAcceptedAt(),
                 i.getCheckinLat(),
                 i.getCheckinLng(),
                 i.getCheckinDistanceM(),
@@ -163,9 +165,11 @@ public record InspectionResponse(
     public static InspectionResponse fromSummary(Inspection i, String restaurantName, String templateName, String inspectorName,
                                                  int totalRiskScore, String maxRiskLevel, List<String> topicNames,
                                                  int totalCriteria, int passedCriteria, int failedCriteria, int naCriteria,
-                                                 int passWeight, int failWeight) {
+                                                 int passWeight, int failWeight, int dismissedWeight) {
         BigDecimal compliance = passWeight + failWeight == 0 ? null
                 : BigDecimal.valueOf(passWeight * 100.0 / (passWeight + failWeight)).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal adjusted = compliance == null ? null
+                : BigDecimal.valueOf((passWeight + dismissedWeight) * 100.0 / (passWeight + failWeight)).setScale(2, RoundingMode.HALF_UP);
         return new InspectionResponse(
                 i.getId(),
                 i.getCode(),
@@ -182,6 +186,7 @@ public record InspectionResponse(
                 topicNames,
                 i.getStatus(),
                 i.getCancelReason(),
+                i.getAcceptedAt(),
                 i.getCheckinLat(),
                 i.getCheckinLng(),
                 i.getCheckinDistanceM(),
@@ -194,7 +199,7 @@ public record InspectionResponse(
                 failedCriteria,
                 naCriteria,
                 compliance,
-                compliance,
+                adjusted,
                 totalRiskScore,
                 maxRiskLevel,
                 i.getNotes(),

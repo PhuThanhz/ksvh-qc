@@ -14,6 +14,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Job 07:30 chỉ nhắc phiếu có lịch / đến hạn đúng hôm nay, bằng loại thông báo riêng. */
+@org.springframework.test.context.event.RecordApplicationEvents
 class DailyScheduleReminderJobTests extends ApiTestSupport {
 
     @Autowired
@@ -21,6 +22,9 @@ class DailyScheduleReminderJobTests extends ApiTestSupport {
 
     @Autowired
     private Clock clock;
+
+    @Autowired
+    private org.springframework.test.context.event.ApplicationEvents events;
 
     @Test
     void remindsOnlyInspectionsScheduledOrDueToday() {
@@ -43,7 +47,19 @@ class DailyScheduleReminderJobTests extends ApiTestSupport {
         // 5. Phiếu lẻ không thuộc kế hoạch (không có ngày dự kiến) → không nhắc
         inspection(store(companyId, "E"), qc, "ASSIGNED", null);
 
+        assign(farPlan, store(companyId, "F"), qc, today.minusDays(1), "IN_PROGRESS");
+        assign(farPlan, store(companyId, "G"), qc, today.minusDays(1), "CANCELLED");
+        assign(plan("KH-LATE-" + suffix, today.minusDays(5), today.minusDays(1)),
+                store(companyId, "H"), qc, null, "ASSIGNED");
+
         job.run();
+
+        var digest = events.stream(vn.ksvh.qc.inspection.api.event.InspectionAssignmentDigestEvent.class)
+                .reduce((first, last) -> last).orElseThrow();
+        assertThat(digest.overdue()).extracting(entry -> entry.restaurantName())
+                .contains("Cửa hàng F-" + suffix, "Cửa hàng H-" + suffix)
+                .doesNotContain("Cửa hàng G-" + suffix, "Cửa hàng E-" + suffix);
+
 
         List<Map<String, Object>> rows = jdbc.queryForList("SELECT type, title, body FROM notifications WHERE user_id = ?", qc);
         assertThat(rows).hasSize(1);

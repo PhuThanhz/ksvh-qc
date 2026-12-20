@@ -19,6 +19,8 @@ export type InspectionItemResponse = Omit<
   | 'remediationPlan'
   | 'remediationEvidenceUrls'
   | 'remediationNote'
+  | 'rootCause'
+  | 'preventiveAction'
   | 'groupName'
 > & {
   groupName?: string
@@ -31,6 +33,8 @@ export type InspectionItemResponse = Omit<
   remediationPlan?: string
   remediationEvidenceUrls?: string
   remediationNote?: string
+  rootCause?: string
+  preventiveAction?: string
   findingStatus?: string
 }
 
@@ -42,10 +46,11 @@ export type InspectionMode = Schemas['InspectionResponse']['inspectionMode']
 export type LocationStatus = NonNullable<Schemas['InspectionResponse']['locationStatus']>
 
 export const INSPECTION_KIND_LABEL: Record<InspectionKind, string> = {
-  PERIODIC: 'Định kỳ tháng',
+  PERIODIC: 'Định kỳ',
   SURPRISE: 'Đột xuất',
   VERIFICATION: 'Kiểm tra khắc phục',
 }
+export const INSPECTION_KIND_COLOR: Record<InspectionKind, string> = { PERIODIC: 'blue', SURPRISE: 'orange', VERIFICATION: 'purple' }
 export const INSPECTION_MODE_LABEL: Record<InspectionMode, string> = { ON_SITE: 'Thực tế tại nhà hàng', REMOTE: 'Từ xa' }
 export const LOCATION_STATUS_META: Record<LocationStatus, { label: string; color: string }> = {
   VERIFIED: { label: 'Đúng vị trí', color: 'success' },
@@ -115,3 +120,16 @@ export type PriorFindingsWarning = Schemas['PriorFindingsWarning']
 export type InspectorScheduleItem = Schemas['InspectorScheduleItem']
 
 export type InspectionPageResponse = PageResponse<InspectionResponse>
+export type InspectionCounts = Schemas['InspectionCounts']
+export interface InspectionListParams {
+  keyword?: string
+  restaurantId?: number
+  inspectorId?: number
+  status?: InspectionResponse['status']
+  /** Chỉ phiếu chưa nộp đã qua hạn chấm. */
+  late?: boolean
+  /** Một ngày trong tháng cần xem (theo ngày nộp, chưa nộp thì theo hạn chấm). */
+  month?: string
+  page?: number
+  size?: number
+}

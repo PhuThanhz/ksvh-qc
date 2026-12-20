@@ -1,4 +1,4 @@
-import { CheckCircleFilled, ClockCircleOutlined, SendOutlined } from '@ant-design/icons'
+import { CheckCircleFilled } from '@ant-design/icons'
 
 interface Props {
   pendingCount: number
@@ -8,7 +8,7 @@ interface Props {
   onSubmit: () => void
 }
 
-/** Thanh gửi kết quả dạng đảo kính nổi (Floating Capsule) chuẩn Apple Liquid Glass. */
+/** Thanh gửi kết quả nổi ở đáy: số tiêu chí còn lại và nút gửi. */
 export function ExecutionSubmitBar({
   pendingCount,
   isPending,
@@ -23,32 +23,15 @@ export function ExecutionSubmitBar({
   return (
     <div className="qc-submit-bar">
       <div className="qc-submit-capsule">
-        <div className="qc-submit-capsule__info">
-          <span className={ready ? 'qc-submit-capsule__icon qc-submit-capsule__icon--ready' : 'qc-submit-capsule__icon'}>
-            {ready ? <CheckCircleFilled /> : <ClockCircleOutlined />}
-          </span>
-          <div className="qc-submit-capsule__text">
-            <div className="qc-submit-capsule__count">
-              {ratedCount}/{totalCriteria} tiêu chí
-            </div>
-            <div className="qc-submit-capsule__sub">
-              {pendingCount > 0
-                ? `Đang đồng bộ ${pendingCount} tệp...`
-                : ready
-                  ? 'Sẵn sàng gửi biên bản'
-                  : `Còn ${remaining} tiêu chí chưa chấm`}
-            </div>
+        <div className="qc-submit-capsule__text" role="status">
+          <div className="qc-submit-capsule__count">
+            {ready && <CheckCircleFilled className="qc-submit-capsule__ready" aria-hidden="true" />}
+            {remaining > 0 ? `Còn ${remaining} tiêu chí` : 'Đã chấm đủ'}
           </div>
+          {pendingCount > 0 && <div className="qc-submit-capsule__sub">Đang tải {pendingCount} tệp…</div>}
         </div>
-
-        <button
-          type="button"
-          className="qc-submit-capsule__btn"
-          disabled={disabled}
-          onClick={onSubmit}
-        >
-          <SendOutlined />
-          <span>{isPending ? 'Đang gửi...' : 'Gửi kết quả'}</span>
+        <button type="button" className="qc-submit-capsule__btn" disabled={disabled} onClick={onSubmit}>
+          {isPending ? 'Đang gửi…' : 'Gửi kết quả'}
         </button>
       </div>
     </div>

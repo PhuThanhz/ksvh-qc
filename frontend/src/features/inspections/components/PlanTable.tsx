@@ -1,11 +1,14 @@
-import { Table, Tag } from 'antd'
+import { toSortParam } from '@/utils/table-sort'
+import { Grid, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
-import { PLAN_STATUS_META } from '../constants/status'
+import { PLAN_STAGE_META } from '../constants/status'
 import { PlanActionButtons } from '@/features/inspections/components/PlanActionButtons'
 import { PlanMobileCard } from '@/features/inspections/components/PlanMobileCard'
-import type { PlanResponse, PlanStatus } from '@/features/inspections/inspection.types'
+import { PlanProgressCell } from '@/features/inspections/components/PlanProgressCell'
+import { PlanRestaurantMatches } from '@/features/inspections/components/PlanRestaurantMatches'
+import type { PlanResponse, PlanStage } from '@/features/inspections/inspection.types'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { formatDate } from '@/utils/format-date'
 import { PERMISSIONS, usePermission } from '@/permissions'
@@ -17,13 +20,12 @@ interface Props {
   currentPage?: number
   pageSize?: number
   totalItems?: number
-  onPageChange?: (page: number, pageSize: number) => void
-  onView?: (plan: PlanResponse) => void
+  onPageChange?: (page: number, pageSize: number, sort?: string) => void
+  onView: (plan: PlanResponse) => void
   onEdit: (plan: PlanResponse) => void
   onSubmit: (plan: PlanResponse) => void
-  onApprove: (plan: PlanResponse) => void
-  onReject: (plan: PlanResponse) => void
   onDelete: (plan: PlanResponse) => void
+  onOpenInspection?: (inspectionId: number) => void
 }
 
 export function PlanTable({
@@ -36,12 +38,12 @@ export function PlanTable({
   onView,
   onEdit,
   onSubmit,
-  onApprove,
-  onReject,
   onDelete,
+  onOpenInspection,
 }: Props) {
   const { can } = usePermission()
   const isMobile = useIsMobile()
+  const screens = Grid.useBreakpoint()
   const canCreate = can(PERMISSIONS.PLAN.CREATE)
   const canApprove = can(PERMISSIONS.PLAN.APPROVE)
 
@@ -63,9 +65,8 @@ export function PlanTable({
             onView={onView}
             onEdit={onEdit}
             onSubmit={onSubmit}
-            onApprove={onApprove}
-            onReject={onReject}
             onDelete={onDelete}
+            onOpenInspection={onOpenInspection}
           />
         )}
       />
@@ -76,89 +77,84 @@ export function PlanTable({
     {
       title: '#',
       key: 'index',
+      responsive: ['xl'],
       width: 52,
       align: 'center',
       render: (_, __, i) => currentPage * pageSize + i + 1,
     },
     {
-      title: 'Mã kế hoạch',
-      className: 'col-code',
-      dataIndex: 'planCode',
-      key: 'planCode',
-      width: 266,
-      render: (v) => <span className="code-tag--blue">{v}</span>,
-    },
-    {
-      title: 'Tiêu đề kế hoạch',
+      title: 'Kế hoạch',
       dataIndex: 'title',
       key: 'title',
-      width: 215,
+      sorter: true,
       render: (t, r) => (
         <div>
-          {onView ? (
-            <span className="cell-title-link" onClick={() => onView(r)}>
-              {t}
-            </span>
-          ) : (
-            <div style={{ fontWeight: 500 }}>{t}</div>
-          )}
-          {r.rejectionReason && (
-            <div style={{ fontSize: 12, color: 'var(--app-danger)', marginTop: 4 }}>
-              Lý do từ chối: {r.rejectionReason}
-            </div>
-          )}
+          <button type="button" className="plan-title-btn cell-title-link" onClick={() => onView(r)}>{t}</button>
+          {/* Cột bị ẩn ở màn hẹp thì chuyển xuống dòng phụ, bảng không phải cuộn ngang */}
+          <div className="plan-cell-sub">
+            {[
+              r.planCode,
+              !screens.xxl && (r.inspectionKind === 'SURPRISE' ? 'Đột xuất' : 'Định kỳ'),
+              !screens.xl && `Hạn ${formatDate(r.endDate)}`,
+              screens.xl && !screens.xxl && r.createdByName && `Tạo: ${r.createdByName}`,
+            ].filter(Boolean).join(' · ')}
+            {r.rejectionReason && <span className="plan-cell-sub__danger"> · Từ chối: {r.rejectionReason}</span>}
+          </div>
+          <PlanRestaurantMatches plan={r} onOpenInspection={onOpenInspection} />
         </div>
       ),
     },
-    // Đứng trước các cột phụ để không bị cột "Thao tác" ghim phải che trên màn hình hẹp
     {
       title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      width: 145,
-      render: (st: PlanStatus) => <StatusBadge status={st} meta={PLAN_STATUS_META} />,
+      dataIndex: 'stage',
+      key: 'stage',
+      sorter: true,
+      width: screens.xl ? 195 : 190,
+      render: (stage: PlanStage) => <StatusBadge status={stage} meta={PLAN_STAGE_META} />,
     },
     {
       title: 'Loại',
       dataIndex: 'inspectionKind',
       key: 'inspectionKind',
-      width: 95,
+      sorter: true,
+      responsive: ['xxl'],
+      width: 104,
       render: (k?: string) => (
         <Tag color={k === 'SURPRISE' ? 'orange' : 'blue'}>{k === 'SURPRISE' ? 'Đột xuất' : 'Định kỳ'}</Tag>
       ),
     },
     {
-      title: 'Hạn hoàn thành',
-      key: 'deadline',
-      width: 134,
+      title: 'Hạn',
+      key: 'endDate',
+      sorter: true,
+      responsive: ['xl'],
+      width: 112,
       render: (_, r) => formatDate(r.endDate),
     },
     {
-      title: 'Số cơ sở phân công',
-      dataIndex: 'assignmentCount',
-      key: 'assignmentCount',
-      width: 150,
-      align: 'center',
-      render: (c?: number) => c ?? 0,
+      title: 'Tiến độ',
+      key: 'progress',
+      sorter: true,
+      width: screens.xl ? 160 : 136,
+      render: (_, r) => <PlanProgressCell plan={r} />,
     },
     {
-      title: 'Người tạo',
-      dataIndex: 'createdByName',
+      title: 'Người tạo · duyệt',
       key: 'createdByName',
-      width: 130,
-      render: (v) => v || '—',
-    },
-    {
-      title: 'Người duyệt',
-      dataIndex: 'approvedByName',
-      key: 'approvedByName',
-      width: 130,
-      render: (v) => v || '—',
+      sorter: true,
+      responsive: ['xxl'],
+      width: 170,
+      render: (_, r) => (
+        <div>
+          <div>{r.createdByName || '—'}</div>
+          {r.approvedByName && <div className="plan-cell-sub">Duyệt: {r.approvedByName}</div>}
+        </div>
+      ),
     },
     {
       title: 'Thao tác',
       key: 'actions',
-      width: actionColumnWidth(4),
+      width: screens.xl ? actionColumnWidth(4) : 148,
       // Ghim mép phải bằng CSS sticky (.col-actions), không làm đổi bố cục các cột khác.
       className: 'col-actions',
       align: 'center' as const,
@@ -170,8 +166,6 @@ export function PlanTable({
           onView={onView}
           onEdit={onEdit}
           onSubmit={onSubmit}
-          onApprove={onApprove}
-          onReject={onReject}
           onDelete={onDelete}
         />
       ),
@@ -180,11 +174,14 @@ export function PlanTable({
 
   return (
     <Table
+      // Độ rộng cột cố định theo khai báo, không tính lại theo dữ liệu khi chuyển tab
+      tableLayout="fixed"
       columns={columns}
       dataSource={data}
       rowKey="id"
       loading={loading}
-      scroll={{ x: 1500 }}
+      onChange={(pagination, _filters, sorter) => onPageChange?.(pagination.current ?? 1, pagination.pageSize ?? pageSize, toSortParam(sorter))}
+      scroll={{ x: screens.xl ? 1180 : 800 }}
       pagination={
         totalItems !== undefined
           ? {
@@ -192,7 +189,6 @@ export function PlanTable({
               pageSize,
               total: totalItems,
               showSizeChanger: true,
-              onChange: (p, s) => onPageChange?.(p, s),
               showTotal: (total) => `Tổng ${total} kế hoạch`,
             }
           : false

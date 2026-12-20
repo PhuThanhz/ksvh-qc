@@ -12,6 +12,7 @@ export type MenuIconKey =
   | 'permissions'
   | 'roles'
   | 'employees'
+  | 'jobTitles'
   | 'system'
   | 'criteriaGroups'
   | 'criteria'

@@ -1,4 +1,5 @@
-import { Button, Flex, Segmented } from 'antd'
+import { formatDecimal } from '@/utils/format-number'
+import { Button, Flex, Segmented, Grid } from 'antd'
 import { useMemo, useState } from 'react'
 import { axisLabel, CHART_COLORS, ChartCard, EChart, tooltipBase, valueAxis } from '@/components/charts'
 
@@ -22,8 +23,8 @@ interface Props {
 
 type Mode = 'lowest' | 'highest'
 
-const TOP = 10
-const ROW_HEIGHT = 30
+const TOP = 5
+const ROW_HEIGHT = 40
 const PASS_THRESHOLD = 85
 const GOOD_THRESHOLD = 90
 
@@ -32,7 +33,7 @@ const bandColor = (score: number) =>
   score >= GOOD_THRESHOLD ? CHART_COLORS.status.good : score >= PASS_THRESHOLD ? CHART_COLORS.series[0] : CHART_COLORS.status.serious
 
 /**
- * Điểm tuân thủ theo nhà hàng (Slide 1 PDF KSVH): chỉ hiện 10 cơ sở thấp nhất (mặc định – cần chú ý) hoặc cao nhất,
+ * Điểm tuân thủ theo nhà hàng (Slide 1 PDF KSVH): chỉ hiện 5 cơ sở thấp nhất (mặc định – cần chú ý) hoặc cao nhất,
  * trục co theo dữ liệu để thấy rõ chênh lệch, tô màu theo mức. Danh sách đủ xem ở Báo cáo › Xếp hạng nhà hàng.
  */
 export function RestaurantComplianceChart({ data, periodLabel, loading, onSelectRestaurant, onViewAll }: Props) {
@@ -56,6 +57,7 @@ export function RestaurantComplianceChart({ data, periodLabel, loading, onSelect
   const notInspected = (data?.length ?? 0) - scored.length
   const chartHeight = Math.max(160, shown.length * ROW_HEIGHT + 24)
 
+  const isPhone = Grid.useBreakpoint().sm === false
   const option = useMemo(() => {
     const min = shown.length ? Math.max(0, Math.floor((Math.min(...shown.map((r) => r.complianceScore)) - 5) / 10) * 10) : 0
     return {
@@ -69,7 +71,7 @@ export function RestaurantComplianceChart({ data, periodLabel, loading, onSelect
           const status = item.complianceScore < PASS_THRESHOLD
             ? '<span style="color:#ea580c;font-weight:600">Cần chú ý cải thiện (&lt;85%)</span>'
             : '<span style="color:#16a34a;font-weight:600">Đạt chuẩn (≥85%)</span>'
-          return `<b>${item.name}</b> (${item.code})<br/>Điểm tuân thủ: <b>${item.complianceScore}%</b><br/>${status}<br/><span style="color:#94a3b8">Nhấp để xem biên bản</span>`
+          return `<b>${item.name}</b> (${item.code})<br/>Điểm tuân thủ: <b>${formatDecimal(item.complianceScore)}%</b><br/>${status}<br/><span style="color:#94a3b8">Nhấp để xem biên bản</span>`
         },
       },
       xAxis: { ...valueAxis, min, max: 100, splitNumber: 4, axisLabel: { ...axisLabel, formatter: '{value}%', hideOverlap: true } },
@@ -79,7 +81,7 @@ export function RestaurantComplianceChart({ data, periodLabel, loading, onSelect
         data: shown.map((r) => r.name),
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { ...axisLabel, fontSize: 12, color: CHART_COLORS.text, width: 200, overflow: 'truncate' },
+        axisLabel: { ...axisLabel, fontSize: 12, color: CHART_COLORS.text, width: isPhone ? 120 : 180, overflow: 'truncate' },
       },
       series: [
         {
@@ -89,7 +91,7 @@ export function RestaurantComplianceChart({ data, periodLabel, loading, onSelect
           showBackground: true,
           backgroundStyle: { color: CHART_COLORS.track, borderRadius: 6 },
           data: shown.map((r) => ({ value: r.complianceScore, itemStyle: { color: bandColor(r.complianceScore), borderRadius: 6 } })),
-          label: { show: true, position: 'right', formatter: '{c}%', color: CHART_COLORS.text, fontWeight: 600, fontSize: 12 },
+          label: { show: true, position: 'right', formatter: (p: { value: number }) => `${formatDecimal(p.value)}%`, color: CHART_COLORS.text, fontWeight: 600, fontSize: 12 },
           markLine: min < PASS_THRESHOLD
             ? {
                 silent: true,
@@ -102,7 +104,7 @@ export function RestaurantComplianceChart({ data, periodLabel, loading, onSelect
         },
       ],
     }
-  }, [shown])
+  }, [shown, isPhone])
 
   const subtitle =
     `${scored.length} cơ sở có kiểm tra trong ${periodLabel}` +

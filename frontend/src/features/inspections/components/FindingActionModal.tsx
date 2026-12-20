@@ -23,6 +23,15 @@ import { useNotify } from '@/hooks/useNotify'
 
 export type { FindingActionType }
 
+const OK_TEXT: Record<FindingActionType, string> = {
+  CONFIRM: 'Xác nhận',
+  APPEAL: 'Gửi khiếu nại',
+  SUBMIT_REVIEW: 'Gửi ý kiến',
+  CONCLUDE_APPEAL: 'Kết luận',
+  SUBMIT_REMEDIATION: 'Gửi nghiệm thu',
+  VERIFY: 'Lưu kết quả',
+}
+
 interface Props {
   open: boolean
   action?: FindingActionType
@@ -73,20 +82,32 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
     }
   }
 
+  // Lỗi quay lại sau nghiệm thu chưa đạt: cho Cửa hàng trưởng thấy lý do trước khi xác nhận hoặc khiếu nại
+  const returnedReason = finding?.status === 'OPEN' ? finding.verificationComment : null
+
   return (
     <SheetModal
+      className="finding-action"
+      width={520}
       open={open}
       title={action ? FINDING_ACTION_TITLES[action] : ''}
-      okText={action === 'CONFIRM' ? 'Xác nhận' : 'Gửi'}
+      okText={action ? OK_TEXT[action] : ''}
       onCancel={onClose}
       onOk={onSubmit}
       confirmLoading={isPending}
     >
+      {finding && (
+        <p className="finding-action__subject">
+          <strong>{finding.criterionName}</strong>
+          <span>{finding.restaurantName}</span>
+        </p>
+      )}
+      {returnedReason && <p className="sheet-note"><b>Khắc phục chưa đạt:</b> {returnedReason}</p>}
       <SheetForm form={form} stacked>
         {action === 'CONFIRM' && (
           <FormSection>
             <p className="sheet-note">
-              Cửa hàng đồng ý với lỗi <b>{finding?.criterionName}</b> và sẽ khắc phục, gửi bằng chứng trong vòng{' '}
+              Cửa hàng đồng ý với lỗi này và sẽ khắc phục, gửi bằng chứng trong vòng{' '}
               <b>{finding?.remediationDays} ngày</b>.
             </p>
           </FormSection>
@@ -106,6 +127,7 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
 
         {action === 'SUBMIT_REMEDIATION' && (
           <FindingRemediationSubmitSection
+            rootCauseRequired={finding?.rootCauseRequired}
             isPhotoProcessing={photo.step === 'processing' || photo.step === 'uploading'}
             onSelectPhoto={() => onSelectFile('remediationEvidenceUrls')}
           />

@@ -9,7 +9,7 @@
 
 -- 1. Công ty
 INSERT INTO companies (code, name) VALUES
-    ('LOTUS',  'CÔNG TY CP TẬP ĐOÀN LOTUS (V-Lotus Holdings F&B)')
+    ('LOTUS',  'CÔNG TY CP TẬP ĐOÀN LOTUS')
 ON CONFLICT DO NOTHING;
 
 -- 2. Nhà hàng & phòng ban (CHT = tài khoản store, OBM = tài khoản obm)

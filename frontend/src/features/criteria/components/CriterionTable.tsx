@@ -27,7 +27,7 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
     <DataTable<Criterion>
       {...props}
       rowKey="id"
-      scroll={{ x: 1200 }}
+      scroll={{ x: 1640 }}
       mobileRender={(c) => (
         <MobileRecordCard
           code={<span className="code-tag--blue">{c.code}</span>}
@@ -66,7 +66,7 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'code',
           key: 'code',
           sorter: true,
-          width: 120,
+          width: 160,
           render: (code: string) => <span className="code-tag--blue">{code}</span>,
         },
         {
@@ -74,11 +74,11 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'groupName',
           key: 'groupName',
           sorter: true,
-          width: 220,
+          width: 510,
           render: (groupName: string, c: Criterion) => (
             <ClampText
               className={onFilterGroup ? 'cell-filter-link' : undefined}
-              minWidth={190}
+              minWidth={160}
               text={groupName}
               onClick={onFilterGroup ? () => onFilterGroup(c.groupId) : undefined}
             />
@@ -89,9 +89,10 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'name',
           key: 'name',
           sorter: true,
-          width: 380,
+          width: 480,
           render: (name: string, c: Criterion) => (
-            <Flex vertical style={{ minWidth: 0 }}>
+            // width 0 + minWidth 100%: dòng phụ dài không kéo giãn cột, chừa chỗ cho Ảnh hưởng và Trạng thái.
+            <Flex vertical style={{ width: 0, minWidth: '100%' }}>
               <span className="cell-title-link" onClick={() => onView(c)}>
                 {name}
               </span>
@@ -103,10 +104,12 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
             </Flex>
           ),
         },
-        { title: 'Mức độ ảnh hưởng', dataIndex: 'baseImpact', key: 'baseImpact', sorter: true, width: 150, render: (v: number) => <ImpactTag value={v} /> },
+        { title: 'Ảnh hưởng', dataIndex: 'baseImpact', key: 'baseImpact', sorter: true, width: 130, render: (v: number) => <ImpactTag value={v} /> },
         {
           title: 'Trạng thái',
           dataIndex: 'active',
+          key: 'active',
+          sorter: true,
           width: 140,
           render: (a: boolean) => <StatusBadge status={a ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         },

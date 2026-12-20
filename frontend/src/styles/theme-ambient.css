@@ -3,7 +3,8 @@
    ========================================================================== */
 @import './theme-ambient-controls.css';
 
-/* Mặt thẻ dùng chung. /qc giữ kính trắng; /admin (.app-shell) dùng thẻ xám sáng bo lớn. */
+/* Mặt thẻ dùng chung. /qc giữ kính trắng; /admin (.app-shell) dùng thẻ trắng dịu bo lớn, ĐẶC hoàn toàn:
+   hình nền lọt qua dù chỉ 3% cũng làm bảng loang lổ, mỏi mắt. */
 :root {
   --card-surface: rgba(255, 255, 255, 0.94);
   --card-border: rgba(255, 255, 255, 0.55);
@@ -15,27 +16,27 @@
   --card-fixed-selected: #eeeef1;
 }
 .app-shell {
-  --card-surface: rgba(245, 247, 250, 0.92);
+  --card-surface: var(--ov-card);
   --card-border: rgba(255, 255, 255, 0.34);
   --card-radius: 20px;
-  --card-head: rgba(15, 23, 42, 0.045);
-  --card-fixed: rgba(241, 243, 248, 0.98);
-  --card-fixed-head: #e8ebf2;
-  --card-fixed-hover: #eaedf4;
-  --card-fixed-selected: #e1e6f4;
+  --card-head: var(--ov-head);
+  --card-fixed: var(--ov-card);
+  --card-fixed-head: var(--ov-head);
+  --card-fixed-hover: #f1f5fb;
+  --card-fixed-selected: #e8effa;
 }
 
 /* ---------- 1. Sidebar & Header Kính mờ trong suốt (Frosted Glass) ---------- */
 .app-shell--themed .app-sidebar.ant-layout-sider {
   /* Tấm kính nổi: cách mép màn hình, bo tròn cả 4 góc, viền hairline mảnh chuẩn Apple */
   margin: var(--sidebar-gap) 0 var(--sidebar-gap) var(--sidebar-gap);
-  background: rgba(15, 20, 44, 0.48) !important;
-  backdrop-filter: blur(16px) saturate(145%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
-  border: 0.5px solid rgba(255, 255, 255, 0.16) !important;
+  background: var(--nav-bg) !important;
+  backdrop-filter: var(--nav-blur) !important;
+  -webkit-backdrop-filter: var(--nav-blur) !important;
+  border: var(--nav-border) !important;
   border-radius: 22px !important;
   overflow: hidden;
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), 0 18px 44px -18px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: var(--nav-shadow) !important;
   transform: translateZ(0);
   contain: layout style;
   user-select: none !important;
@@ -101,7 +102,7 @@
   border-radius: 12px !important;
   font-size: 14.5px !important;
   font-weight: 500 !important;
-  color: rgba(255, 255, 255, 0.88) !important;
+  color: var(--nav-text) !important;
   letter-spacing: -0.01em !important;
   transition: background-color 0.18s ease, color 0.18s ease !important;
   border: none !important;
@@ -111,11 +112,11 @@
 .app-shell--themed .app-sidebar .ant-menu-item .ant-menu-item-icon,
 .app-shell--themed .app-sidebar .ant-menu-submenu-title .ant-menu-item-icon,
 .app-shell--themed .app-sidebar .ant-menu-submenu-arrow {
-  color: rgba(255, 255, 255, 0.82) !important;
+  color: var(--nav-icon) !important;
 }
 
 .app-shell--themed .app-sidebar :is(.ant-menu-item, .ant-menu-submenu-title):hover {
-  background: rgba(255, 255, 255, 0.12) !important;
+  background: var(--nav-hover) !important;
   color: #ffffff !important;
 }
 
@@ -132,11 +133,11 @@
 
 /* Mục đang chọn: Viên nang kính mảnh kiểu Apple */
 .app-shell--themed .app-sidebar .ant-menu-item-selected {
-  background: rgba(255, 255, 255, 0.18) !important;
-  border: 0.5px solid rgba(255, 255, 255, 0.20) !important;
+  background: var(--nav-active) !important;
+  border: var(--nav-active-border) !important;
   color: #ffffff !important;
   font-weight: 600 !important;
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25), 0 4px 12px -4px rgba(0, 0, 0, 0.22) !important;
+  box-shadow: var(--nav-active-shadow) !important;
 }
 
 .app-shell--themed .app-sidebar .ant-menu-item-selected :is(.ant-menu-item-icon, a, .ant-menu-title-content) {
@@ -150,64 +151,37 @@
   font-weight: 700 !important;
 }
 
-.app-shell--themed .page-header :is(.page-subtitle, .page-header__subtitle) {
-  color: rgba(255, 255, 255, 0.88) !important;
+/* Nút phụ nằm trên hình nền (Xuất / Nhập Excel, Cơ sở rủi ro cao…): kính mờ tối kiểu iOS, chữ trắng.
+   Nền pha tối để chữ đọc rõ cả khi hình nền sáng. Nút trong thẻ trắng giữ nền xám nhạt mặc định. */
+/* Màu nhấn theo chức năng, chỉ ở viền và biểu tượng: xuất = xanh lá, nhập = xanh dương, mẫu / cảnh báo = cam */
+.btn-tint-excel { --btn-tint: #4cd97b; }
+.btn-tint-import { --btn-tint: #64b5ff; }
+:is(.btn-tint-template, .btn-tint-amber, .btn-tint-surprise) { --btn-tint: #ffb340; }
+.app-shell--themed :is(.page-header .page-actions .ant-btn:not(.ant-btn-primary), .ant-btn[class*='btn-tint-']:not(:is(.glass-panel, .ant-card, .table-card) *)) {
+  border: none !important;
+  background: color-mix(in srgb, var(--btn-tint, #ffffff) 7%, rgba(28, 28, 32, 0.34)) !important;
+  color: #ffffff !important;
   font-weight: 500 !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--btn-tint, rgba(255, 255, 255, 0.4)) 60%, transparent) !important;
+  backdrop-filter: blur(20px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
 }
+.app-shell--themed :is(.page-header .page-actions .ant-btn:not(.ant-btn-primary), .ant-btn[class*='btn-tint-']:not(:is(.glass-panel, .ant-card, .table-card) *)) :is(.anticon, .ant-btn-icon, span) { color: #ffffff !important; }
+.app-shell--themed :is(.page-header .page-actions .ant-btn:not(.ant-btn-primary), .ant-btn[class*='btn-tint-']:not(:is(.glass-panel, .ant-card, .table-card) *)) > .ant-btn-icon .anticon { color: var(--btn-tint, #ffffff) !important; }
+.app-shell--themed :is(.page-header .page-actions .ant-btn:not(.ant-btn-primary), .ant-btn[class*='btn-tint-']:not(:is(.glass-panel, .ant-card, .table-card) *)):hover:not(:disabled) { background: color-mix(in srgb, var(--btn-tint, #ffffff) 14%, rgba(28, 28, 32, 0.4)) !important; }
+.app-shell--themed :is(.page-header .page-actions .ant-btn:not(.ant-btn-primary), .ant-btn[class*='btn-tint-']:not(:is(.glass-panel, .ant-card, .table-card) *)):disabled { opacity: 0.5; }
 
-/* Nút chính (Thêm mới...) trên nền ảnh bìa: xanh Apple tinh gọn với ánh sáng nhẹ trên mép */
+/* Nút chính ở đầu trang (Thêm công ty, Tạo phiếu…): kính đục trung tính (không ám xanh), chỉ viền xanh. Lớp trắng mỏng tạo độ đục trên nền tối, lớp xám giữ chữ rõ trên nền sáng. Trên nền tối trông như trong suốt, trên nền sáng vẫn đủ tối để đọc chữ trắng.
+   Nút chính trong form, hộp thoại và ngăn kéo giữ xanh đặc. */
 .app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) {
-  background: linear-gradient(180deg, #1a88ff 0%, #007aff 100%) !important;
-  border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
-  color: #ffffff !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.01em !important;
-  text-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35), 0 6px 16px -6px rgba(0, 122, 255, 0.5) !important;
+  border: none !important;
+  background: linear-gradient(rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.07)), rgba(28, 28, 32, 0.34) !important;
+  box-shadow: inset 0 0 0 1.5px #4b9dff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
 }
-.app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover {
-  background: linear-gradient(180deg, #2b92ff 0%, #0a84ff 100%) !important;
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), 0 8px 20px -6px rgba(0, 122, 255, 0.55) !important;
-  transform: none;
-}
-.app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):active {
-  background: #0062cc !important;
-  transform: scale(0.98);
-}
-/* Chữ + icon trắng (đè màu chữ xanh lá của nút kính ngọc trong buttons-soft.css) */
-.app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) :is(.anticon, span),
-.app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover :is(.anticon, span) {
-  color: #ffffff !important;
-}
-
-.app-shell--themed .page-header .page-actions .ant-btn:not(.ant-btn-primary):not(.btn-tint-excel):not(.btn-tint-import):not(.btn-tint-template):not(.btn-tint-amber):not(.btn-tint-surprise):not(:disabled) {
-  border: 0.5px solid rgba(255, 255, 255, 0.28) !important;
-  background: rgba(15, 23, 42, 0.32) !important;
-  color: #ffffff !important;
-  font-weight: 500 !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -4px rgba(0, 0, 0, 0.2) !important;
-  backdrop-filter: blur(18px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
-}
-
-.app-shell--themed .page-header .page-actions .ant-btn:not(.ant-btn-primary):not(.btn-tint-excel):not(.btn-tint-import):not(.btn-tint-template):not(.btn-tint-amber):not(.btn-tint-surprise):not(:disabled) :is(.anticon, .ant-badge, span) {
-  color: #ffffff !important;
-}
-
-.app-shell--themed .page-header .page-actions .ant-btn:not(.ant-btn-primary):not(.btn-tint-excel):not(.btn-tint-import):not(.btn-tint-template):not(.btn-tint-amber):not(.btn-tint-surprise):not(:disabled):hover {
-  background: rgba(15, 23, 42, 0.5) !important;
-  border-color: #ffffff !important;
-  color: #ffffff !important;
-}
-
-.app-shell--themed .page-header .page-actions .ant-btn:not(.ant-btn-primary):not(.btn-tint-excel):not(.btn-tint-import):not(.btn-tint-template):not(.btn-tint-amber):not(.btn-tint-surprise):not(:disabled):hover :is(.anticon, .ant-badge, span) {
-  color: #ffffff !important;
-}
+.app-shell--themed .page-actions .ant-btn.ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):hover { background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14)), rgba(28, 28, 32, 0.4) !important; }
 
 /* ---------- 4. Khối nội dung nổi (Floating Surfaces) ---------- */
 .app-shell--themed .glass-panel,
@@ -269,7 +243,7 @@ textarea::placeholder,
 }
 
 .app-shell--themed .app-stat-chip {
-  background: #e2e2e7 !important;
+  background: #e6ebf5 !important;
   border: none !important;
   border-radius: 999px;
   color: #3a3a3c !important;
@@ -380,7 +354,7 @@ textarea::placeholder,
 .app-shell--themed .ant-table-wrapper tbody tr.ant-table-measure-row > td { padding: 0 !important; height: 0; line-height: 0; }
 .app-shell--themed .ant-table-wrapper tbody tr:last-child > td { border-bottom: 0 !important; }
 .app-shell--themed .ant-table-wrapper tbody tr.ant-table-row:hover > td { background: rgba(0, 0, 0, 0.025) !important; }
-.app-shell--themed .ant-table-wrapper tbody tr.ant-table-row-selected > td { background: rgba(118, 118, 128, 0.08) !important; }
+.app-shell--themed .ant-table-wrapper tbody tr.ant-table-row-selected > td { background: rgba(96, 116, 156, 0.08) !important; }
 /* Cột ghim (Thao tác): nền đặc để nội dung cuộn ngang bên dưới không lộ qua */
 .app-shell--themed .ant-table-wrapper :is(.ant-table-cell-fix-left, .ant-table-cell-fix-right, .ant-table-cell-fix-start, .ant-table-cell-fix-end, .col-actions) {
   background: var(--card-fixed) !important;

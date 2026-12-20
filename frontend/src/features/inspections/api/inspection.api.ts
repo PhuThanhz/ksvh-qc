@@ -1,5 +1,7 @@
+import type { FindingFocus } from '@/types/finding-focus.types'
 import type {
   AppealReviewRequest,
+  AppealReviewersAddRequest,
   BatchActionResultResponse,
   BatchFindingConfirmRequest,
   BatchFindingVerifyRequest,
@@ -16,18 +18,20 @@ import type {
   InspectionCheckinRequest,
   InspectionCreateRequest,
   InspectionBatchCreateRequest,
+  InspectionCounts,
   InspectionItemResponse,
+  InspectionListParams,
   InspectionPageResponse,
   InspectionResponse,
-  InspectionStatus,
   InspectionSubmitRequest,
   PlanAssignmentResponse,
   PlanCreateRequest,
+  PlanListParams,
   PlanPageResponse,
   PlanRejectRequest,
   PlanResponse,
-  PlanStatus,
   PlanUpdateRequest,
+  PlanViewCounts,
   PriorFindingsWarning,
   InspectorScheduleItem,
   MyScheduleItem,
@@ -38,6 +42,7 @@ import type { Id } from '@/types/common.types'
 
 const PATH = {
   plans: '/inspection-plans',
+  planViewCounts: '/inspection-plans/view-counts',
   plan: (id: Id) => `/inspection-plans/${id}`,
   planSubmit: (id: Id) => `/inspection-plans/${id}/submit`,
   planApprove: (id: Id) => `/inspection-plans/${id}/approve`,
@@ -50,11 +55,13 @@ const PATH = {
   inspection: (id: Id) => `/inspections/${id}`,
   inspectionItems: (id: Id) => `/inspections/${id}/items`,
   inspectionBatch: '/inspections/batch',
+  inspectionAccept: (id: Id) => `/inspections/${id}/accept`,
   inspectionCheckin: (id: Id) => `/inspections/${id}/checkin`,
   inspectionSubmit: (id: Id) => `/inspections/${id}/submit`,
   inspectionCancel: (id: Id) => `/inspections/${id}/cancel`,
   inspectionAck: (id: Id) => `/inspections/${id}/acknowledge`,
   inspectionMyTasks: '/inspections/my-tasks',
+  inspectionMySubmissionsToday: '/inspections/my-submissions-today',
   inspectionTeamTasks: '/inspections/team-tasks',
   inspectionSurprise: '/inspections/surprise-suggestions',
   findings: '/findings',
@@ -62,6 +69,8 @@ const PATH = {
   findingConfirm: (id: Id) => `/findings/${id}/confirm`,
   findingAppeal: (id: Id) => `/findings/${id}/appeal`,
   findingAppealReviews: (id: Id) => `/findings/${id}/appeal-reviews`,
+  findingAppealPanel: (id: Id) => `/findings/${id}/appeal-panel`,
+  findingAppealReviewers: (id: Id) => `/findings/${id}/appeal-reviewers`,
   findingCandidateReviewers: (id: Id) => `/findings/${id}/candidate-reviewers`,
   findingPendingReviews: '/findings/pending-reviews',
   findingConcludeAppeal: (id: Id) => `/findings/${id}/conclude-appeal`,
@@ -75,8 +84,8 @@ const PATH = {
 const data = <T>(r: { data: T }) => r.data
 
 export const plansApi = {
-  list: (params?: { keyword?: string; status?: PlanStatus; page?: number; size?: number }) =>
-    api.get<PlanPageResponse>(PATH.plans, { params }).then(data),
+  list: (params?: PlanListParams) => api.get<PlanPageResponse>(PATH.plans, { params }).then(data),
+  viewCounts: () => api.get<PlanViewCounts>(PATH.planViewCounts).then(data),
   get: (id: Id) => api.get<PlanResponse>(PATH.plan(id)).then(data),
   create: (body: PlanCreateRequest) => api.post<PlanResponse>(PATH.plans, body).then(data),
   update: (id: Id, body: PlanUpdateRequest) => api.put<PlanResponse>(PATH.plan(id), body).then(data),
@@ -97,21 +106,17 @@ export const plansApi = {
 }
 
 export const inspectionsApi = {
-  list: (params?: {
-    keyword?: string
-    restaurantId?: number
-    inspectorId?: number
-    status?: InspectionStatus
-    page?: number
-    size?: number
-  }) => api.get<InspectionPageResponse>(PATH.inspections, { params }).then(data),
+  list: (params?: InspectionListParams) => api.get<InspectionPageResponse>(PATH.inspections, { params }).then(data),
+  counts: () => api.get<InspectionCounts>(`${PATH.inspections}/counts`).then(data),
   myTasks: () => api.get<InspectionResponse[]>(PATH.inspectionMyTasks).then(data),
+  mySubmissionsToday: () => api.get<InspectionResponse[]>(PATH.inspectionMySubmissionsToday).then(data),
   teamTasks: () => api.get<InspectionResponse[]>(PATH.inspectionTeamTasks).then(data),
   get: (id: Id) => api.get<InspectionResponse>(PATH.inspection(id)).then(data),
   getItems: (id: Id) => api.get<InspectionItemResponse[]>(PATH.inspectionItems(id)).then(data),
   create: (body: InspectionCreateRequest) => api.post<InspectionResponse>(PATH.inspections, body).then(data),
   createBatch: (body: InspectionBatchCreateRequest) =>
     api.post<InspectionResponse[]>(PATH.inspectionBatch, body).then(data),
+  accept: (id: Id) => api.post<InspectionResponse>(PATH.inspectionAccept(id)).then(data),
   checkin: (id: Id, body: InspectionCheckinRequest) =>
     api.post<InspectionResponse>(PATH.inspectionCheckin(id), body).then(data),
   submit: (id: Id, body: InspectionSubmitRequest) =>
@@ -128,14 +133,19 @@ export const findingsApi = {
     restaurantId?: number
     inspectionId?: number
     status?: FindingStatus
+    focus?: FindingFocus
     page?: number
     size?: number
+    sort?: string
   }) => api.get<FindingPageResponse>(PATH.findings, { params }).then(data),
   get: (id: Id) => api.get<FindingResponse>(PATH.finding(id)).then(data),
   confirm: (id: Id) => api.post<FindingResponse>(PATH.findingConfirm(id)).then(data),
   appeal: (id: Id, body: FindingAppealRequest) => api.post<FindingResponse>(PATH.findingAppeal(id), body).then(data),
   submitReview: (id: Id, body: AppealReviewRequest) =>
     api.post<FindingResponse>(PATH.findingAppealReviews(id), body).then(data),
+  appealPanel: (id: Id) => api.get<CandidateReviewerResponse[]>(PATH.findingAppealPanel(id)).then(data),
+  addReviewers: (id: Id, body: AppealReviewersAddRequest) =>
+    api.post<FindingResponse>(PATH.findingAppealReviewers(id), body).then(data),
   candidateReviewers: (id: Id) =>
     api.get<CandidateReviewerResponse[]>(PATH.findingCandidateReviewers(id)).then(data),
   pendingReviews: () => api.get<FindingResponse[]>(PATH.findingPendingReviews).then(data),

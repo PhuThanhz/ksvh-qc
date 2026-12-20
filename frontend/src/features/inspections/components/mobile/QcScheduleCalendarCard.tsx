@@ -1,15 +1,24 @@
 import { LeftOutlined, RightOutlined } from '@ant-design/icons'
-import { Select, Tooltip } from 'antd'
+import { Tooltip } from 'antd'
 import type { Dayjs } from 'dayjs'
 import { QcScheduleDayStrip } from './QcScheduleDayStrip'
 import { QcScheduleWeekView } from './QcScheduleWeekView'
 import { getScheduleItemTone, getScheduleKindMeta } from './schedule.utils'
+import { SegmentedTabs } from '@/components/data-entry/SegmentedTabs'
 import type { MyScheduleItem } from '@/features/inspections/inspection.types'
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 
 export type CalendarViewMode = 'day' | 'week' | 'month' | 'kanban' | 'agenda'
 export type ScheduleKindFilter = 'ALL' | 'PERIODIC' | 'SURPRISE' | 'VERIFICATION'
+
+const VIEW_MODES: readonly { value: CalendarViewMode; label: string }[] = [
+  { value: 'day', label: 'Ngày' },
+  { value: 'week', label: 'Tuần' },
+  { value: 'month', label: 'Tháng' },
+  { value: 'kanban', label: 'Kanban' },
+  { value: 'agenda', label: 'Danh sách' },
+]
 
 export interface ScheduleStats {
   total: number
@@ -20,9 +29,9 @@ export interface ScheduleStats {
 
 interface Props {
   viewMode: CalendarViewMode
+  /** Bỏ bảng Kanban (dành cho người chấm) và gọi là "lần kiểm tra". */
+  storeView?: boolean
   onChangeViewMode: (mode: CalendarViewMode) => void
-  kindFilter: ScheduleKindFilter
-  onChangeKindFilter: (kind: ScheduleKindFilter) => void
   cursor: Dayjs
   monthCursor: Dayjs
   calendarDays: Dayjs[]
@@ -69,9 +78,8 @@ function getDayTone(items: MyScheduleItem[]): 'done' | 'active' | 'pending' {
 
 export function QcScheduleCalendarCard({
   viewMode,
+  storeView = false,
   onChangeViewMode,
-  kindFilter,
-  onChangeKindFilter,
   cursor,
   monthCursor,
   calendarDays,
@@ -90,79 +98,50 @@ export function QcScheduleCalendarCard({
     viewMode === 'day'
       ? cursor.format('dddd, DD/MM/YYYY')
       : viewMode === 'week' && weekDays.length === 7
-        ? `${weekDays[0]!.format('DD/MM')} – ${weekDays[6]!.format('DD/MM/YYYY')}`
+        ? `${weekDays[0]!.format(weekDays[0]!.month() === weekDays[6]!.month() ? 'DD' : 'DD/MM')} – ${weekDays[6]!.format('DD/MM/YYYY')}`
         : `Tháng ${monthCursor.format('MM, YYYY')}`
 
   return (
     <div className="qc-surface-card">
       <div className="qc-cal-header">
-        <div>
-          <div className="qc-cal-title">{headerTitle}</div>
-          <div className="qc-cal-subline">
-            {stats.total} phiếu · {stats.done} xong · {stats.total - stats.done} chưa xong
-          </div>
-        </div>
+        <div className="qc-cal-title">{headerTitle}</div>
         <div className="qc-cal-nav">
           <button type="button" className="qc-cal-today-btn" onClick={onToday}>
             Hôm nay
           </button>
-          <button type="button" aria-label="Trước" className="qc-cal-nav-btn" onClick={onPrev}>
+          <button type="button" aria-label="Kỳ trước" className="qc-cal-nav-btn" onClick={onPrev}>
             <LeftOutlined style={{ fontSize: 11 }} />
           </button>
-          <button type="button" aria-label="Sau" className="qc-cal-nav-btn" onClick={onNext}>
+          <button type="button" aria-label="Kỳ sau" className="qc-cal-nav-btn" onClick={onNext}>
             <RightOutlined style={{ fontSize: 11 }} />
           </button>
         </div>
       </div>
 
-      <div className="qc-cal-toolbar">
-        <div className="qc-cal-switcher" role="tablist" aria-label="Chế độ xem lịch">
-          {(
-            [
-              { key: 'day', label: 'Ngày' },
-              { key: 'week', label: 'Tuần' },
-              { key: 'month', label: 'Tháng' },
-              { key: 'kanban', label: 'Kanban' },
-              { key: 'agenda', label: 'Danh sách' },
-            ] as const
-          ).map((m) => (
-            <button
-              key={m.key}
-              type="button"
-              role="tab"
-              aria-selected={viewMode === m.key}
-              className={viewMode === m.key ? 'qc-cal-switcher__btn qc-cal-switcher__btn--active' : 'qc-cal-switcher__btn'}
-              onClick={() => onChangeViewMode(m.key)}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-
-        <Select<ScheduleKindFilter>
-          size="small"
-          className="qc-cal-kind-select"
-          value={kindFilter}
-          onChange={onChangeKindFilter}
-          popupMatchSelectWidth={false}
-          aria-label="Lọc theo loại kiểm tra"
-          options={[
-            { value: 'ALL', label: 'Tất cả loại' },
-            { value: 'PERIODIC', label: 'Định kỳ' },
-            { value: 'SURPRISE', label: 'Đột xuất' },
-            { value: 'VERIFICATION', label: 'Khắc phục' },
-          ]}
-        />
+      <div className="qc-cal-subline">
+        {stats.total} {storeView ? 'lần kiểm tra' : 'phiếu'} · {stats.done} xong · {stats.total - stats.done} chưa xong
       </div>
 
-      {viewMode === 'day' && (
-        <QcScheduleDayStrip
-          weekDays={weekDays}
-          cursor={cursor}
-          todayStr={todayStr}
-          byDate={byDate}
-          onSelectDay={onSelectDay}
-        />
+      <div className="qc-cal-toolbar">
+        <SegmentedTabs label="Chế độ xem lịch" value={viewMode} options={storeView ? VIEW_MODES.filter(({ value }) => value !== 'kanban') : VIEW_MODES} onChange={onChangeViewMode} />
+      </div>
+
+      {(viewMode === 'day' || viewMode === 'week') && (
+        <div className={viewMode === 'week' ? 'qc-week-strip--mobile' : undefined}>
+          <QcScheduleDayStrip
+            weekDays={weekDays}
+            selectedDate={viewMode === 'day' ? cursor.format('YYYY-MM-DD') : selectedDate}
+            todayStr={todayStr}
+            byDate={byDate}
+            onSelectDay={(day) => {
+              if (viewMode === 'day') onSelectDay(day)
+              else {
+                const date = day.format('YYYY-MM-DD')
+                onSelectDate(date === selectedDate ? null : date)
+              }
+            }}
+          />
+        </div>
       )}
 
       {viewMode === 'month' && (
@@ -199,7 +178,7 @@ export function QcScheduleCalendarCard({
                   onClick={() => onSelectDate(selectedDate === key ? null : key)}
                 >
                   <span className="qc-calendar-day__num">{d.date()}</span>
-                  {tone && <span className={`qc-cal-badge qc-cal-badge--${tone}`}>{dayEvents.length} phiếu</span>}
+                  {tone && <span className={`qc-cal-badge qc-cal-badge--${tone}`}>{dayEvents.length}<span className="qc-cal-badge__unit">&nbsp;phiếu</span></span>}
                 </button>
               )
 
@@ -222,23 +201,26 @@ export function QcScheduleCalendarCard({
       )}
 
       {viewMode === 'week' && (
-        <QcScheduleWeekView
-          weekDays={weekDays}
-          todayStr={todayStr}
-          selectedDate={selectedDate}
-          byDate={byDate}
-          onSelectDate={onSelectDate}
-        />
+        <div className="qc-week-grid--desktop">
+          <QcScheduleWeekView
+            weekDays={weekDays}
+            todayStr={todayStr}
+            selectedDate={selectedDate}
+            byDate={byDate}
+            onSelectDate={onSelectDate}
+            storeView={storeView}
+          />
+        </div>
       )}
 
       {viewMode !== 'agenda' && viewMode !== 'kanban' && viewMode !== 'day' && (
         <div className="qc-cal-legend">
           <div className="qc-cal-legend__items">
             <span className="qc-cal-legend__item">
-              <span className="qc-cal-legend__bar qc-cal-bar--pending" /> Sắp chấm
+              <span className="qc-cal-legend__bar qc-cal-bar--pending" /> {storeView ? 'Sắp kiểm tra' : 'Sắp chấm'}
             </span>
             <span className="qc-cal-legend__item">
-              <span className="qc-cal-legend__bar qc-cal-bar--active" /> Đang chấm
+              <span className="qc-cal-legend__bar qc-cal-bar--active" /> {storeView ? 'Đang kiểm tra' : 'Đang chấm'}
             </span>
             <span className="qc-cal-legend__item">
               <span className="qc-cal-legend__bar qc-cal-bar--done" /> Đã xong
@@ -250,7 +232,7 @@ export function QcScheduleCalendarCard({
               onClick={() => onSelectDate(null)}
               style={{ border: 'none', background: 'none', color: '#007aff', fontSize: 12, fontWeight: 600, cursor: 'pointer', padding: 0 }}
             >
-              Xem cả tháng
+              {viewMode === 'week' ? 'Xem cả tuần' : 'Xem cả tháng'}
             </button>
           )}
         </div>

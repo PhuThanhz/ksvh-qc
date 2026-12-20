@@ -26,6 +26,7 @@ export function AuditLogDetailModal({ logId, open, onClose }: Props) {
 
   return (
     <DetailDrawer
+      narrow
       open={open}
       onClose={onClose}
       icon={<HistoryOutlined />}

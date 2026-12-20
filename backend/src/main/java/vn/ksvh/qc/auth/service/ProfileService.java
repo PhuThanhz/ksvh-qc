@@ -9,6 +9,7 @@ import vn.ksvh.qc.auth.domain.EmailChangeCodeRepository;
 import vn.ksvh.qc.auth.dto.EmailChangeResponse;
 import vn.ksvh.qc.auth.dto.ProfileResponse;
 import vn.ksvh.qc.employee.api.EmployeeSelfServiceApi;
+import vn.ksvh.qc.media.api.AvatarApi;
 import vn.ksvh.qc.shared.audit.AuditLogEvent;
 import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
@@ -42,19 +43,21 @@ public class ProfileService {
     private final EmailChangeCodeRepository codes;
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptService loginAttempts;
+    private final AvatarApi avatars;
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     public ProfileService(UserAccountApi users, EmployeeSelfServiceApi employees, PasswordResetService passwordReset,
                           EmailChangeCodeRepository codes, PasswordEncoder passwordEncoder, LoginAttemptService loginAttempts,
-                          ApplicationEventPublisher events, Clock clock) {
+                          AvatarApi avatars, ApplicationEventPublisher events, Clock clock) {
         this.users = users;
         this.employees = employees;
         this.passwordReset = passwordReset;
         this.codes = codes;
         this.passwordEncoder = passwordEncoder;
         this.loginAttempts = loginAttempts;
+        this.avatars = avatars;
         this.events = events;
         this.clock = clock;
     }
@@ -73,7 +76,7 @@ public class ProfileService {
         var employee = employees.findProfileByUserId(userId).orElse(null);
         return new ProfileResponse(account.id(), account.username(), account.fullName(), account.email(),
                 passwordReset.resetEmail(account), account.roles().stream().sorted().toList(),
-                ProfileResponse.EmployeeInfo.from(employee));
+                ProfileResponse.EmployeeInfo.from(employee), account.avatarKey());
     }
 
     @Transactional
@@ -132,6 +135,30 @@ public class ProfileService {
     public ProfileResponse updatePhone(Long userId, String phone) {
         activeAccount(userId);
         employees.updateOwnPhone(userId, phone);
+        return profile(userId);
+    }
+
+    public AvatarApi.AvatarUpload presignAvatar(Long userId, String contentType, long sizeBytes) {
+        activeAccount(userId);
+        return avatars.presign(contentType, sizeBytes, AvatarApi.Owner.user(userId));
+    }
+
+    @Transactional
+    public ProfileResponse updateAvatar(Long userId, String objectKey) {
+        UserAccount account = activeAccount(userId);
+        avatars.requireUploaded(objectKey, AvatarApi.Owner.user(userId));
+        users.changeOwnAvatar(userId, objectKey);
+        events.publishEvent(AuditLogEvent.of(userId, "USER_AVATAR_CHANGE_SELF", "USER", account.username(), "Tự đổi ảnh đại diện"));
+        return profile(userId);
+    }
+
+    @Transactional
+    public ProfileResponse removeAvatar(Long userId) {
+        UserAccount account = activeAccount(userId);
+        if (account.avatarKey() != null) {
+            users.changeOwnAvatar(userId, null);
+            events.publishEvent(AuditLogEvent.of(userId, "USER_AVATAR_CHANGE_SELF", "USER", account.username(), "Tự gỡ ảnh đại diện"));
+        }
         return profile(userId);
     }
 

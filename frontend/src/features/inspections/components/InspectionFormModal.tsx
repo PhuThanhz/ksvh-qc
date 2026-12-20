@@ -10,18 +10,17 @@ interface Props {
   open: boolean
   onClose: () => void
   initialValues?: Partial<InspectionCreateRequest>
-  /** Cho phép chuyển sang tạo hàng loạt (mặc định bật ở /admin nếu có quyền lập kế hoạch). */
-  allowBatch?: boolean
 }
 
-export function InspectionFormModal({ open, onClose, initialValues, allowBatch = true }: Props) {
+export function InspectionFormModal({ open, onClose, initialValues }: Props) {
   const [mode, setMode] = useState<'SINGLE' | 'BATCH'>('SINGLE')
   const { can } = usePermission()
-  const showBatchToggle = allowBatch && !initialValues && can(PERMISSIONS.PLAN.CREATE)
+  if (!can(PERMISSIONS.PLAN.CREATE)) return null
+  const showBatchToggle = !initialValues
   const activeMode = showBatchToggle ? mode : 'SINGLE'
 
   return (
-    <SheetModal open={open} title="Tạo phiếu kiểm tra" onCancel={onClose} footer={null} width={760}>
+    <SheetModal open={open} title="Tạo phiếu kiểm tra" onCancel={onClose} footer={null} width={760} steady={showBatchToggle}>
       {showBatchToggle && (
         <div className="sheet-switcher">
           <Segmented

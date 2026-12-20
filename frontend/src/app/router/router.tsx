@@ -1,14 +1,17 @@
-import { createBrowserRouter } from 'react-router'
+import { Button } from 'antd'
+import { createBrowserRouter, redirect } from 'react-router'
 import { GuestRoute, HomeRedirect, ProtectedRoute } from '@/app/router/guards'
 import { buildMenu } from '@/app/router/menu'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { RouteErrorBoundary } from '@/components/feedback/RouteErrorBoundary'
+import { ROUTES } from '@/constants/routes'
 import { auditAdminRoutes } from '@/features/audit/audit.routes'
 import { authRoutes } from '@/features/auth'
 import { criteriaAdminRoutes } from '@/features/criteria'
 import { dashboardRoutes } from '@/features/dashboard'
-import { employeesAdminRoutes } from '@/features/employees'
+import { employeesAdminRoutes, jobTitlesAdminRoutes } from '@/features/employees'
 import { inspectionsAdminRoutes, inspectionsMobileRoutes } from '@/features/inspections'
+import { notificationsAdminRoutes } from '@/features/notifications/notifications.routes'
 import { organizationsAdminRoutes } from '@/features/organizations'
 import { profileAdminRoutes, profileMobileRoutes } from '@/features/profile'
 import { reportsAdminRoutes } from '@/features/reports'
@@ -27,6 +30,7 @@ const adminRoutes = [
   ...reportsAdminRoutes,
   // Nhóm "Danh mục thiết lập"
   ...organizationsAdminRoutes,
+  ...jobTitlesAdminRoutes,
   ...criteriaAdminRoutes,
   // Nhóm "Quản trị hệ thống"
   ...permissionsAdminRoutes,
@@ -34,6 +38,7 @@ const adminRoutes = [
   ...usersAdminRoutes,
   ...employeesAdminRoutes,
   ...auditAdminRoutes,
+  ...notificationsAdminRoutes,
   // Không có trên menu: mở từ menu tài khoản
   ...profileAdminRoutes,
 ]
@@ -41,11 +46,18 @@ const qcRoutes = [...inspectionsMobileRoutes, ...profileMobileRoutes]
 const adminMenu = buildMenu(adminRoutes)
 const qcTabs = buildMenu(qcRoutes)
 
+/** Đường dẫn cũ còn nằm trong thông báo và tin Telegram đã gửi: chuyển sang trang hiện tại, giữ nguyên bộ lọc. */
+const legacyRedirects = [
+  { path: '/admin/inspections/findings', to: ROUTES.admin.findings },
+  { path: '/admin/inspections/plans', to: ROUTES.admin.plans },
+].map(({ path, to }) => ({ path, loader: ({ request }: { request: Request }) => redirect(to + new URL(request.url).search) }))
+
 export const router = createBrowserRouter([
   {
     errorElement: <RouteErrorBoundary />,
     children: [
       { path: '/', element: <HomeRedirect /> },
+      ...legacyRedirects,
       { element: <GuestRoute />, children: authRoutes },
       {
         element: <ProtectedRoute access={AREA_ACCESS.admin} />,
@@ -73,7 +85,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '*', element: <ErrorState kind={404} /> },
+      { path: '*', element: <ErrorState kind={404} extra={<Button type="primary" href="/">Về trang chính</Button>} /> },
     ],
   },
 ])

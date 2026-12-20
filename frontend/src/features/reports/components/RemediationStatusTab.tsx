@@ -1,13 +1,15 @@
+import { withClientSort } from '@/utils/table-sort'
+import { formatDecimal } from '@/utils/format-number'
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   ExclamationCircleOutlined,
   FileExcelOutlined,
 } from '@ant-design/icons'
-import { Button, Col, Flex, Progress, Row, Table, Typography } from 'antd'
+import { Button, Flex, Progress, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
-import { KpiCard } from '@/components/data-display/KpiCard'
+import { KpiBand, KpiItem } from '@/components/data-display/KpiBand'
 import { TableCard } from '@/components/data-display/TableCard'
 import { useNotify } from '@/components/feedback/useNotify'
 import { RemediationCharts } from '@/features/reports/components/ReportCharts'
@@ -119,48 +121,40 @@ export function RemediationStatusTab() {
         }
       />
 
-      <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} lg={6}>
-          <KpiCard
-            label="Tổng số lỗi phát hiện"
-            value={summary?.totalFindings ?? 0}
-            icon={<ExclamationCircleOutlined />}
-            tone="blue"
-            loading={isLoading}
-            footnote="Lỗi cần khắc phục & nghiệm thu"
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <KpiCard
-            label="Đã khắc phục đúng hạn"
-            value={summary?.resolvedOnTimeCount ?? 0}
-            icon={<CheckCircleOutlined />}
-            tone="good"
-            loading={isLoading}
-            footnote={`Hoàn thành trong thời hạn yêu cầu`}
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <KpiCard
-            label="Lỗi quá hạn (đang mở)"
-            value={summary?.overdueOpenCount ?? 0}
-            icon={<ClockCircleOutlined />}
-            tone={(summary?.overdueOpenCount ?? 0) > 0 ? 'critical' : 'neutral'}
-            loading={isLoading}
-            footnote="Cần đôn đốc nhà hàng xử lý gấp"
-          />
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <KpiCard
-            label="Tỷ lệ khắc phục đúng hạn"
-            value={summary?.onTimeRate != null ? `${summary.onTimeRate.toFixed(1)}%` : '—'}
-            icon={<CheckCircleOutlined />}
-            tone={summary && summary.onTimeRate >= 85 ? 'good' : 'warning'}
-            loading={isLoading}
-            footnote="Mục tiêu toàn hệ thống: ≥ 85%"
-          />
-        </Col>
-      </Row>
+      <KpiBand>
+        <KpiItem
+          label="Tổng số lỗi"
+          value={summary?.totalFindings ?? 0}
+          icon={<ExclamationCircleOutlined />}
+          tone="blue"
+          loading={isLoading}
+          footnote="Đã phát hiện"
+        />
+        <KpiItem
+          label="Xong đúng hạn"
+          value={summary?.resolvedOnTimeCount ?? 0}
+          icon={<CheckCircleOutlined />}
+          tone="good"
+          loading={isLoading}
+          footnote="Đã nghiệm thu"
+        />
+        <KpiItem
+          label="Đang quá hạn"
+          value={summary?.overdueOpenCount ?? 0}
+          icon={<ClockCircleOutlined />}
+          tone={(summary?.overdueOpenCount ?? 0) > 0 ? 'critical' : 'neutral'}
+          loading={isLoading}
+          footnote="Cần xử lý gấp"
+        />
+        <KpiItem
+          label="Tỷ lệ đúng hạn"
+          value={summary?.onTimeRate != null ? `${formatDecimal(summary.onTimeRate)}%` : '—'}
+          icon={<CheckCircleOutlined />}
+          tone={summary && summary.onTimeRate >= 85 ? 'good' : 'warning'}
+          loading={isLoading}
+          footnote="Mục tiêu từ 85%"
+        />
+      </KpiBand>
 
       <RemediationCharts items={items} summary={summary} loading={isLoading} />
 
@@ -173,7 +167,7 @@ export function RemediationStatusTab() {
         <Table
           rowKey="restaurantId"
           dataSource={items}
-          columns={columns}
+          columns={withClientSort(columns, { restaurant: (r) => r.restaurantName })}
           loading={isLoading}
           pagination={{ pageSize: 20, showSizeChanger: true }}
           size="middle"

@@ -22,7 +22,7 @@ public class NotificationDispatch extends BaseEntity {
     @Column(name = "notification_id")
     private Long notificationId;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private Long userId;
 
     @Column(nullable = false, length = 20)
@@ -65,6 +65,11 @@ public class NotificationDispatch extends BaseEntity {
         this.status = "SENT";
         this.sentAt = Instant.now();
         this.lastError = null;
+    }
+
+    public void markCancelled(String reason) {
+        this.status = "CANCELLED";
+        this.lastError = reason;
     }
 
     public void markFailed(String error) {

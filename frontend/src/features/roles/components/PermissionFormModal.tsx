@@ -17,10 +17,10 @@ import {
 } from '@/features/roles/utils/permission-meta'
 
 const permissionFormSchema = z.object({
-  description: z.string().trim().min(1, 'Vui lòng nhập tên Permission').max(150, 'Tối đa 150 ký tự'),
-  apiPath: z.string().trim().min(1, 'Vui lòng nhập API Path').max(150, 'Tối đa 150 ký tự'),
+  description: z.string().trim().min(1, 'Vui lòng nhập tên quyền').max(150, 'Tối đa 150 ký tự'),
+  apiPath: z.string().trim().min(1, 'Vui lòng nhập đường dẫn API').max(150, 'Tối đa 150 ký tự'),
   method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']),
-  module: z.string().trim().min(1, 'Vui lòng chọn Module'),
+  module: z.string().trim().min(1, 'Vui lòng chọn phân hệ'),
 })
 
 export type PermissionFormValues = z.infer<typeof permissionFormSchema>
@@ -95,7 +95,7 @@ export function PermissionFormModal({
         method: values.method,
         isCustom: true,
       })
-      notify.success(permission ? 'Đã cập nhật Permission' : 'Đã tạo mới Permission')
+      notify.success(permission ? 'Đã cập nhật quyền' : 'Đã tạo quyền')
       onClose()
     })()
   }
@@ -109,7 +109,7 @@ export function PermissionFormModal({
       onCancel={onClose}
     >
       <SheetForm onSubmit={submitForm}>
-        <FormSection>
+        <FormSection hint="Lưu xong, gán quyền này cho vai trò ở trang Vai trò người dùng.">
           <FormInput control={control} name="description" label="Tên quyền" required autoFocus={!permission} placeholder="VD: Xem danh sách phiếu chấm" maxLength={150} />
           <FormSelect control={control} name="module" label="Thuộc module" required placeholder="Chọn module" options={MODULE_OPTIONS} />
           <FormSelect control={control} name="method" label="Thao tác" required placeholder="Chọn thao tác" options={METHOD_OPTIONS} />

@@ -9,6 +9,7 @@ import { AppHeader } from '@/components/layout/AppHeader'
 import { AppLogo } from '@/components/layout/AppLogo'
 import { NavigationProgress } from '@/components/layout/NavigationProgress'
 import type { LayoutUser, MenuEntry } from '@/components/layout/menu.types'
+import { useTruncatedTitle } from '@/hooks/useTruncatedTitle'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { SidebarProfile } from '@/components/layout/SidebarProfile'
 
@@ -93,6 +94,8 @@ export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: Admi
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
 
+  const showTruncatedTitle = useTruncatedTitle()
+
   const handleToggle = () => {
     if (isDesktop) {
       setCollapsed((c) => !c)
@@ -102,7 +105,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: Admi
   }
 
   return (
-    <Layout className="app-shell app-shell--themed app-shell--tone-dark" style={{ minHeight: 'calc(100vh / var(--app-zoom))', background: 'transparent', position: 'relative' }}>
+    <Layout className="app-shell app-shell--themed app-shell--tone-dark" onMouseOver={showTruncatedTitle} style={{ minHeight: 'calc(100vh / var(--app-zoom))', background: 'transparent', position: 'relative' }}>
       <AmbientCanvas />
       {isDesktop ? (
         <Layout.Sider

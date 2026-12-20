@@ -38,6 +38,10 @@ public class User extends BaseEntity {
     @Column(length = 254)
     private String email;
 
+    /** Object key ảnh đại diện trong kho ảnh; null = chưa có. */
+    @Column(name = "avatar_key", length = 200)
+    private String avatarKey;
+
     @Column(name = "last_login_at")
     private java.time.Instant lastLoginAt;
 

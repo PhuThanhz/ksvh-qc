@@ -28,12 +28,17 @@ public class InspectionService {
     private final InspectionExecutionService executionService;
 
     public PageResponse<InspectionResponse> search(String keyword, Long restaurantId, Long inspectorId,
-                                                  InspectionStatus status, Pageable pageable, CurrentUser user) {
-        return queryService.search(keyword, restaurantId, inspectorId, status, pageable, user);
+                                                  InspectionStatus status, boolean late, java.time.LocalDate month,
+                                                  Pageable pageable, CurrentUser user) {
+        return queryService.search(keyword, restaurantId, inspectorId, status, late, month, pageable, user);
     }
 
     public List<InspectionResponse> listMyInspections(Long inspectorId) {
         return queryService.listMyInspections(inspectorId);
+    }
+
+    public List<InspectionResponse> listMySubmissionsToday(Long inspectorId) {
+        return queryService.listMySubmissionsToday(inspectorId);
     }
 
     public List<InspectionResponse> listTeamTasks() {
@@ -58,6 +63,10 @@ public class InspectionService {
 
     public List<InspectionResponse> createBatch(InspectionBatchCreateRequest req, CurrentUser user) {
         return creationService.createBatch(req, user);
+    }
+
+    public InspectionResponse accept(Long id, CurrentUser user) {
+        return executionService.accept(id, user);
     }
 
     public InspectionResponse checkin(Long id, InspectionCheckinRequest req, CurrentUser user) {

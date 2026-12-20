@@ -1,40 +1,25 @@
-import { CrownOutlined, SafetyCertificateOutlined, ShopOutlined } from '@ant-design/icons'
-import { Alert, Divider, Flex, Tooltip } from 'antd'
+import { Alert, Dropdown } from 'antd'
+import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { AuthLayout } from '@/components/layout/AuthLayout'
+import { ForgotPasswordForm } from '@/features/auth/components/ForgotPasswordForm'
 import { LoginForm } from '@/features/auth/components/LoginForm'
 import { useLogin } from '@/features/auth/hooks/useLogin'
 import { useSession } from '@/features/auth/hooks/useSession'
+import type { LoginFormValues } from '@/features/auth/schemas/login.schema'
 import { useNotify } from '@/hooks/useNotify'
 import { getErrorMessage } from '@/lib/http'
 import { getHomePath } from '@/permissions/areas'
 import { safeRedirectPath } from '@/utils/safe-redirect'
 
+/** Tài khoản thử của môi trường dev, khớp `app.seed.users` trong application-dev.yml. */
 const QUICK_ROLES = [
-  {
-    key: 'admin',
-    label: 'Admin',
-    fullName: 'Quản trị viên (admin)',
-    icon: <CrownOutlined style={{ color: '#007aff', fontSize: 13 }} />,
-    user: 'admin',
-    pass: 'Admin@123',
-  },
-  {
-    key: 'inspector',
-    label: 'QC',
-    fullName: 'Chuyên viên QC (inspector)',
-    icon: <SafetyCertificateOutlined style={{ color: '#34c759', fontSize: 13 }} />,
-    user: 'inspector',
-    pass: 'Inspector@123',
-  },
-  {
-    key: 'store',
-    label: 'Cửa hàng',
-    fullName: 'Cửa hàng trưởng (store)',
-    icon: <ShopOutlined style={{ color: '#ff9500', fontSize: 13 }} />,
-    user: 'store',
-    pass: 'Store@123',
-  },
+  { user: 'admin', label: 'Super Admin – Quản trị viên', pass: 'Admin@123' },
+  { user: 'manager', label: 'Quản lý Kiểm soát Vận hành', pass: 'Manager@123' },
+  { user: 'lead', label: 'Trưởng nhóm KSVH', pass: 'Lead@123' },
+  { user: 'inspector', label: 'Nhân viên KSVH', pass: 'Inspector@123' },
+  { user: 'store', label: 'Cửa hàng trưởng', pass: 'Store@123' },
+  { user: 'obm', label: 'OBM', pass: 'Obm@123' },
 ]
 
 export function LoginPage() {
@@ -43,70 +28,53 @@ export function LoginPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const { endReason } = useSession()
+  const [username, setUsername] = useState('')
+  const [forgot, setForgot] = useState(false)
 
-  const handleQuickLogin = (username: string, password: string) => {
-    login.mutate(
-      { username, password },
-      {
-        onSuccess: (session) => {
-          notify.success(`Đăng nhập thành công! Xin chào ${session.user.fullName}`)
-          navigate(safeRedirectPath(params.get('redirect')) ?? getHomePath(session.user), { replace: true })
-        },
+  const submit = (values: LoginFormValues) =>
+    login.mutate(values, {
+      onSuccess: (session) => {
+        notify.success(`Đăng nhập thành công! Xin chào ${session.user.fullName}`)
+        navigate(safeRedirectPath(params.get('redirect')) ?? getHomePath(session.user), { replace: true })
       },
-    )
-  }
+      onError: (err) => notify.error(getErrorMessage(err)),
+    })
+
+  if (forgot) return <ForgotPasswordForm initialUsername={username} onBack={() => setForgot(false)} />
+
+  const sampleAccounts = (
+    <Dropdown
+      trigger={['click']}
+      placement="top"
+      disabled={login.isPending}
+      menu={{
+        items: QUICK_ROLES.map((role) => ({
+          key: role.user,
+          label: `${role.label} (${role.user})`,
+          onClick: () => submit({ username: role.user, password: role.pass }),
+        })),
+      }}
+    >
+      <button type="button" className="auth-samples">Tài khoản mẫu</button>
+    </Dropdown>
+  )
 
   return (
-    <AuthLayout title="KSVH QC" subtitle="Đăng nhập để vào hệ thống quản lý">
-      {login.isError ? (
-        <Alert
-          type="error"
-          showIcon
-          message={getErrorMessage(login.error)}
-          style={{ marginBottom: 16, borderRadius: 8 }}
-        />
-      ) : (
-        endReason === 'expired' && (
-          <Alert
-            type="warning"
-            showIcon
-            message="Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"
-            style={{ marginBottom: 16, borderRadius: 8 }}
-          />
-        )
+    <AuthLayout title="Đăng nhập KSVH QC" footer={sampleAccounts}>
+      {endReason === 'expired' && (
+        <Alert type="warning" showIcon title="Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại" />
       )}
 
       <LoginForm
         loading={login.isPending}
-        onSubmit={(values) =>
-          login.mutate(values, {
-            onSuccess: (session) => {
-              notify.success(`Đăng nhập thành công! Xin chào ${session.user.fullName}`)
-              navigate(safeRedirectPath(params.get('redirect')) ?? getHomePath(session.user), { replace: true })
-            },
-          })
-        }
+        initialUsername={username}
+        onForgot={(name) => {
+          login.reset()
+          setUsername(name)
+          setForgot(true)
+        }}
+        onSubmit={submit}
       />
-
-      <Divider className="auth-apple-divider">
-        Hoặc đăng nhập nhanh bằng tài khoản mẫu
-      </Divider>
-
-      <Flex gap={8} justify="center">
-        {QUICK_ROLES.map((role) => (
-          <Tooltip key={role.key} title={role.fullName}>
-            <button
-              type="button"
-              disabled={login.isPending}
-              onClick={() => handleQuickLogin(role.user, role.pass)}
-              className="auth-apple-role-btn"
-            >
-              {role.icon}
-              <span>{role.label}</span>
-            </button>
-          </Tooltip>
-        ))}
-      </Flex>
     </AuthLayout>
   )
 }

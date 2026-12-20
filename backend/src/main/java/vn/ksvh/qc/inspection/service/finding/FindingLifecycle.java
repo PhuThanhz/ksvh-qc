@@ -1,5 +1,7 @@
 package vn.ksvh.qc.inspection.service.finding;
 
+import vn.ksvh.qc.organization.api.OrgUnitRef;
+import vn.ksvh.qc.inspection.dto.FindingAvatars;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import vn.ksvh.qc.criteria.api.CriteriaLookupApi;
@@ -99,6 +101,16 @@ public class FindingLifecycle {
         occurrenceRepository.save(new FindingOccurrence(f.getRestaurantId(), f.getCriterionId(), f.getId(), source, clock.instant()));
     }
 
+    /**
+     * +1 khi CHT xác nhận hoặc khiếu nại bị bác. Lỗi quay lại sau nghiệm thu chưa đạt đã được +1 lúc nghiệm thu
+     * nên không cộng lần nữa cho cùng một lần chưa đạt.
+     */
+    public void addOccurrenceOnce(Finding f, OccurrenceSource source) {
+        if (!occurrenceRepository.existsByFindingId(f.getId())) {
+            addOccurrence(f, source);
+        }
+    }
+
     public void completeInspectionIfDone(Long inspectionId) {
         List<Finding> list = findingRepository.findByInspectionId(inspectionId);
         boolean allFinished = list.stream().allMatch(it -> it.getStatus() == FindingStatus.CLOSED || it.getStatus() == FindingStatus.DISMISSED);
@@ -138,7 +150,7 @@ public class FindingLifecycle {
         ).flatMap(s -> s).filter(Objects::nonNull).distinct().toList());
 
         List<AppealReviewResponse> appealReviews = reviews.stream()
-                .map(r -> AppealReviewResponse.from(r, nameOf(users, r.getReviewerId())))
+                .map(r -> AppealReviewResponse.from(r, nameOf(users, r.getReviewerId()), avatarOf(users, r.getReviewerId())))
                 .toList();
 
         return FindingResponse.from(f,
@@ -148,12 +160,28 @@ public class FindingLifecycle {
                 crit != null ? crit.name() : null,
                 nameOf(users, f.getVerifiedBy()),
                 nameOf(users, f.getAppealConcludedBy()),
-                events.stream().map(e -> FindingEventResponse.from(e, nameOf(users, e.getActorId()))).toList(),
+                events.stream().map(e -> FindingEventResponse.from(e, nameOf(users, e.getActorId()),
+                        avatarOf(users, e.getActorId()))).toList(),
                 appealReviews,
                 ins != null ? nameOf(users, ins.getInspectorId()) : null,
                 rest != null ? nameOf(users, rest.storeManagerUserId()) : null,
-                rest != null ? nameOf(users, rest.obmUserId()) : null
+                rest != null ? nameOf(users, rest.obmUserId()) : null,
+                avatarsOf(users, f, ins, rest)
         );
+    }
+
+    public static FindingAvatars avatarsOf(Map<Long, UserSummary> users, Finding f, Inspection ins, OrgUnitRef restaurant) {
+        return new FindingAvatars(
+                ins != null ? avatarOf(users, ins.getInspectorId()) : null,
+                restaurant != null ? avatarOf(users, restaurant.storeManagerUserId()) : null,
+                restaurant != null ? avatarOf(users, restaurant.obmUserId()) : null,
+                avatarOf(users, f.getVerifiedBy()),
+                avatarOf(users, f.getAppealConcludedBy()));
+    }
+
+    public static String avatarOf(Map<Long, UserSummary> users, Long id) {
+        UserSummary u = id == null ? null : users.get(id);
+        return u != null ? u.avatarKey() : null;
     }
 
     public static String nameOf(Map<Long, UserSummary> users, Long id) {

@@ -146,7 +146,7 @@ class ReportApiTests extends ApiTestSupport {
 
     @Test
     void testInspectionPdfExport() throws Exception {
-        byte[] pdf = mvc.perform(get("/api/v1/reports/inspections/" + inspectionId + "/export-pdf").with(as(1L, REPORT_PERMS)))
+        byte[] pdf = mvc.perform(get("/api/v1/reports/inspections/" + inspectionId + "/export-pdf").with(asWithClaims(1L, REPORT_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/pdf"))
                 .andReturn().getResponse().getContentAsByteArray();
@@ -157,8 +157,52 @@ class ReportApiTests extends ApiTestSupport {
     }
 
     @Test
+    void inspectionPdfMatchesScreenScoreAndEmbedsPhoto() throws Exception {
+        String key = evidenceKey(inspectorId);
+        jdbc.update("UPDATE inspection_items SET evidence_urls = ?, comment = 'Thịt quá hạn' WHERE inspection_id = ? AND result = 'FAIL'", key, inspectionId);
+        var photo = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(1600, 1200, java.awt.image.BufferedImage.TYPE_INT_RGB), "jpg", photo);
+        org.mockito.Mockito.when(objectStore.read(key)).thenReturn(photo.toByteArray());
+
+        String text = pdfText(inspectionId);
+
+        // Trọng số Đạt 2 / tổng 7 = 28,57% như màn hình, không phải 1/2 tiêu chí = 50%
+        assertThat(text).contains("28,57%", "Không đạt", "M4", "Thịt quá hạn", "Hoàn thành");
+        assertThat(text).doesNotContain("xem trên phần mềm");
+        org.mockito.Mockito.verify(objectStore).read(key);
+    }
+
+    @Test
+    void inspectionPdfWorksWithoutTemplateAndNeverFetchesExternalPhotos() throws Exception {
+        jdbc.update("UPDATE inspections SET template_id = NULL, inspection_type = 'VERIFICATION' WHERE id = ?", inspectionId);
+        jdbc.update("UPDATE inspection_items SET evidence_urls = 'https://example.com/a.jpg' WHERE inspection_id = ? AND result = 'FAIL'", inspectionId);
+
+        assertThat(pdfText(inspectionId)).contains("Kiểm tra khắc phục", "Có 1 ảnh hoặc video bằng chứng, xem trên phần mềm");
+        org.mockito.Mockito.verify(objectStore, org.mockito.Mockito.never()).read(org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    void inspectionPdfMarksDismissedFinding() throws Exception {
+        jdbc.update("UPDATE findings SET status = 'DISMISSED' WHERE id = ?", m4FindingId);
+
+        assertThat(pdfText(inspectionId)).contains("100%", "Hạng A", "đã được bỏ sau khiếu nại");
+    }
+
+    private String pdfText(long id) throws Exception {
+        byte[] pdf = mvc.perform(get("/api/v1/reports/inspections/" + id + "/export-pdf").with(asWithClaims(1L, REPORT_PERMS)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        var reader = new com.lowagie.text.pdf.PdfReader(pdf);
+        var extractor = new com.lowagie.text.pdf.parser.PdfTextExtractor(reader);
+        StringBuilder text = new StringBuilder();
+        for (int p = 1; p <= reader.getNumberOfPages(); p++) {
+            text.append(extractor.getTextFromPage(p)).append(' ');
+        }
+        return text.toString().replaceAll("\\s+", " ");
+    }
+
+    @Test
     void testM4AlertPdfExport() throws Exception {
-        byte[] pdf = mvc.perform(get("/api/v1/reports/findings/" + m4FindingId + "/export-m4-pdf").with(as(1L, REPORT_PERMS)))
+        byte[] pdf = mvc.perform(get("/api/v1/reports/findings/" + m4FindingId + "/export-m4-pdf").with(asWithClaims(1L, REPORT_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/pdf"))
                 .andReturn().getResponse().getContentAsByteArray();

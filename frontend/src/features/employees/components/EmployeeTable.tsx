@@ -1,6 +1,7 @@
 import { Flex, Tag, Typography } from 'antd'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
 import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
+import { PersonCell } from '@/components/data-display/PersonCell'
 import { StatusBadge, type BadgeTone } from '@/components/data-display/StatusBadge'
 import { TableActions } from '@/components/data-display/TableActions'
 import type { Employee } from '@/features/employees/employees.types'
@@ -26,13 +27,12 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
     <DataTable<Employee>
       {...props}
       rowKey="id"
-      scroll={{ x: 1100 }}
+      scroll={{ x: 1700 }}
       mobileRender={(e) => (
         <MobileRecordCard
           code={<span className="code-tag--blue">{e.employeeCode}</span>}
           status={<StatusBadge status={e.active ? 'active' : 'inactive'} meta={ACTIVE_META} />}
-          title={e.fullName}
-          subtitle={e.jobTitle || undefined}
+          title={<PersonCell name={e.fullName} avatarKey={e.avatarKey} subtitle={e.jobTitle} />}
           onClick={() => onView(e)}
           meta={[
             { label: 'Đơn vị công tác', value: dash(e.orgUnitName), fullWidth: true },
@@ -66,7 +66,7 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
           dataIndex: 'employeeCode',
           key: 'employeeCode',
           sorter: true,
-          width: 120,
+          width: 140,
           render: (c: string) => <span className="code-tag--blue">{c}</span>,
         },
         {
@@ -74,19 +74,17 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
           dataIndex: 'fullName',
           key: 'fullName',
           sorter: true,
-          width: 180,
+          width: 445,
           render: (name: string, e: Employee) => (
-            <Flex vertical>
-              <span className="cell-title-link" onClick={() => onView(e)}>{name}</span>
-              {e.jobTitle && <Typography.Text type="secondary">{e.jobTitle}</Typography.Text>}
-            </Flex>
+            <PersonCell name={name} avatarKey={e.avatarKey} subtitle={e.jobTitle} onClick={() => onView(e)} />
           ),
         },
-        { title: 'Đơn vị công tác', dataIndex: 'orgUnitName', width: 200, render: dash },
+        { title: 'Đơn vị công tác', dataIndex: 'orgUnitName', key: 'orgUnitName', sorter: true, width: 385, render: dash },
         {
           title: 'Liên hệ',
-          key: 'contact',
-          width: 170,
+          key: 'phone',
+          sorter: true,
+          width: 200,
           render: (_: unknown, e: Employee) => (
             <Flex vertical>
               <span>{dash(e.phone)}</span>
@@ -97,12 +95,16 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
         {
           title: 'Tài khoản liên kết',
           dataIndex: 'username',
-          width: 150,
+          key: 'username',
+          sorter: true,
+          width: 175,
           render: (u: string | null) => (u ? <Tag>{u}</Tag> : <Typography.Text type="secondary">Chưa có</Typography.Text>),
         },
         {
           title: 'Trạng thái',
           dataIndex: 'active',
+          key: 'active',
+          sorter: true,
           width: 160,
           render: (active: boolean) => <StatusBadge status={active ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         },

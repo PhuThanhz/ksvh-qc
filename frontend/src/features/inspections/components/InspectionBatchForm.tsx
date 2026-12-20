@@ -72,7 +72,7 @@ export function InspectionBatchForm({ onSuccess, onCancel }: Props) {
           ? { ...vals, inspectionMode: 'ON_SITE', topicGroupIds: undefined, criterionIds: undefined }
           : { ...vals, templateId: vals.templateId || undefined },
       )
-      notify.success(`Đã khởi tạo thành công ${res.length} biên bản kiểm tra KSVH!`)
+      notify.success(`Đã tạo ${res.length} phiếu kiểm tra`)
       onSuccess()
     } catch (err: unknown) {
       notify.error((err as { message?: string })?.message ?? 'Đã xảy ra lỗi khi tạo đợt hàng loạt')

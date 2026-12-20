@@ -1,4 +1,4 @@
-import { FireOutlined, ShopOutlined } from '@ant-design/icons'
+import { RiseOutlined, ShopOutlined } from '@ant-design/icons'
 import { Flex } from 'antd'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -23,10 +23,7 @@ export function RestaurantRiskProfilePage() {
   }
 
   return (
-    <PageContainer
-      title="Hồ sơ rủi ro cơ sở"
-      subtitle="Theo dõi diễn biến rủi ro, tần suất vi phạm lũy tiến và chu kỳ hoàn nguyên mức độ ảnh hưởng theo cơ sở"
-    >
+    <PageContainer title="Hồ sơ rủi ro cơ sở">
       <Flex vertical gap={16}>
         <ViewTabs
           activeKey={activeTab}
@@ -34,13 +31,13 @@ export function RestaurantRiskProfilePage() {
           items={[
             {
               key: 'profile',
-              label: 'Hồ sơ rủi ro nhà hàng',
+              label: 'Theo nhà hàng',
               icon: <ShopOutlined />,
             },
             {
               key: 'system',
-              label: 'Điểm nóng nâng mức toàn hệ thống',
-              icon: <FireOutlined />,
+              label: 'Toàn chuỗi',
+              icon: <RiseOutlined />,
               count: escalatedCount,
             },
           ]}

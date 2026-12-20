@@ -4,8 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import vn.ksvh.qc.inspection.domain.Finding;
+import vn.ksvh.qc.inspection.domain.FindingFocus;
 import vn.ksvh.qc.inspection.domain.FindingStatus;
 import vn.ksvh.qc.inspection.dto.*;
+import vn.ksvh.qc.inspection.service.finding.AppealPanelService;
 import vn.ksvh.qc.inspection.service.finding.FindingQueryService;
 import vn.ksvh.qc.inspection.service.finding.FindingRemediationService;
 import vn.ksvh.qc.inspection.service.finding.FindingResponseService;
@@ -24,10 +26,11 @@ public class FindingService {
     private final FindingQueryService queryService;
     private final FindingResponseService responseService;
     private final FindingRemediationService remediationService;
+    private final AppealPanelService appealPanelService;
 
-    public PageResponse<FindingResponse> search(String keyword, Long restaurantId, Long inspectionId, FindingStatus status,
+    public PageResponse<FindingResponse> search(String keyword, Long restaurantId, Long inspectionId, FindingStatus status, FindingFocus focus,
                                                 Pageable pageable, CurrentUser user) {
-        return queryService.search(keyword, restaurantId, inspectionId, status, pageable, user);
+        return queryService.search(keyword, restaurantId, inspectionId, status, focus, pageable, user);
     }
 
     public FindingResponse get(Long id, CurrentUser user) {
@@ -55,7 +58,15 @@ public class FindingService {
     }
 
     public List<CandidateReviewerResponse> getCandidateReviewers(Long id, CurrentUser user) {
-        return queryService.getCandidateReviewers(id, user);
+        return appealPanelService.candidates(id, user);
+    }
+
+    public List<CandidateReviewerResponse> previewAppealPanel(Long id, CurrentUser user) {
+        return appealPanelService.preview(id, user);
+    }
+
+    public FindingResponse addAppealReviewers(Long id, AppealReviewersAddRequest req, CurrentUser user) {
+        return appealPanelService.addReviewers(id, req, user);
     }
 
     public List<FindingResponse> getPendingReviews(CurrentUser user) {

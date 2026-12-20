@@ -11,6 +11,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import vn.ksvh.qc.media.api.AvatarApi;
+import vn.ksvh.qc.media.api.AvatarKeyRequest;
+import vn.ksvh.qc.media.api.AvatarUploadRequest;
 import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.security.permission.PermissionCodes;
 import vn.ksvh.qc.shared.web.ApiPaths;
@@ -65,6 +68,26 @@ public class UserController {
     public void resetPassword(@PathVariable Long id, @Valid @RequestBody PasswordResetRequest request,
                               @AuthenticationPrincipal Jwt jwt) {
         userService.resetPassword(id, request, CurrentUser.from(jwt).id());
+    }
+
+    /** Bước 1 đổi ảnh đại diện cho người khác: xin link tải ảnh lên. */
+    @PostMapping("/{id}/avatar/presign")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.USER_MANAGE + "')")
+    public AvatarApi.AvatarUpload presignAvatar(@PathVariable Long id, @Valid @RequestBody AvatarUploadRequest request) {
+        return userService.presignAvatar(id, request.contentType(), request.sizeBytes());
+    }
+
+    @PutMapping("/{id}/avatar")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.USER_MANAGE + "')")
+    public UserResponse updateAvatar(@PathVariable Long id, @Valid @RequestBody AvatarKeyRequest request,
+                                     @AuthenticationPrincipal Jwt jwt) {
+        return userService.updateAvatar(id, request.objectKey(), CurrentUser.from(jwt).id());
+    }
+
+    @DeleteMapping("/{id}/avatar")
+    @PreAuthorize("hasAuthority('" + PermissionCodes.USER_MANAGE + "')")
+    public UserResponse removeAvatar(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return userService.removeAvatar(id, CurrentUser.from(jwt).id());
     }
 
     @DeleteMapping("/{id}")

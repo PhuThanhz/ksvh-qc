@@ -107,7 +107,7 @@ class ExternalNotificationFlowTests extends ApiTestSupport {
                 NotificationType.FINDING_M4_ALERT,
                 "CẢNH BÁO SỰ CỐ M4",
                 "Phát hiện lỗi vi phạm mức nghiêm trọng M4",
-                "/admin/inspections/findings?id=999"
+                "/admin/findings?id=999"
         );
 
         // Dispatch đồng bộ kiểm tra
@@ -144,7 +144,7 @@ class ExternalNotificationFlowTests extends ApiTestSupport {
                     NotificationType.FINDING_M4_ALERT,
                     "CẢNH BÁO M4 COMMIT",
                     "Chi tiết cảnh báo sau commit",
-                    "/admin/inspections/findings?id=123"
+                    "/admin/findings?id=123"
             );
             ids[0] = uid;
             ids[1] = n.getId();
@@ -185,7 +185,7 @@ class ExternalNotificationFlowTests extends ApiTestSupport {
                 NotificationType.PLAN_APPROVED,
                 "Kế hoạch được duyệt",
                 "Kế hoạch đã được duyệt",
-                "/admin/inspections/plans"
+                "/admin/plans"
         );
 
         NotificationDispatch failedDispatch = new NotificationDispatch(

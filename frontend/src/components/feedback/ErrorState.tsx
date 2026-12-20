@@ -21,11 +21,13 @@ export interface ErrorStateProps {
 export function ErrorState({ kind = 'error', title, description, onRetry, extra }: ErrorStateProps) {
   const d = DEFAULTS[kind]
   return (
-    <Result
-      status={kind === 'error' ? 'warning' : kind}
-      title={title ?? d.title}
-      subTitle={description ?? d.description}
-      extra={extra ?? (onRetry && <Button onClick={onRetry}>Thử lại</Button>)}
-    />
+    <div className="error-state" role="alert">
+      <Result
+        status={kind === 'error' ? 'warning' : kind}
+        title={title ?? d.title}
+        subTitle={description ?? d.description}
+        extra={extra ?? (onRetry && <Button type="primary" onClick={onRetry}>Thử lại</Button>)}
+      />
+    </div>
   )
 }

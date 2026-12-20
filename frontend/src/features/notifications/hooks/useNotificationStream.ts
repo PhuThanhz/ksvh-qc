@@ -3,6 +3,7 @@ import { App } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { refreshSession, useSessionStore } from '@/features/auth'
+import { inspectionKeys } from '@/features/inspections/hooks/useInspectionData'
 import { NOTIFICATION_KEYS } from '@/features/notifications/hooks/useNotifications'
 import type { NotificationResponse, NotificationType } from '@/features/notifications/notification.types'
 import { api } from '@/lib/http'
@@ -45,6 +46,9 @@ export function useNotificationStream(): boolean {
 
     const handleNotification = (payload: NotificationResponse) => {
       void queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.all })
+      if (payload.type === 'INSPECTION_ASSIGNED') {
+        void queryClient.invalidateQueries({ queryKey: inspectionKeys.myTasks() })
+      }
       const isUrgent = URGENT_NOTIFICATION_TYPES.has(payload.type)
       const openToast = isUrgent ? notification.warning : notification.info
       openToast({

@@ -11,12 +11,14 @@ import vn.ksvh.qc.inspection.domain.InspectionStatus;
 import vn.ksvh.qc.inspection.domain.ItemResult;
 import vn.ksvh.qc.inspection.domain.PlanStatus;
 import vn.ksvh.qc.inspection.dto.AppealReviewRequest;
+import vn.ksvh.qc.inspection.dto.AppealReviewersAddRequest;
 import vn.ksvh.qc.inspection.dto.BatchFindingConfirmRequest;
 import vn.ksvh.qc.inspection.dto.BatchFindingVerifyRequest;
 import vn.ksvh.qc.inspection.dto.FindingAppealRequest;
 import vn.ksvh.qc.inspection.dto.FindingConcludeAppealRequest;
 import vn.ksvh.qc.inspection.dto.FindingSubmitRemediationRequest;
 import vn.ksvh.qc.inspection.dto.FindingVerifyRequest;
+import vn.ksvh.qc.inspection.dto.InspectionBatchCreateRequest;
 import vn.ksvh.qc.inspection.dto.InspectionCancelRequest;
 import vn.ksvh.qc.inspection.dto.InspectionCheckinRequest;
 import vn.ksvh.qc.inspection.dto.InspectionCreateRequest;
@@ -27,9 +29,11 @@ import vn.ksvh.qc.inspection.dto.PlanCreateRequest;
 import vn.ksvh.qc.inspection.service.FindingService;
 import vn.ksvh.qc.security.permission.PermissionCodes;
 import vn.ksvh.qc.security.permission.RoleCodes;
+import vn.ksvh.qc.shared.util.BusinessDates;
 import vn.ksvh.qc.support.ApiTestSupport;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -46,6 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Plan -> Approve -> Start Inspection -> Checkin GPS -> Grade Items -> Complete ->
  * Generate Findings -> Appeal / Remediate -> Verify & Close.
  */
+@org.springframework.test.context.event.RecordApplicationEvents
 class InspectionExecutionFlowTests extends ApiTestSupport {
 
     private static final String[] PLAN_PERMS = {
@@ -73,6 +78,15 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
     @Autowired
     private FindingService findingService;
+
+    @Autowired
+    private vn.ksvh.qc.inspection.domain.FindingOccurrenceRepository occurrenceRepository;
+
+    @Autowired
+    private Clock clock;
+
+    @Autowired
+    private org.springframework.test.context.event.ApplicationEvents applicationEvents;
 
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
@@ -152,6 +166,28 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalItems").value(0));
 
+        String acceptPath = "/api/v1/inspections/" + insId + "/accept";
+        mvc.perform(post(acceptPath).with(as(otherQc, OWN_QC_PERMS)))
+                .andExpect(status().isForbidden());
+        // Chưa nhận việc thì không được check-in
+        mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"), checkinReq).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INSPECTION_INVALID_STATE"))
+                .andExpect(jsonPath("$.detail").value("Bạn cần nhận việc trước khi bắt đầu kiểm tra"));
+        String acceptedResponse = mvc.perform(post(acceptPath).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ASSIGNED"))
+                .andExpect(jsonPath("$.acceptedAt").isString())
+                .andExpect(jsonPath("$.checkinAt").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        String acceptedAt = read(acceptedResponse).get("acceptedAt").asText();
+        mvc.perform(post(acceptPath).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.acceptedAt").value(acceptedAt));
+        mvc.perform(get("/api/v1/inspections/my-tasks").with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].acceptedAt").value(acceptedAt));
+
         // Chưa check-in thì không được gửi kết quả
         InspectionSubmitRequest earlySubmit = new InspectionSubmitRequest(
                 List.of(new InspectionSubmitItemRequest(c1, ItemResult.PASS, null, null),
@@ -162,6 +198,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"), checkinReq).with(as(qcUser, QC_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(InspectionStatus.IN_PROGRESS.name()))
+                .andExpect(jsonPath("$.acceptedAt").value(acceptedAt))
                 .andExpect(jsonPath("$.locationStatus").value("VERIFIED"));
 
         // Thiếu tiêu chí → từ chối; không đạt mà không có bằng chứng → từ chối
@@ -230,25 +267,27 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         // 7. Finding Appeal Flow (Multi-reviewer with disagreement -> meeting -> conclude)
         FindingAppealRequest appealReq = new FindingAppealRequest(
                 "Lỗi này do bên nhà thầu vệ sinh chưa đến giờ làm việc",
-                evidenceKey(chtUser),
-                List.of(qaUser, otherQc)
+                evidenceKey(chtUser)
         );
+        long obmUser = insertUser("obm", RoleCodes.OBM);
+        long leadUser = insertUser("lead", RoleCodes.KSVH_LEAD);
+        setDefaultPanel(storeId, findingId, obmUser, leadUser);
         mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/appeal"), appealReq).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(FindingStatus.APPEALED.name()))
                 .andExpect(jsonPath("$.appealReviews.length()").value(2));
 
-        // Reviewer 1 (otherQc) votes FINDING_INVALID
+        // OBM votes FINDING_INVALID
         mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/appeal-reviews"),
                         new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Cần xem xét trách nhiệm nhà thầu"))
-                        .with(as(otherQc, QA_PERMS)))
+                        .with(as(obmUser, QA_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(FindingStatus.APPEALED.name()));
 
-        // Reviewer 2 (qaUser) votes FINDING_VALID -> disagreement triggers APPEAL_MEETING
+        // Trưởng nhóm votes FINDING_VALID -> disagreement triggers APPEAL_MEETING
         mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/appeal-reviews"),
                         new AppealReviewRequest(AppealVerdict.FINDING_VALID, "Lỗi thuộc trách nhiệm ca trực"))
-                        .with(as(qaUser, QA_PERMS)))
+                        .with(as(leadUser, QA_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(FindingStatus.APPEAL_MEETING.name()));
 
@@ -268,13 +307,13 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         // Lỗi đã xác nhận → Cửa hàng trưởng đánh dấu đã khắc phục ngay, không cần lập kế hoạch trước.
         // Thiếu bằng chứng → từ chối
         mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/submit-remediation"),
-                        new FindingSubmitRemediationRequest("", "Đã bổ sung checklist")).with(as(chtUser, STORE_PERMS)))
+                        new FindingSubmitRemediationRequest("", "Đã bổ sung checklist", null, null)).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isBadRequest());
 
         // Store submits remediation proof
         FindingSubmitRemediationRequest submitRemReq = new FindingSubmitRemediationRequest(
                 evidenceKey(chtUser),
-                "  Đã bổ sung checklist kiểm tra khu vực sau quầy  "
+                "  Đã bổ sung checklist kiểm tra khu vực sau quầy  ", "Thiếu người trực", "Phân ca trực"
         );
         mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/submit-remediation"), submitRemReq).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isOk())
@@ -306,8 +345,37 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
     }
 
     @Test
+    void onlyPlannerCanCreateSingleAndBatchInspections() throws Exception {
+        long inspector = insertUser("qc_create", RoleCodes.KSVH_INSPECTOR);
+        long planner = insertUser("lead_create", RoleCodes.KSVH_LEAD);
+        long storeManager = insertUser("cht_create", RoleCodes.STORE_MANAGER);
+        long store = createStore(createCompany("CP-" + suffix), "SP-" + suffix, 10.76, 106.66, 150, storeManager);
+        long group = createCriterionGroup("GP-" + suffix);
+        createCriterion(group, "CP1-" + suffix, 2);
+        String singlePath = "/api/v1/inspections";
+        String batchPath = singlePath + "/batch";
+        var single = new InspectionCreateRequest("DX-" + suffix, null, store, null, inspector,
+                InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(group), null);
+        var batch = new InspectionBatchCreateRequest("DX-B-" + suffix, null, List.of(store), null, inspector,
+                InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(group), null);
+
+        mvc.perform(withJson(post(singlePath), single).with(as(inspector, OWN_QC_PERMS)))
+                .andExpect(status().isForbidden());
+        mvc.perform(withJson(post(batchPath), batch).with(as(inspector, OWN_QC_PERMS)))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(withJson(post(singlePath), single).with(asPlanner(planner)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.inspectorId").value(inspector));
+        mvc.perform(withJson(post(batchPath), batch).with(asPlanner(planner)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].inspectorId").value(inspector));
+    }
+
+    @Test
     void surpriseInspectionUsesTopicGroupsAndOnlyRecordsLocation() throws Exception {
         long qcUser = insertUser("qcs", RoleCodes.KSVH_INSPECTOR);
+        long planner = insertUser("leads", RoleCodes.KSVH_LEAD);
         long chtUser = insertUser("chts", RoleCodes.STORE_MANAGER);
         long companyId = createCompany("CS-" + suffix);
         long storeId = createStore(companyId, "SS-" + suffix, 10.762622, 106.660172, 100, chtUser);
@@ -322,15 +390,15 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
         // Đột xuất phải có chuyên đề; định kỳ không được làm từ xa
         mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("SX0-" + suffix, null, storeId, null, qcUser,
-                        InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(), null)).with(as(qcUser, QC_PERMS)))
+                        InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(), null)).with(asPlanner(planner)))
                 .andExpect(status().isBadRequest());
         mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("PX0-" + suffix, null, storeId, templateId, qcUser,
-                        InspectionKind.PERIODIC, InspectionMode.REMOTE, null, null)).with(as(qcUser, QC_PERMS)))
+                        InspectionKind.PERIODIC, InspectionMode.REMOTE, null, null)).with(asPlanner(planner)))
                 .andExpect(status().isBadRequest());
 
         // Chuyên đề tồn kho: chỉ 2 tiêu chí của nhóm, không lấy nhóm khác
         String res = mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("SX1-" + suffix, null, storeId, null, qcUser,
-                        InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(inventory), null)).with(as(qcUser, QC_PERMS)))
+                        InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(inventory), null)).with(asPlanner(planner)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.inspectionType").value("SURPRISE"))
                 .andExpect(jsonPath("$.totalCriteria").value(2))
@@ -339,6 +407,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long onSite = extractId(res);
 
         // Ngoài bán kính: vẫn cho bắt đầu, chỉ ghi nhận
+        acceptInspection(onSite, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + onSite + "/checkin"), new InspectionCheckinRequest(10.80, 106.70))
                         .with(as(qcUser, QC_PERMS)))
                 .andExpect(status().isOk())
@@ -347,19 +416,23 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
         // Nhà hàng chưa khai toạ độ, thiết bị không có GPS → chưa xác minh vị trí
         long unverified = extractId(mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("SX2-" + suffix, null, noGpsStore,
-                        null, qcUser, InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(inventory), null)).with(as(qcUser, QC_PERMS)))
+                        null, qcUser, InspectionKind.SURPRISE, InspectionMode.ON_SITE, List.of(inventory), null)).with(asPlanner(planner)))
                 .andReturn().getResponse().getContentAsString());
+        acceptInspection(unverified, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + unverified + "/checkin"), new InspectionCheckinRequest(null, null))
                         .with(as(qcUser, QC_PERMS)))
                 .andExpect(jsonPath("$.locationStatus").value("UNVERIFIED"));
 
         // Từ xa
         long remote = extractId(mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("SX3-" + suffix, null, storeId,
-                        null, qcUser, InspectionKind.SURPRISE, InspectionMode.REMOTE, List.of(inventory), null)).with(as(qcUser, QC_PERMS)))
+                        null, qcUser, InspectionKind.SURPRISE, InspectionMode.REMOTE, List.of(inventory), null)).with(asPlanner(planner)))
                 .andReturn().getResponse().getContentAsString());
-        mvc.perform(withJson(post("/api/v1/inspections/" + remote + "/checkin"), new InspectionCheckinRequest(null, null))
+        acceptInspection(remote, qcUser);
+        mvc.perform(withJson(post("/api/v1/inspections/" + remote + "/checkin"), new InspectionCheckinRequest(10.80, 106.70))
                         .with(as(qcUser, QC_PERMS)))
-                .andExpect(jsonPath("$.locationStatus").value("REMOTE"));
+                .andExpect(jsonPath("$.locationStatus").value("REMOTE"))
+                .andExpect(jsonPath("$.checkinLat").doesNotExist())
+                .andExpect(jsonPath("$.checkinLng").doesNotExist());
     }
 
     @Test
@@ -372,6 +445,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long templateId = createTemplate("TPA-" + suffix, List.of(crit));
 
         long insId = createApprovedPlanWithAssignment(storeId, qcUser, templateId, TODAY);
+        acceptInspection(insId, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"), new InspectionCheckinRequest(10.762620, 106.660170))
                 .with(as(qcUser, QC_PERMS))).andExpect(status().isOk());
 
@@ -420,6 +494,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long ins1 = createApprovedPlanWithAssignment(store1, qcUser, templateId, TODAY);
         long ins2 = createApprovedPlanWithAssignment(store2, qcUser, templateId, TODAY);
         for (long id : List.of(ins1, ins2)) {
+            acceptInspection(id, qcUser);
             mvc.perform(withJson(post("/api/v1/inspections/" + id + "/checkin"), new InspectionCheckinRequest(10.762620, 106.660170))
                     .with(as(qcUser, QC_PERMS))).andExpect(status().isOk());
         }
@@ -453,6 +528,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long templateId = createTemplate("TPO-" + suffix, List.of(crit));
 
         long insId = createApprovedPlanWithAssignment(storeId, qcUser, templateId, TODAY);
+        acceptInspection(insId, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"), new InspectionCheckinRequest(10.762620, 106.660170))
                 .with(as(qcUser, QC_PERMS))).andExpect(status().isOk());
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/submit"), new InspectionSubmitRequest(List.of(
@@ -467,7 +543,31 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         jdbc.update("UPDATE findings SET deadline_date = ? WHERE id = ?", java.sql.Date.valueOf(TODAY.minusDays(1)), findingId);
         Integer before = jdbc.queryForObject("SELECT count(*) FROM finding_occurrences WHERE finding_id = ?", Integer.class, findingId);
 
+        entityManager.clear();
         assertThat(findingService.markOverdueFindings()).isGreaterThanOrEqualTo(1);
+        assertThat(countFindingNotices(chtUser, "FINDING_OVERDUE")).isZero();
+
+        // Vòng mới có hạn ngay ngày mai: buổi sáng chỉ báo quá hạn kèm hạn mới, không nhắc thêm "đến hạn ngày mai"
+        LocalDate tomorrow = TODAY.plusDays(1);
+        jdbc.update("UPDATE findings SET deadline_date = ? WHERE id = ?", java.sql.Date.valueOf(tomorrow), findingId);
+        entityManager.clear();
+        runMorningReminders();
+        assertThat(countFindingNotices(chtUser, "FINDING_REMINDER_DUE")).isZero();
+        assertThat(jdbc.queryForObject("SELECT body FROM notifications WHERE user_id = ? AND type = 'FINDING_OVERDUE'",
+                String.class, chtUser))
+                .contains("Hạn khắc phục mới: " + java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy").format(tomorrow));
+        assertThat(applicationEvents.stream(vn.ksvh.qc.inspection.api.event.RemediationDigestEvent.class)
+                .flatMap(event -> event.restaurants().stream()))
+                .anyMatch(row -> row.restaurantName().equals("Cửa hàng SO-" + suffix)
+                        && row.overdue() == 1 && row.dueTomorrow() == 0);
+
+        applicationEvents.clear();
+        jdbc.update("UPDATE inspections SET submitted_at = NULL, inspection_type = 'SURPRISE' WHERE id = ?", insId);
+        runMorningReminders();
+        assertThat(applicationEvents.stream(vn.ksvh.qc.inspection.api.event.RemediationDigestEvent.class)
+                .flatMap(event -> event.restaurants().stream()))
+                .noneMatch(row -> row.restaurantName().equals("Cửa hàng SO-" + suffix));
+        assertThat(countFindingNotices(chtUser, "FINDING_OVERDUE")).isEqualTo(1);
 
         assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, findingId))
                 .isEqualTo(FindingStatus.CONFIRMED.name());
@@ -482,11 +582,85 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         findingService.markOverdueFindings();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM finding_occurrences WHERE finding_id = ?", Integer.class, findingId))
                 .isEqualTo(before + 1);
+
+        // Quá hạn từ hôm trước, hạn mới là ngày mai → vẫn được nhắc bình thường
+        jdbc.update("UPDATE finding_events SET created_at = created_at - interval '1 day' WHERE finding_id = ? AND action = 'OVERDUE'", findingId);
+        jdbc.update("UPDATE inspections SET submitted_at = now() WHERE id = ?", insId);
+        applicationEvents.clear();
+        entityManager.clear();
+        runMorningReminders();
+        assertThat(countFindingNotices(chtUser, "FINDING_REMINDER_DUE")).isEqualTo(1);
+        assertThat(applicationEvents.stream(vn.ksvh.qc.inspection.api.event.RemediationDigestEvent.class)
+                .flatMap(event -> event.restaurants().stream()))
+                .anyMatch(row -> row.restaurantName().equals("Cửa hàng SO-" + suffix)
+                        && row.overdue() == 0 && row.dueTomorrow() == 1);
+    }
+
+    @Test
+    void morningResponseReminderGroupsOpenFindingsAfter24Hours() throws Exception {
+        long qcUser = insertUser("qc_morning", RoleCodes.KSVH_INSPECTOR);
+        long manager = insertUser("cht_morning", RoleCodes.STORE_MANAGER);
+        long store = createStore(createCompany("CRM-" + suffix), "SRM-" + suffix, 10.76, 106.66, 150, manager);
+        long group = createCriterionGroup("GRM-" + suffix);
+        long first = createCriterion(group, "RM1-" + suffix, 2);
+        long second = createCriterion(group, "RM2-" + suffix, 2);
+        long template = createTemplate("TRM-" + suffix, List.of(first, second));
+        long inspection = createApprovedPlanWithAssignment(store, qcUser, template, TODAY);
+        acceptInspection(inspection, qcUser);
+        mvc.perform(withJson(post("/api/v1/inspections/" + inspection + "/checkin"),
+                        new InspectionCheckinRequest(10.76, 106.66)).with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk());
+        mvc.perform(withJson(post("/api/v1/inspections/" + inspection + "/submit"), new InspectionSubmitRequest(List.of(
+                        new InspectionSubmitItemRequest(first, ItemResult.FAIL, "Bẩn", evidenceKey(qcUser)),
+                        new InspectionSubmitItemRequest(second, ItemResult.FAIL, "Bẩn", evidenceKey(qcUser))), null))
+                        .with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk());
+
+        jdbc.update("UPDATE inspections SET submitted_at = now() - interval '23 hours' WHERE id = ?", inspection);
+        runMorningReminders();
+        assertThat(countFindingNotices(manager, "FINDING_RESPONSE_REMINDER")).isZero();
+
+        jdbc.update("UPDATE inspections SET submitted_at = now() - interval '24 hours' WHERE id = ?", inspection);
+        jdbc.update("UPDATE org_units SET store_manager_user_id = NULL WHERE id = ?", store);
+        runMorningReminders();
+        assertThat(countFindingNotices(manager, "FINDING_RESPONSE_REMINDER")).isZero();
+
+        jdbc.update("UPDATE org_units SET store_manager_user_id = ? WHERE id = ?", manager, store);
+        runMorningReminders();
+        var reminders = jdbc.queryForList("""
+                SELECT body, link FROM notifications WHERE user_id = ? AND type = 'FINDING_RESPONSE_REMINDER'
+                """, manager);
+        assertThat(reminders).hasSize(1);
+        assertThat(reminders.getFirst().get("body")).asString().contains("2 lỗi");
+        assertThat(reminders.getFirst().get("link")).isEqualTo("/qc?tab=findings");
+
+        runMorningReminders();
+        assertThat(countFindingNotices(manager, "FINDING_RESPONSE_REMINDER")).isEqualTo(1);
+
+        jdbc.update("DELETE FROM finding_response_reminders WHERE restaurant_id = ?", store);
+        jdbc.update("UPDATE findings SET status = 'CONFIRMED' WHERE inspection_id = ? AND criterion_id = ?", inspection, first);
+        jdbc.update("UPDATE findings SET status = 'APPEALED' WHERE inspection_id = ? AND criterion_id = ?", inspection, second);
+        runMorningReminders();
+        assertThat(jdbc.queryForList("""
+                SELECT body, link FROM notifications WHERE user_id = ? AND type = 'FINDING_RESPONSE_REMINDER'
+                """, manager)).isEqualTo(reminders);
+    }
+
+    private void runMorningReminders() {
+        entityManager.clear();
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(context.getBean("findingReminderJob"), "run");
+        entityManager.flush();
+    }
+
+    private int countFindingNotices(long userId, String type) {
+        return jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = ?",
+                Integer.class, userId, type);
     }
 
     @Test
     void planAssignmentValidationAndPeriodicPlanRequirement() throws Exception {
         long qcUser = insertUser("qc_val", RoleCodes.KSVH_INSPECTOR);
+        long planner = insertUser("lead_val", RoleCodes.KSVH_LEAD);
         long chtUser = insertUser("cht_val", RoleCodes.STORE_MANAGER);
         long storeId1 = createStore(createCompany("CV1-" + suffix), "SV1-" + suffix, 10.76, 106.66, 150, chtUser);
         long storeId2 = createStore(createCompany("CV2-" + suffix), "SV2-" + suffix, 10.76, 106.66, 150, chtUser);
@@ -495,7 +669,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
         // 1. Tạo phiếu PERIODIC không có planId -> 400
         mvc.perform(withJson(post("/api/v1/inspections"), new InspectionCreateRequest("PER-NOPLAN", null, storeId1,
-                        templateId, qcUser, InspectionKind.PERIODIC, null, null, null)).with(as(qcUser, QC_PERMS)))
+                        templateId, qcUser, InspectionKind.PERIODIC, null, null, null)).with(asPlanner(planner)))
                 .andExpect(status().isBadRequest());
 
         // 2. Gửi duyệt kế hoạch rỗng (0 phân công) -> 400
@@ -554,6 +728,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long insId = createApprovedPlanWithAssignment(storeId, inspector, templateId, TODAY);
 
         // Checkin & chấm FAIL cả 2 tiêu chí
+        acceptInspection(insId, inspector);
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"), new InspectionCheckinRequest(10.76, 106.66))
                 .with(as(inspector, QC_PERMS))).andExpect(status().isOk());
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/submit"), new InspectionSubmitRequest(List.of(
@@ -575,38 +750,69 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         assertThat(f1).isPositive();
         assertThat(f2).isPositive();
 
-        // 1. Kiểm tra danh sách ứng viên thẩm định: không có người chấm, có KSVH và OBM
+        FindingAppealRequest appealReq = new FindingAppealRequest("Khiếu nại", null);
+        String[] assignPerms = {PermissionCodes.INSPECTION_READ_ALL, PermissionCodes.FINDING_ASSIGN_REVIEWERS};
+
+        // 1. Nhà hàng chưa có OBM → chưa gửi được, lỗi giữ nguyên OPEN
+        entityManager.flush();
+        jdbc.update("UPDATE org_units SET obm_user_id = NULL WHERE id = ?", storeId);
+        entityManager.clear();
+        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"), appealReq).with(as(chtUser, STORE_PERMS)))
+                .andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f1)).isEqualTo("OPEN");
+        setDefaultPanel(storeId, f1, revObm, revLead);
+
+        // 2. CHT xem trước đúng OBM và Trưởng nhóm lập kế hoạch; người khác không xem được
+        mvc.perform(get("/api/v1/findings/" + f1 + "/appeal-panel").with(as(chtUser, STORE_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(revObm))
+                .andExpect(jsonPath("$[1].id").value(revLead));
+        mvc.perform(get("/api/v1/findings/" + f1 + "/appeal-panel").with(as(otherUser, STORE_PERMS)))
+                .andExpect(status().isForbidden());
+        // Chưa khiếu nại thì chưa mời thêm được
+        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal-reviewers"), new AppealReviewersAddRequest(List.of(revQc)))
+                .with(asWithClaims(revLead, assignPerms))).andExpect(status().isConflict());
+
+        // 3. Gửi khiếu nại: hệ thống tự chọn OBM + Trưởng nhóm
+        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"), appealReq).with(as(chtUser, STORE_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(FindingStatus.APPEALED.name()))
+                .andExpect(jsonPath("$.appealReviews.length()").value(2));
+
+        // 3.1 Ứng viên mời thêm: không có người chấm, CHT khác, người đã trong hội đồng
         String candidatesJson = mvc.perform(get("/api/v1/findings/" + f1 + "/candidate-reviewers")
-                .with(as(chtUser, STORE_PERMS))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                .with(asWithClaims(revLead, assignPerms))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         List<Long> candIds = new ArrayList<>();
         jsonMapper.readTree(candidatesJson).forEach(n -> candIds.add(n.get("id").asLong()));
-        assertThat(candIds).contains(revQc, revManager, revObm);
-        // Trưởng nhóm không có quyền finding:review-appeal → không được làm người thẩm định (Q6, chốt 15/12/2026)
-        assertThat(candIds).doesNotContain(inspector, otherUser, revLead);
+        assertThat(candIds).contains(revQc, revManager).doesNotContain(inspector, chtUser, otherUser, revLead, revObm);
 
-        // 2. Các ca lỗi khi gửi khiếu nại
-        // 2.1 Ít hơn 2 người
-        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"),
-                new FindingAppealRequest("Lý do", null, List.of(revQc))).with(as(chtUser, STORE_PERMS)))
-                .andExpect(status().isBadRequest());
-        // 2.2 Trùng người
-        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"),
-                new FindingAppealRequest("Lý do", null, List.of(revQc, revQc))).with(as(chtUser, STORE_PERMS)))
-                .andExpect(status().isBadRequest());
-        // 2.3 Chọn người đã chấm lỗi
-        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"),
-                new FindingAppealRequest("Lý do", null, List.of(revQc, inspector))).with(as(chtUser, STORE_PERMS)))
-                .andExpect(status().isBadRequest());
-        // 2.4 Chọn Trưởng nhóm (không có quyền thẩm định) → bị từ chối
-        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"),
-                new FindingAppealRequest("Lý do", null, List.of(revLead, revManager))).with(as(chtUser, STORE_PERMS)))
-                .andExpect(status().isBadRequest());
+        // 3.2 CHT không có quyền mời; người chấm và người đã có trong hội đồng bị từ chối; tối đa 5 người
+        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal-reviewers"), new AppealReviewersAddRequest(List.of(revQc)))
+                .with(as(chtUser, STORE_PERMS))).andExpect(status().isForbidden());
+        for (List<Long> invalid : List.of(List.of(inspector), List.of(revObm), List.of(revQc, revLead), List.<Long>of(),
+                List.of(revQc, revManager, insertUser("x1", RoleCodes.KSVH_INSPECTOR), insertUser("x2", RoleCodes.KSVH_INSPECTOR)))) {
+            mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal-reviewers"), new AppealReviewersAddRequest(invalid))
+                    .with(asWithClaims(revLead, assignPerms))).andExpect(status().isBadRequest());
+        }
 
-        // 3. Ca đồng thuận UPHELD (giữ lỗi -> CONFIRMED, +1 tần suất) trên f1
-        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal"),
-                new FindingAppealRequest("Khiếu nại f1", null, List.of(revQc, revManager))).with(as(chtUser, STORE_PERMS)))
+        // 3.2b Khiếu nại cũ chưa có ai thẩm định: chỉ mời OBM thì bị từ chối
+        jdbc.update("DELETE FROM appeal_reviews WHERE finding_id = ?", f1);
+        entityManager.clear();
+        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal-reviewers"), new AppealReviewersAddRequest(List.of(revObm)))
+                .with(asWithClaims(revLead, assignPerms))).andExpect(status().isBadRequest());
+        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal-reviewers"), new AppealReviewersAddRequest(List.of(revObm, revLead)))
+                .with(asWithClaims(revManager, assignPerms))).andExpect(status().isOk());
+
+        // 3.3 Trưởng nhóm mời thêm hai người → phải đủ cả 4 ý kiến mới chốt
+        mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal-reviewers"), new AppealReviewersAddRequest(List.of(revQc, revManager)))
+                        .with(asWithClaims(revLead, assignPerms)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(FindingStatus.APPEALED.name()));
+                .andExpect(jsonPath("$.appealReviews.length()").value(4));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM finding_events WHERE finding_id = ? AND action = 'APPEAL_REVIEWERS_ADDED' AND actor_id = ?",
+                Integer.class, f1, revLead)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type = 'FINDING_APPEALED'",
+                Integer.class, revManager)).isEqualTo(1);
 
         // Kiểm tra danh sách pending-reviews của revQc có f1
         String pendingJson = mvc.perform(get("/api/v1/findings/pending-reviews")
@@ -618,7 +824,14 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         // Người ngoài danh sách thẩm định gửi review -> 403
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal-reviews"),
                 new AppealReviewRequest(AppealVerdict.FINDING_VALID, "Ý kiến người ngoài"))
-                .with(as(revObm, QA_PERMS))).andExpect(status().isForbidden());
+                .with(as(otherUser, QA_PERMS))).andExpect(status().isForbidden());
+
+        for (long reviewer : new long[]{revObm, revLead}) {
+            mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal-reviews"),
+                    new AppealReviewRequest(AppealVerdict.FINDING_VALID, null))
+                    .with(as(reviewer, QA_PERMS))).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value(FindingStatus.APPEALED.name()));
+        }
 
         // revQc vote VALID
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/appeal-reviews"),
@@ -640,13 +853,13 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
 
         // 4. Ca đồng thuận DISMISSED (bỏ lỗi -> DISMISSED, không +1) trên f2
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal"),
-                new FindingAppealRequest("Khiếu nại f2", null, List.of(revQc, revObm))).with(as(chtUser, STORE_PERMS)))
+                new FindingAppealRequest("Khiếu nại f2", null)).with(as(chtUser, STORE_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(FindingStatus.APPEALED.name()));
 
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal-reviews"),
                 new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Lỗi ngoại cảnh, bỏ lỗi"))
-                .with(as(revQc, QA_PERMS))).andExpect(status().isOk());
+                .with(as(revLead, QA_PERMS))).andExpect(status().isOk());
 
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal-reviews"),
                 new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Đồng ý bỏ lỗi"))
@@ -669,8 +882,8 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
     void testStrictImmutabilityOfInspectionItemsAcrossEntirePostSubmitLifecycle() throws Exception {
         long inspector = insertUser("imm_insp", RoleCodes.KSVH_INSPECTOR);
         long chtUser = insertUser("imm_cht", RoleCodes.STORE_MANAGER);
-        long revQc = insertUser("imm_qc2", RoleCodes.KSVH_INSPECTOR);
-        long revManager = insertUser("imm_mgr", RoleCodes.KSVH_MANAGER);
+        long revObm = insertUser("imm_obm", RoleCodes.OBM);
+        long revLead = insertUser("imm_lead", RoleCodes.KSVH_LEAD);
 
         long compId = createCompany("IC-" + suffix);
         long storeId = createStore(compId, "IR-" + suffix, 10.7769, 106.7009, 150, chtUser);
@@ -681,6 +894,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         long tplId = createTemplate("IT-" + suffix, List.of(c1, c2, c3));
 
         long insId = createApprovedPlanWithAssignment(storeId, inspector, tplId, TODAY);
+        acceptInspection(insId, inspector);
         mvc.perform(withJson(post("/api/v1/inspections/" + insId + "/checkin"),
                 new InspectionCheckinRequest(10.7769, 106.7009)).with(as(inspector, QC_PERMS))).andExpect(status().isOk());
 
@@ -715,17 +929,18 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         mvc.perform(post("/api/v1/findings/" + f1 + "/confirm").with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
         String remEv = evidenceKey(chtUser);
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/submit-remediation"),
-                new FindingSubmitRemediationRequest(remEv, "Lau dọn sàn")).with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
+                new FindingSubmitRemediationRequest(remEv, "Lau dọn sàn", "Thoát nước kém", "Kiểm tra mỗi ca")).with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
         mvc.perform(withJson(post("/api/v1/findings/" + f1 + "/verify"),
                 new FindingVerifyRequest(true, "Nghiệm thu đạt")).with(as(inspector, PermissionCodes.INSPECTION_READ_OWN, PermissionCodes.FINDING_VERIFY))).andExpect(status().isOk());
 
         // 2. Thao tác trên f2: CHT khiếu nại -> Hội đồng đồng thuận BỎ LỖI (DISMISSED)
+        setDefaultPanel(storeId, f2, revObm, revLead);
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal"),
-                new FindingAppealRequest("Khiếu nại nhãn thịt", null, List.of(revQc, revManager))).with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
+                new FindingAppealRequest("Khiếu nại nhãn thịt", null)).with(as(chtUser, STORE_PERMS))).andExpect(status().isOk());
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal-reviews"),
-                new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Bỏ lỗi")).with(as(revQc, QA_PERMS))).andExpect(status().isOk());
+                new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Bỏ lỗi")).with(as(revObm, QA_PERMS))).andExpect(status().isOk());
         mvc.perform(withJson(post("/api/v1/findings/" + f2 + "/appeal-reviews"),
-                new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Đồng ý")).with(as(revManager, QA_PERMS))).andExpect(status().isOk());
+                new AppealReviewRequest(AppealVerdict.FINDING_INVALID, "Đồng ý")).with(as(revLead, QA_PERMS))).andExpect(status().isOk());
 
         // KIỂM TRA BẤT BIẾN DỮ LIỆU: Toàn bộ bảng inspection_items phải y nguyên 100% so với baseline!
         List<java.util.Map<String, Object>> current = jdbc.queryForList(
@@ -753,6 +968,32 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
     }
 
     @Test
+    void mySubmissionsTodayIncludeOnlyMySubmittedInspectionsInVietnamBusinessDay() throws Exception {
+        long inspector = insertUser("qc_daily", RoleCodes.KSVH_INSPECTOR);
+        long other = insertUser("qc_other_daily", RoleCodes.KSVH_INSPECTOR);
+        long manager = insertUser("cht_daily", RoleCodes.STORE_MANAGER);
+        long store = createStore(createCompany("C-DAY-" + suffix), "ST-DAY-" + suffix, 10.76, 106.66, 150, manager);
+        long criterion = createCriterion(createCriterionGroup("G-DAY-" + suffix), "TC-DAY-" + suffix, 3);
+        long template = createTemplate("TPL-DAY-" + suffix, List.of(criterion));
+        var start = BusinessDates.today(clock).atStartOfDay(BusinessDates.ZONE).toOffsetDateTime();
+        String insert = "INSERT INTO inspections(code, restaurant_id, template_id, inspector_id, status, submitted_at) VALUES (?, ?, ?, ?, ?, ?)";
+        jdbc.update(insert, "D-MID-" + suffix, store, template, inspector, "AWAITING_ACK", start);
+        jdbc.update(insert, "D-NEW-" + suffix, store, template, inspector, "COMPLETED", start.plusHours(1));
+        jdbc.update(insert, "D-OLD-" + suffix, store, template, inspector, "SUBMITTED", start.minusSeconds(1));
+        jdbc.update(insert, "D-NEXT-" + suffix, store, template, inspector, "SUBMITTED", start.plusDays(1));
+        jdbc.update(insert, "D-OTHER-" + suffix, store, template, other, "SUBMITTED", start.plusHours(2));
+        jdbc.update(insert, "D-OPEN-" + suffix, store, template, inspector, "IN_PROGRESS", null);
+
+        mvc.perform(get("/api/v1/inspections/my-submissions-today").with(as(inspector, OWN_QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].code").value("D-NEW-" + suffix))
+                .andExpect(jsonPath("$[1].code").value("D-MID-" + suffix));
+        mvc.perform(get("/api/v1/inspections/my-submissions-today").with(as(manager, STORE_PERMS)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void myTasksExposeDueDateFromAssignmentOrPlanAndSortByIt() throws Exception {
         long qcUser = insertUser("qcdue", RoleCodes.KSVH_INSPECTOR);
         long chtUser = insertUser("chtdue", RoleCodes.STORE_MANAGER);
@@ -777,6 +1018,7 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 .andExpect(jsonPath("$[1].dueDate").value(TODAY.plusDays(7).toString()));
 
         // Phiếu đang chấm luôn lên đầu dù hạn xa hơn
+        acceptInspection(insA, qcUser);
         mvc.perform(withJson(post("/api/v1/inspections/" + insA + "/checkin"), new InspectionCheckinRequest(10.762620, 106.660170))
                 .with(as(qcUser, QC_PERMS))).andExpect(status().isOk());
         mvc.perform(get("/api/v1/inspections/my-tasks").with(as(qcUser, OWN_QC_PERMS)))
@@ -887,9 +1129,133 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 .andExpect(jsonPath("$.successCount").value(2));
 
         assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f1)).isEqualTo("CLOSED");
-        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f2)).isEqualTo("CONFIRMED");
+        assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f2)).isEqualTo("OPEN");
         assertThat(jdbc.queryForObject("SELECT verification_comment FROM findings WHERE id = ?", String.class, f2))
                 .isEqualTo("Chưa sạch");
+    }
+
+    /** Nghiệm thu chưa đạt → CHT xem lại; xác nhận không +1 lần nữa; khiếu nại lại mở vòng mới; bỏ lỗi thì không tính tần suất. */
+    @Test
+    void failedVerificationReturnsToStoreAndCanBeAppealedAgain() throws Exception {
+        long qc = insertUser("vf_qc", RoleCodes.KSVH_INSPECTOR);
+        long cht = insertUser("vf_cht", RoleCodes.STORE_MANAGER);
+        long obm = insertUser("vf_obm", RoleCodes.OBM);
+        long lead = insertUser("vf_lead", RoleCodes.KSVH_LEAD);
+        long store = createStore(createCompany("VFC-" + suffix), "VFR-" + suffix, 10.7769, 106.7009, 150, cht);
+        long criterion = createCriterion(createCriterionGroup("VFG-" + suffix), "VF1-" + suffix, 3);
+        long ins = createApprovedPlanWithAssignment(store, qc, createTemplate("VFT-" + suffix, List.of(criterion)), TODAY);
+        acceptInspection(ins, qc);
+        mvc.perform(withJson(post("/api/v1/inspections/" + ins + "/checkin"),
+                new InspectionCheckinRequest(10.7769, 106.7009)).with(as(qc, QC_PERMS))).andExpect(status().isOk());
+        mvc.perform(withJson(post("/api/v1/inspections/" + ins + "/submit"), new InspectionSubmitRequest(
+                List.of(new InspectionSubmitItemRequest(criterion, ItemResult.FAIL, "Lỗi", evidenceKey(qc))), null))
+                .with(as(qc, QC_PERMS))).andExpect(status().isOk());
+        long id = jdbc.queryForObject("SELECT id FROM findings WHERE inspection_id = ?", Long.class, ins);
+        String url = "/api/v1/findings/" + id;
+        setDefaultPanel(store, id, obm, lead);
+
+        // Vòng 1: khiếu nại bị bác (+1) → khắc phục → nghiệm thu chưa đạt (+1)
+        appealAndReview(url, cht, obm, lead, AppealVerdict.FINDING_VALID, FindingStatus.CONFIRMED);
+        failVerification(url, cht, qc);
+        assertThat(occurrences(id)).isEqualTo(2);
+
+        // Xác nhận lại: không +1 thêm cho cùng lần chưa đạt; chưa đạt tiếp thì +1
+        mvc.perform(post(url + "/confirm").with(as(cht, STORE_PERMS))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+        assertThat(occurrences(id)).isEqualTo(2);
+        failVerification(url, cht, qc);
+        assertThat(occurrences(id)).isEqualTo(3);
+
+        // Khiếu nại lại: vòng 2, cùng người thẩm định gửi ý kiến được, ý kiến vòng 1 còn nguyên
+        appealAndReview(url, cht, obm, lead, AppealVerdict.FINDING_INVALID, FindingStatus.DISMISSED);
+        assertThat(jdbc.queryForObject("SELECT appeal_round FROM findings WHERE id = ?", Integer.class, id)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM appeal_reviews WHERE finding_id = ?", Integer.class, id)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT status FROM inspections WHERE id = ?", String.class, ins)).isEqualTo("COMPLETED");
+        // Giữ dòng lịch sử nhưng lỗi đã bỏ thì không tính tần suất
+        assertThat(occurrences(id)).isEqualTo(3);
+        assertThat(occurrenceRepository.findOccurredAt(store, criterion)).isEmpty();
+        assertThat(occurrenceRepository.findByRestaurantIdOrderByOccurredAtDesc(store)).isEmpty();
+        assertThat(occurrenceRepository.findByRestaurantIdAndCriterionIdIn(store, List.of(criterion))).isEmpty();
+    }
+
+    /** Lỗi M3, M4 phải ghi nguyên nhân và cách phòng tái diễn; M1, M2 thì không. Lịch sử giữ lại nội dung từng vòng. */
+    @Test
+    void highRiskRemediationRequiresRootCauseAndPrevention() throws Exception {
+        long qc = insertUser("rc_qc", RoleCodes.KSVH_INSPECTOR);
+        long cht = insertUser("rc_cht", RoleCodes.STORE_MANAGER);
+        long store = createStore(createCompany("RCC-" + suffix), "RCR-" + suffix, 10.7769, 106.7009, 150, cht);
+        long group = createCriterionGroup("RCG-" + suffix);
+        long low = createCriterion(group, "RC1-" + suffix, 1);
+        long high = createCriterion(group, "RC2-" + suffix, 1);
+        long ins = createApprovedPlanWithAssignment(store, qc, createTemplate("RCT-" + suffix, List.of(low, high)), TODAY);
+        acceptInspection(ins, qc);
+        mvc.perform(withJson(post("/api/v1/inspections/" + ins + "/checkin"),
+                new InspectionCheckinRequest(10.7769, 106.7009)).with(as(qc, QC_PERMS))).andExpect(status().isOk());
+        mvc.perform(withJson(post("/api/v1/inspections/" + ins + "/submit"), new InspectionSubmitRequest(List.of(
+                new InspectionSubmitItemRequest(low, ItemResult.FAIL, "Lỗi", evidenceKey(qc)),
+                new InspectionSubmitItemRequest(high, ItemResult.FAIL, "Lỗi", evidenceKey(qc))), null))
+                .with(as(qc, QC_PERMS))).andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+        jdbc.update("UPDATE findings SET status = 'CONFIRMED', risk_level_code = CASE WHEN criterion_id = ? THEN 'M3' ELSE 'M2' END WHERE inspection_id = ?", high, ins);
+        long lowId = jdbc.queryForObject("SELECT id FROM findings WHERE inspection_id = ? AND criterion_id = ?", Long.class, ins, low);
+        long highId = jdbc.queryForObject("SELECT id FROM findings WHERE inspection_id = ? AND criterion_id = ?", Long.class, ins, high);
+
+        mvc.perform(withJson(post("/api/v1/findings/" + lowId + "/submit-remediation"),
+                        new FindingSubmitRemediationRequest(evidenceKey(cht), null, null, null)).with(as(cht, STORE_PERMS)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rootCauseRequired").value(false));
+
+        String url = "/api/v1/findings/" + highId + "/submit-remediation";
+        String evidence = evidenceKey(cht);
+        mvc.perform(withJson(post(url), new FindingSubmitRemediationRequest(evidence, "Đã lau", "Ống rò", "  ")).with(as(cht, STORE_PERMS)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Lỗi mức M3 bắt buộc ghi nguyên nhân và cách phòng tái diễn"));
+        mvc.perform(withJson(post(url), new FindingSubmitRemediationRequest(evidence, "Đã lau", " Ống rò ", "Kiểm tra mỗi tuần")).with(as(cht, STORE_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rootCauseRequired").value(true))
+                .andExpect(jsonPath("$.rootCause").value("Ống rò"))
+                .andExpect(jsonPath("$.preventiveAction").value("Kiểm tra mỗi tuần"));
+        entityManager.flush();
+        assertThat(jdbc.queryForObject("SELECT note FROM finding_events WHERE finding_id = ? AND action = 'REMEDIATION_SUBMITTED'", String.class, highId))
+                .isEqualTo("Đã lau\nNguyên nhân: Ống rò\nPhòng tái diễn: Kiểm tra mỗi tuần");
+    }
+
+    private int occurrences(long findingId) {
+        entityManager.flush();
+        return jdbc.queryForObject("SELECT count(*) FROM finding_occurrences WHERE finding_id = ?", Integer.class, findingId);
+    }
+
+    private void failVerification(String url, long cht, long qc) throws Exception {
+        mvc.perform(withJson(post(url + "/submit-remediation"), new FindingSubmitRemediationRequest(evidenceKey(cht), null, "Thiếu người trực", "Phân ca trực"))
+                .with(as(cht, STORE_PERMS))).andExpect(status().isOk());
+        String[] perms = {PermissionCodes.INSPECTION_READ_OWN, PermissionCodes.FINDING_VERIFY};
+        mvc.perform(withJson(post(url + "/verify"), new FindingVerifyRequest(false, " ")).with(as(qc, perms)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(withJson(post(url + "/verify"), new FindingVerifyRequest(false, "Chưa sạch")).with(as(qc, perms)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("OPEN"))
+                .andExpect(jsonPath("$.verificationComment").value("Chưa sạch"));
+    }
+
+    private void appealAndReview(String url, long cht, long obm, long lead, AppealVerdict verdict, FindingStatus expected) throws Exception {
+        mvc.perform(withJson(post(url + "/appeal"), new FindingAppealRequest("Khiếu nại", null)).with(as(cht, STORE_PERMS)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPEALED"))
+                .andExpect(jsonPath("$.appealConclusion").doesNotExist())
+                .andExpect(jsonPath("$.appealReviews.length()").value(2));
+        mvc.perform(withJson(post(url + "/appeal-reviews"), new AppealReviewRequest(verdict, null)).with(as(obm, QA_PERMS)))
+                .andExpect(status().isOk());
+        mvc.perform(withJson(post(url + "/appeal-reviews"), new AppealReviewRequest(verdict, null)).with(as(lead, QA_PERMS)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value(expected.name()));
+    }
+
+    /** OBM của nhà hàng và Trưởng nhóm lập kế hoạch – hai người hệ thống tự đưa vào hội đồng thẩm định. */
+    private void setDefaultPanel(long storeId, long findingId, long obmId, long leadId) {
+        entityManager.flush();
+        jdbc.update("UPDATE org_units SET obm_user_id = ? WHERE id = ?", obmId, storeId);
+        jdbc.update("""
+                UPDATE inspection_plans SET created_by = ?
+                WHERE id = (SELECT i.plan_id FROM inspections i JOIN findings f ON f.inspection_id = i.id WHERE f.id = ?)
+                """, leadId, findingId);
+        entityManager.clear();
     }
 
     private long insertUser(String prefix, String roleCode) {

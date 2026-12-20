@@ -1,18 +1,17 @@
+import { toSortParam } from '@/utils/table-sort'
 import { CloseCircleOutlined } from '@ant-design/icons'
-import { Table, Tag, Tooltip } from 'antd'
+import { Grid, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
-import { ActionButton, TableActions } from '@/components/data-display/TableActions'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
-import { INSPECTION_STATUS_META } from '../constants/status'
-import { InspectionMobileCard } from '@/features/inspections/components/InspectionMobileCard'
-import type { InspectionResponse, InspectionStatus } from '@/features/inspections/inspection.types'
-import { useIsMobile } from '@/hooks/useIsMobile'
-import { formatDate } from '@/utils/format-date'
-import { INSPECTION_KIND_LABEL, INSPECTION_MODE_LABEL, type InspectionKind } from '@/features/inspections/inspection.types'
-import { PERMISSIONS, usePermission } from '@/permissions'
-import { formatInspectionDuration, getComplianceGrade } from '@/features/inspections/utils/inspection-metrics'
+import { ActionButton, TableActions } from '@/components/data-display/TableActions'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
+import { InspectionDateCell, InspectionGradeCell, InspectionResultCell } from '@/features/inspections/components/InspectionCells'
+import { InspectionMobileCard } from '@/features/inspections/components/InspectionMobileCard'
+import { INSPECTION_STATUS_META } from '@/features/inspections/constants/status'
+import { INSPECTION_KIND_COLOR, INSPECTION_KIND_LABEL, INSPECTION_MODE_LABEL, type InspectionResponse } from '@/features/inspections/inspection.types'
+import { useIsMobile } from '@/hooks/useIsMobile'
+import { PERMISSIONS, usePermission } from '@/permissions'
 
 interface Props {
   data?: InspectionResponse[]
@@ -20,23 +19,15 @@ interface Props {
   currentPage?: number
   pageSize?: number
   totalItems?: number
-  onPageChange?: (page: number, pageSize: number) => void
+  onPageChange?: (page: number, pageSize: number, sort?: string) => void
   onView: (ins: InspectionResponse) => void
   onCancel: (ins: InspectionResponse) => void
 }
 
-export function InspectionTable({
-  data,
-  loading,
-  currentPage = 0,
-  pageSize = 20,
-  totalItems,
-  onPageChange,
-  onView,
-  onCancel,
-}: Props) {
+export function InspectionTable({ data, loading, currentPage = 0, pageSize = 20, totalItems, onPageChange, onView, onCancel }: Props) {
   const { can } = usePermission()
   const isMobile = useIsMobile()
+  const screens = Grid.useBreakpoint()
   const canCancel = can(PERMISSIONS.INSPECTION.CANCEL)
 
   if (isMobile) {
@@ -60,113 +51,70 @@ export function InspectionTable({
     {
       title: '#',
       key: 'index',
-      width: 48,
+      responsive: ['xxl'],
+      width: 52,
       align: 'center',
       render: (_, __, i) => currentPage * pageSize + i + 1,
     },
     {
-      title: 'Mã biên bản',
-      dataIndex: 'code',
-      key: 'code',
-      className: 'col-code',
-      width: 180,
-      render: (v: string, r: InspectionResponse) => (
-        <Tooltip title="Nhấp để xem chi tiết biên bản kiểm tra">
-          <Tag className="code-tag--blue" onClick={() => onView(r)}>
-            {v}
-          </Tag>
-        </Tooltip>
-      ),
-    },
-    {
       title: 'Nhà hàng',
-      dataIndex: 'restaurantName',
       key: 'restaurantName',
-      width: 170,
-      render: (v, r) => (
+      sorter: true,
+      render: (_, r) => (
         <div>
-          <div style={{ fontWeight: 500 }}>{v || '—'}</div>
-          <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>{r.templateName ?? 'Theo chuyên đề'}</div>
+          <button type="button" className="plan-title-btn cell-title-link" onClick={() => onView(r)}>{r.restaurantName || r.code}</button>
+          {/* Cột bị ẩn ở màn hẹp thì chuyển xuống dòng phụ, bảng không phải cuộn ngang */}
+          <div className="plan-cell-sub">
+            {[r.code, !screens.xl && r.inspectorName].filter(Boolean).join(' · ')}
+          </div>
         </div>
       ),
-    },
-    // Đứng trước các cột phụ để không bị cột "Thao tác" ghim phải che trên màn hình hẹp
-    {
-      title: 'Trạng thái',
-      dataIndex: 'status',
-      key: 'status',
-      width: 160,
-      render: (st: InspectionStatus) => <StatusBadge status={st} meta={INSPECTION_STATUS_META} />,
     },
     {
       title: 'Loại',
-      dataIndex: 'inspectionType',
       key: 'inspectionType',
-      width: 140,
-      render: (k: InspectionKind, r) => (
+      sorter: true,
+      width: 112,
+      render: (_, r) => (
+        <Tag color={INSPECTION_KIND_COLOR[r.inspectionType]} style={{ margin: 0 }}>{INSPECTION_KIND_LABEL[r.inspectionType]}</Tag>
+      ),
+    },
+    {
+      title: 'Mẫu phiếu / Chuyên đề',
+      key: 'templateName',
+      sorter: true,
+      responsive: ['xxl'],
+      width: 230,
+      render: (_, r) => (
         <div>
-          <Tag color={k === 'SURPRISE' ? 'orange' : 'blue'} style={{ margin: 0 }}>{INSPECTION_KIND_LABEL[k]}</Tag>
-          <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>{INSPECTION_MODE_LABEL[r.inspectionMode]}</div>
+          <div>{r.templateName ?? (r.topicNames.join(', ') || 'Theo chuyên đề')}</div>
+          <div className="plan-cell-sub">{INSPECTION_MODE_LABEL[r.inspectionMode]}</div>
         </div>
+      ),
+    },
+    {
+      title: 'Trạng thái',
+      key: 'status',
+      sorter: true,
+      width: screens.xl ? 200 : 190,
+      render: (_, r) => (
+        <>
+          <StatusBadge status={r.status} meta={INSPECTION_STATUS_META} />
+          {!screens.xl && <div style={{ marginTop: 4 }}><InspectionDateCell inspection={r} compact /></div>}
+        </>
       ),
     },
     {
       title: 'Chuyên viên',
-      dataIndex: 'inspectorName',
       key: 'inspectorName',
-      width: 150,
-      render: (v) => v || '—',
+      sorter: true,
+      responsive: ['xl'],
+      width: 160,
+      render: (_, r) => r.inspectorName || '—',
     },
-    {
-      title: 'Tiến độ',
-      key: 'progress',
-      width: 150,
-      render: (_, r) => (
-        <span style={{ fontSize: 13 }}>
-          <strong style={{ color: 'var(--app-success)' }}>{r.passedCriteria} Đạt</strong> ·{' '}
-          <strong style={{ color: 'var(--app-danger)' }}>{r.failedCriteria} Vi phạm</strong> / {r.totalCriteria} mục
-        </span>
-      ),
-    },
-    {
-      title: 'Rủi ro',
-      key: 'risk',
-      width: 120,
-      render: (_, r) =>
-        r.maxRiskLevel ? (
-          <Tag color={r.maxRiskLevel === 'M4' ? 'error' : r.maxRiskLevel === 'M3' ? 'warning' : 'blue'}>
-            {r.maxRiskLevel} ({r.totalRiskScore} đ)
-          </Tag>
-        ) : (
-          <span style={{ color: 'var(--app-text-secondary)' }}>0 đ</span>
-        ),
-    },
-    {
-      title: 'Điểm & Xếp loại',
-      dataIndex: 'complianceScore',
-      key: 'compliance',
-      width: 145,
-      render: (v, r) => {
-        if (v == null) return '—'
-        const grade = getComplianceGrade(v, r.maxRiskLevel)
-        return (
-          <div>
-            <strong>{v.toLocaleString('vi-VN')}%</strong>
-            <div><Tag color={grade.color} style={{ fontSize: 11, margin: '2px 0 0' }}>{grade.label}</Tag></div>
-          </div>
-        )
-      },
-    },
-    {
-      title: 'Thời gian',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 150,
-      render: (v, r) => {
-        const d = formatInspectionDuration(r.checkinAt, r.submittedAt)
-        return <div><div>{formatDate(v)}</div>{d !== '—' && <div style={{ fontSize: 11, color: 'var(--app-text-secondary)' }}>Thời lượng: {d}</div>}</div>
-      },
-    },
+    { title: 'Ngày', key: 'date', sorter: true, responsive: ['xl'], width: 150, render: (_, r) => <InspectionDateCell inspection={r} /> },
+    { title: 'Điểm', key: 'score', sorter: true, width: 150, render: (_, r) => <InspectionResultCell inspection={r} /> },
+    { title: 'Hạng', key: 'grade', sorter: true, width: 98, render: (_, r) => <InspectionGradeCell inspection={r} /> },
     {
       title: 'Thao tác',
       key: 'actions',
@@ -178,7 +126,7 @@ export function InspectionTable({
         <TableActions
           recordName={r.code}
           onView={() => onView(r)}
-          viewLabel="Xem chi tiết biên bản kiểm tra"
+          viewLabel="Xem phiếu kiểm tra"
           extra={
             (r.status === 'ASSIGNED' || r.status === 'IN_PROGRESS') && canCancel ? (
               <ActionButton
@@ -197,15 +145,14 @@ export function InspectionTable({
 
   return (
     <Table
+      // Độ rộng cột cố định theo khai báo, không tính lại theo dữ liệu khi chuyển tab
+      tableLayout="fixed"
       columns={columns}
       dataSource={data}
       rowKey="id"
       loading={loading}
-      scroll={{ x: 1540 }}
-      onRow={(r) => ({
-        onDoubleClick: () => onView(r),
-        style: { cursor: 'pointer' },
-      })}
+      onChange={(pagination, _filters, sorter) => onPageChange?.(pagination.current ?? 1, pagination.pageSize ?? pageSize, toSortParam(sorter))}
+      scroll={{ x: screens.xl ? 1330 : 820 }}
       pagination={
         totalItems !== undefined
           ? {
@@ -213,8 +160,7 @@ export function InspectionTable({
               pageSize,
               total: totalItems,
               showSizeChanger: true,
-              onChange: (p, s) => onPageChange?.(p, s),
-              showTotal: (total) => `Tổng cộng ${total} biên bản`,
+              showTotal: (total) => `Tổng ${total} phiếu`,
             }
           : false
       }

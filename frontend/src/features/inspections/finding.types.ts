@@ -12,6 +12,7 @@ export type AppealVerdict = 'PENDING' | 'FINDING_VALID' | 'FINDING_INVALID'
 
 export type CandidateReviewerResponse = Schemas['CandidateReviewerResponse']
 export type AppealReviewRequest = Schemas['AppealReviewRequest']
+export type AppealReviewersAddRequest = Schemas['AppealReviewersAddRequest']
 export type AppealReviewResponse = Schemas['AppealReviewResponse']
 
 export type FindingEventAction = Schemas['FindingEventResponse']['action']

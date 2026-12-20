@@ -22,7 +22,7 @@ body,
 }
 
 .mobile-record-card {
-  background: #ffffff;
+  background: #f9f9fb;
   border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 14px;
   padding: 13px 14px;
@@ -119,12 +119,6 @@ body,
   gap: 16px;
 }
 
-.responsive-theme-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
 /* ---------- 3. Tablet & Mobile (< 900px) ---------- */
 @media (max-width: 900px) {
   .responsive-split {
@@ -144,9 +138,6 @@ body,
   /* Tiêu đề trang gọn, không tràn nút */
   .page-header .page-title {
     font-size: 20px !important;
-  }
-  .page-header .page-subtitle {
-    font-size: 12.5px !important;
   }
   .page-header .page-actions {
     width: 100%;
@@ -198,8 +189,10 @@ body,
     width: 100%;
   }
 
-  /* Lưới chọn ảnh nền ThemeModal 2 cột trên điện thoại */
-  .responsive-theme-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+}
+
+/* Thanh lọc không có ô tìm (trang Báo cáo): nút Bộ lọc và Xuất Excel chung một hàng */
+@media (max-width: 767px) {
+  .advanced-filter__row:has(> .filter-capsule--compact) { flex-wrap: nowrap; }
+  .advanced-filter__row:has(> .filter-capsule--compact) .page-actions { width: auto; }
 }

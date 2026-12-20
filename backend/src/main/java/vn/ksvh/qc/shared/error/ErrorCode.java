@@ -25,6 +25,9 @@ public enum ErrorCode {
     ACCOUNT_NO_EMPLOYEE_PROFILE(HttpStatus.BAD_REQUEST),
     PUSH_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE),
     PUSH_INVALID_SUBSCRIPTION(HttpStatus.BAD_REQUEST),
+    TELEGRAM_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE),
+    TELEGRAM_NOT_LINKED(HttpStatus.BAD_REQUEST),
+    TELEGRAM_SEND_FAILED(HttpStatus.BAD_GATEWAY),
     ACCESS_DENIED(HttpStatus.FORBIDDEN),
     NOT_FOUND(HttpStatus.NOT_FOUND),
     CONFLICT(HttpStatus.CONFLICT),
@@ -48,6 +51,9 @@ public enum ErrorCode {
     PERMISSION_UNKNOWN(HttpStatus.BAD_REQUEST),
     EMPLOYEE_CODE_TAKEN(HttpStatus.CONFLICT),
     EMPLOYEE_INVALID_ORG_UNIT(HttpStatus.BAD_REQUEST),
+    EMPLOYEE_INVALID_JOB_TITLE(HttpStatus.BAD_REQUEST),
+    JOB_TITLE_TAKEN(HttpStatus.CONFLICT),
+    JOB_TITLE_IN_USE(HttpStatus.CONFLICT),
     EMPLOYEE_INVALID_ACCOUNT(HttpStatus.BAD_REQUEST),
     EMPLOYEE_ACCOUNT_LINKED(HttpStatus.CONFLICT),
     CRITERIA_CODE_TAKEN(HttpStatus.CONFLICT),
@@ -67,6 +73,7 @@ public enum ErrorCode {
     CONFIG_UNCHANGED(HttpStatus.BAD_REQUEST),
     /** Ảnh bằng chứng không do server cấp key, không phải của người gửi, hoặc không tồn tại trên kho. */
     EVIDENCE_INVALID(HttpStatus.BAD_REQUEST),
+    AVATAR_INVALID(HttpStatus.BAD_REQUEST),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final HttpStatus status;

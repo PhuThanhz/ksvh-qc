@@ -17,18 +17,6 @@ export type EscalationOverride = Pick<OrgUnit, 'escalationThreshold' | 'escalati
 export const hasEscalationOverride = (u: EscalationOverride) =>
   u.escalationThreshold != null || u.escalationStep != null || u.escalationResetMonths != null
 
-/** Ngưỡng nâng / hạ mức riêng của nhà hàng; trống = theo quy tắc chung (trang Quy tắc tái phạm & nâng mức). */
-export function escalationOverrideText(
-  u: Pick<OrgUnit, 'escalationThreshold' | 'escalationResetMonths' | 'escalationStep'>,
-): string | null {
-  const parts = [
-    u.escalationThreshold != null ? `nâng mức từ ${u.escalationThreshold} lần` : null,
-    u.escalationStep != null ? `+${u.escalationStep} bậc` : null,
-    u.escalationResetMonths != null ? `hạ mức sau ${u.escalationResetMonths} tháng` : null,
-  ].filter(Boolean)
-  return parts.length ? parts.join(' · ') : null
-}
-
 /** OpenAPI không gắn được null cho trường kiểu tham chiếu: CHT/OBM có thể chưa gán (phòng ban luôn trống). */
 export type OrgUnit = Omit<Schemas['OrgUnitResponse'], 'storeManager' | 'obm'> & {
   storeManager: UserRef | null

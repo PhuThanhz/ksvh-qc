@@ -1,4 +1,4 @@
-import { CheckOutlined, RightOutlined } from '@ant-design/icons'
+import { RightOutlined } from '@ant-design/icons'
 import type { ReactNode } from 'react'
 
 interface Props {
@@ -29,7 +29,7 @@ export function ExecutionCriteriaGroup({
       <div className="ios-section__bar">
         <button type="button" aria-expanded={!collapsed} onClick={onToggle} className="ios-section__header">
           <span className="ios-section__title">{name}</span>
-          {failCount > 0 && <span className="ios-section__meta ios-section__meta--fail">{failCount} lỗi ·</span>}
+          {failCount > 0 && <span className="ios-section__meta ios-section__meta--fail">{failCount} lỗi</span>}
           <span className="ios-section__meta">
             {ratedCount}/{totalCount}
           </span>
@@ -45,8 +45,7 @@ export function ExecutionCriteriaGroup({
             onClick={onQuickPassGroup}
             title={`Đánh dấu ${unratedCount} tiêu chí chưa chấm trong nhóm là Đạt`}
           >
-            <CheckOutlined />
-            <span>Đạt {unratedCount}</span>
+            Đạt {unratedCount} câu còn lại
           </button>
         )}
       </div>

@@ -12,7 +12,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import vn.ksvh.qc.criteria.api.CriteriaLookupApi;
 import vn.ksvh.qc.criteria.api.CriterionRef;
-import vn.ksvh.qc.inspection.api.event.FindingOverdueEvent;
 import vn.ksvh.qc.inspection.api.event.FindingReminderDueEvent;
 import vn.ksvh.qc.inspection.api.event.FindingVerifiedEvent;
 import vn.ksvh.qc.inspection.api.event.RemediationSubmittedEvent;
@@ -37,9 +36,11 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -73,11 +74,17 @@ public class FindingRemediationService {
         if (evidence == null) {
             throw new BusinessException(ErrorCode.EVIDENCE_INVALID, "Bắt buộc có ảnh/video bằng chứng khắc phục");
         }
+        if (f.isRootCauseRequired() && !(StringUtils.hasText(req.rootCause()) && StringUtils.hasText(req.preventiveAction()))) {
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED,
+                    "Lỗi mức %s bắt buộc ghi nguyên nhân và cách phòng tái diễn".formatted(f.getRiskLevelCode()));
+        }
         f.setRemediationEvidenceUrls(evidence);
-        f.setRemediationNote(StringUtils.hasText(req.remediationNote()) ? req.remediationNote().trim() : null);
+        f.setRemediationNote(trimToNull(req.remediationNote()));
+        f.setRootCause(trimToNull(req.rootCause()));
+        f.setPreventiveAction(trimToNull(req.preventiveAction()));
         f.setRemediationSubmittedAt(clock.instant());
         lifecycle.transition(f, FindingStatus.PENDING_VERIFICATION, FindingEventAction.REMEDIATION_SUBMITTED, user,
-                f.getRemediationNote());
+                remediationSummary(f));
         FindingResponse res = lifecycle.save(f);
         Inspection ins = lifecycle.inspectionOf(f);
         eventPublisher.publishEvent(new RemediationSubmittedEvent(
@@ -91,6 +98,7 @@ public class FindingRemediationService {
         Finding f = lifecycle.load(id);
         access.requireVerifier(lifecycle.inspectionOf(f), user);
         lifecycle.requireStatus(f, "Lỗi này chưa gửi bằng chứng khắc phục để nghiệm thu", FindingStatus.PENDING_VERIFICATION);
+        requireFailureReason(Boolean.TRUE.equals(req.passed()), req.comment());
         return verifyInternal(f, Boolean.TRUE.equals(req.passed()), req.comment(), user.id(), user.username());
     }
 
@@ -125,6 +133,7 @@ public class FindingRemediationService {
             lifecycle.requireStatus(f, "Lỗi này chưa gửi bằng chứng khắc phục để nghiệm thu", FindingStatus.PENDING_VERIFICATION);
 
             boolean passed = Boolean.TRUE.equals(item.passed());
+            requireFailureReason(passed, item.comment());
             applyVerification(f, passed, item.comment(), user.id());
             affectedInspections.add(f.getInspectionId());
 
@@ -155,6 +164,28 @@ public class FindingRemediationService {
         return res;
     }
 
+    private static String trimToNull(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+
+    /** Nội dung ghi vào lịch sử: vòng khắc phục sau ghi đè các cột trên lỗi nên lịch sử phải giữ đủ. */
+    private static String remediationSummary(Finding f) {
+        String text = Stream.of(
+                        f.getRemediationNote(),
+                        f.getRootCause() == null ? null : "Nguyên nhân: " + f.getRootCause(),
+                        f.getPreventiveAction() == null ? null : "Phòng tái diễn: " + f.getPreventiveAction())
+                .filter(Objects::nonNull)
+                .collect(Collectors.joining("\n"));
+        return trimToNull(text);
+    }
+
+    /** CHT phải biết vì sao chưa đạt mới quyết định xác nhận hay khiếu nại được. */
+    private static void requireFailureReason(boolean passed, String comment) {
+        if (!passed && !StringUtils.hasText(comment)) {
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Bắt buộc nhập lý do khi nghiệm thu chưa đạt");
+        }
+    }
+
     private void applyVerification(Finding f, boolean passed, String comment, Long actorId) {
         f.setVerifiedBy(actorId);
         f.setVerifiedAt(clock.instant());
@@ -165,7 +196,8 @@ public class FindingRemediationService {
         } else {
             lifecycle.reassess(f);
             f.setDeadlineDate(BusinessDates.today(clock).plusDays(f.getRemediationDays()));
-            lifecycle.transitionWithActorId(f, FindingStatus.CONFIRMED, FindingEventAction.VERIFY_FAILED, actorId, f.getVerificationComment());
+            // Sơ đồ 25/09/2026: quay lại bước CHT kiểm tra lỗi, được xác nhận hoặc khiếu nại lần nữa.
+            lifecycle.transitionWithActorId(f, FindingStatus.OPEN, FindingEventAction.VERIFY_FAILED, actorId, f.getVerificationComment());
             lifecycle.addOccurrence(f, OccurrenceSource.VERIFY_FAILED);
         }
     }
@@ -177,12 +209,6 @@ public class FindingRemediationService {
         if (overdue.isEmpty()) {
             return 0;
         }
-        Set<Long> restIds = overdue.stream().map(Finding::getRestaurantId).collect(Collectors.toSet());
-        Map<Long, OrgUnitRef> rests = orgUnitLookupApi.findRefs(restIds);
-        Set<Long> itemIds = overdue.stream().map(Finding::getInspectionItemId).collect(Collectors.toSet());
-        Map<Long, InspectionItem> items = itemRepository.findAllById(itemIds).stream()
-                .collect(Collectors.toMap(InspectionItem::getId, Function.identity()));
-
         // Khi chạy từ @Scheduled (không có transaction ngoài), mỗi lỗi chạy 1 transaction độc lập để 1 lỗi hỏng không rollback cả job.
         TransactionTemplate txTemplate = new TransactionTemplate(transactionManager);
         txTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
@@ -191,15 +217,10 @@ public class FindingRemediationService {
         for (Finding candidate : overdue) {
             try {
                 Boolean done = txTemplate.execute(status -> {
-                    Finding f;
-                    if (status.isNewTransaction()) {
-                        f = findingRepository.findById(candidate.getId()).orElse(null);
-                        if (f == null || !OVERDUE_STATUSES.contains(f.getStatus())
-                                || f.getDeadlineDate() == null || !f.getDeadlineDate().isBefore(today)) {
-                            return false;
-                        }
-                    } else {
-                        f = candidate;
+                    Finding f = findingRepository.findByIdForUpdate(candidate.getId()).orElse(null);
+                    if (f == null || !OVERDUE_STATUSES.contains(f.getStatus())
+                            || f.getDeadlineDate() == null || !f.getDeadlineDate().isBefore(today)) {
+                        return false;
                     }
                     lifecycle.reassess(f);
                     f.setDeadlineDate(today.plusDays(f.getRemediationDays()));
@@ -207,13 +228,6 @@ public class FindingRemediationService {
                             "Quá hạn khắc phục -> Tự động +1 tần suất vi phạm, mở vòng khắc phục mới");
                     lifecycle.addOccurrence(f, OccurrenceSource.OVERDUE);
                     findingRepository.flush();
-                    OrgUnitRef rest = rests.get(f.getRestaurantId());
-                    String resName = rest != null ? rest.name() : ("#" + f.getRestaurantId());
-                    InspectionItem it = items.get(f.getInspectionItemId());
-                    String critName = it != null ? it.getCriterionName() : ("Tiêu chí #" + f.getCriterionId());
-                    eventPublisher.publishEvent(new FindingOverdueEvent(
-                            f.getId(), f.getRestaurantId(), resName, critName, f.getCalculatedScore()
-                    ));
                     return true;
                 });
                 if (Boolean.TRUE.equals(done)) {
@@ -228,8 +242,10 @@ public class FindingRemediationService {
 
     @Transactional(propagation = Propagation.SUPPORTS)
     public int sendDueReminders() {
-        LocalDate tomorrow = BusinessDates.today(clock).plusDays(1);
-        List<Finding> dueTomorrow = findingRepository.findByStatusInAndDeadlineDate(OVERDUE_STATUSES, tomorrow);
+        LocalDate today = BusinessDates.today(clock);
+        LocalDate tomorrow = today.plusDays(1);
+        List<Finding> dueTomorrow = findingRepository.findDueExcludingOverdue(OVERDUE_STATUSES, tomorrow,
+                today.atStartOfDay(BusinessDates.ZONE).toInstant(), tomorrow.atStartOfDay(BusinessDates.ZONE).toInstant());
         if (dueTomorrow.isEmpty()) {
             return 0;
         }

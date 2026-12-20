@@ -1,39 +1,71 @@
-import { Button, ErrorBlock } from 'antd-mobile'
 import dayjs, { type Dayjs } from 'dayjs'
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useMemo } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { QcListSearch } from './QcListSearch'
+import { QcSelect } from './QcSelect'
+import { QcScheduleAgenda } from './QcScheduleAgenda'
 import { QcScheduleCalendarCard, type CalendarViewMode, type ScheduleKindFilter } from './QcScheduleCalendarCard'
 import { QcScheduleKanbanView } from './QcScheduleKanbanView'
 import { getScheduleItemTone } from './schedule.utils'
 import { useMySchedule } from '@/features/inspections/hooks/useInspectionData'
 import { INSPECTION_KIND_LABEL, type MyScheduleItem } from '@/features/inspections/inspection.types'
+import { foldSearchText, matchesSearch } from '@/utils/search-text'
 
-function getStatusBadge(it: MyScheduleItem): { label: string; tone: string } {
-  if (it.inspectionStatus === 'COMPLETED') return { label: 'Hoàn thành', tone: 'green' }
-  if (it.inspectionStatus === 'AWAITING_ACK') return { label: 'Chờ CHT xác nhận', tone: 'orange' }
-  if (it.inspectionStatus === 'SUBMITTED') return { label: 'Đang xử lý lỗi', tone: 'purple' }
-  if (it.inspectionStatus === 'IN_PROGRESS') return { label: 'Đang chấm', tone: 'orange' }
-  if (it.inspectionStatus === 'ASSIGNED') return { label: 'Được giao', tone: 'blue' }
-  if (it.planStatus === 'PENDING_APPROVAL') return { label: 'Kế hoạch chờ duyệt', tone: 'orange' }
-  return { label: 'Lịch dự kiến', tone: 'gray' }
+const VIEWS: CalendarViewMode[] = ['day', 'week', 'month', 'kanban', 'agenda']
+const KINDS = ['PERIODIC', 'SURPRISE', 'VERIFICATION'] as const satisfies readonly ScheduleKindFilter[]
+const STAGE_OPTIONS = [
+  { value: '', label: 'Mọi trạng thái' }, { value: 'todo', label: 'Cần thực hiện' }, { value: 'done', label: 'Đã xong' },
+]
+const STORE_STAGE_OPTIONS = [STAGE_OPTIONS[0]!, { value: 'todo', label: 'Sắp kiểm tra' }, STAGE_OPTIONS[2]!]
+const KIND_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'Mọi loại' }, ...KINDS.map((value) => ({ value, label: INSPECTION_KIND_LABEL[value] })),
+]
+const DATE_FORMAT = 'YYYY-MM-DD'
+
+interface Props {
+  canPerform?: boolean
+  /** Cửa hàng trưởng: chỉ lịch định kỳ, xem theo tháng. */
+  storeView?: boolean
 }
 
-export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
+export function QcScheduleTab({ canPerform = true, storeView = false }: Props) {
   const navigate = useNavigate()
-  const [viewMode, setViewMode] = useState<CalendarViewMode>('month')
-  const [kindFilter, setKindFilter] = useState<ScheduleKindFilter>('ALL')
-  const [cursor, setCursor] = useState<Dayjs>(() => dayjs())
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
+  const viewMode = VIEWS.find((mode) => mode === params.get('view') && !(storeView && mode === 'kanban')) ?? (storeView ? 'month' : 'week')
+  const kind = KINDS.find((value) => value === params.get('kind')) ?? ''
+  const stage = params.get('stage') ?? ''
+  const keyword = params.get('q') ?? ''
+  const date = params.get('date') ?? ''
+  const cursor = useMemo(() => /^\d{4}-\d{2}-\d{2}$/.test(date) && dayjs(date).isValid() ? dayjs(date) : dayjs(), [date])
+  const selectedDate = params.get('selected')
   const monthCursor = cursor.startOf('month')
+
+  const update = (values: Record<string, string>) => setParams((prev) => {
+    const next = new URLSearchParams(prev)
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    return next
+  }, { replace: true, flushSync: true })
+  const open = (id: number) => navigate(`/qc/execute/${id}`, { state: { returnTo: `/qc?${params.toString()}` } })
+  const setDate = (day: Dayjs) => update({ date: day.format(DATE_FORMAT), selected: '' })
+  const reset = () => update({ q: '', kind: '', stage: '' })
 
   const from = monthCursor.startOf('month').subtract(7, 'day').format('YYYY-MM-DD')
   const to = monthCursor.endOf('month').add(7, 'day').format('YYYY-MM-DD')
-  const { data: rawSchedule = [], isLoading } = useMySchedule({ from, to })
+  const { data: rawSchedule = [], isLoading, isError, refetch } = useMySchedule({ from, to })
 
-  const schedule = useMemo(
-    () => (kindFilter === 'ALL' ? rawSchedule : rawSchedule.filter((it) => it.inspectionType === kindFilter)),
-    [rawSchedule, kindFilter],
-  )
+  const schedule = useMemo(() => {
+    const query = foldSearchText(keyword)
+    return rawSchedule.filter((item) => {
+      if (storeView && item.inspectionType !== 'PERIODIC') return false
+      if (kind && item.inspectionType !== kind) return false
+      if (stage === 'done' && getScheduleItemTone(item) !== 'done') return false
+      if (stage === 'todo' && item.inspectionStatus !== 'ASSIGNED' && item.inspectionStatus !== 'IN_PROGRESS') return false
+      return matchesSearch(query, item.restaurantName, item.planCode, item.templateName, ...item.topicNames)
+    })
+  }, [rawSchedule, keyword, kind, stage, storeView])
 
   const monthKey = monthCursor.format('YYYY-MM')
   const monthItems = useMemo(() => schedule.filter((it) => it.date.startsWith(monthKey)), [schedule, monthKey])
@@ -72,26 +104,25 @@ export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
     return monthItems
   }, [selectedDate, viewMode, cursor, weekDays, schedule, byDate, monthItems])
 
-  const stats = useMemo(() => {
-    const done = monthItems.filter((i) => getScheduleItemTone(i) === 'done').length
-    const active = monthItems.filter((i) => i.inspectionStatus === 'ASSIGNED' || i.inspectionStatus === 'IN_PROGRESS').length
-    const planned = monthItems.length - done - active
-    return { total: monthItems.length, done, active, planned }
-  }, [monthItems])
+  const statsItems = viewMode === 'kanban' ? monthItems : displayedItems
+  const done = statsItems.filter((i) => getScheduleItemTone(i) === 'done').length
+  const active = statsItems.filter((i) => i.inspectionStatus === 'ASSIGNED' || i.inspectionStatus === 'IN_PROGRESS').length
+  const stats = { total: statsItems.length, done, active, planned: statsItems.length - done - active }
 
   const isFullWidth = viewMode === 'agenda' || viewMode === 'kanban' || viewMode === 'day'
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="qc-results">
+      <div className={`qc-controls qc-filter-row${storeView ? '' : ' qc-filter-row--schedule'}`}>
+        <QcListSearch label="Tìm trong lịch" placeholder={storeView ? 'Tìm trong lịch' : 'Nhà hàng, mã kế hoạch'} value={keyword} onChange={(q) => update({ q })} />
+        <QcSelect label="Trạng thái lịch" value={stage} options={storeView ? STORE_STAGE_OPTIONS : STAGE_OPTIONS} onChange={(value) => update({ stage: value })} />
+        {!storeView && <QcSelect label="Loại kiểm tra trong lịch" value={kind as string} options={KIND_OPTIONS} onChange={(value) => update({ kind: value })} />}
+      </div>
       <div className={isFullWidth ? '' : 'qc-schedule-split'} style={isFullWidth ? { display: 'flex', flexDirection: 'column', gap: 14 } : undefined}>
         <QcScheduleCalendarCard
           viewMode={viewMode}
-          onChangeViewMode={(m) => {
-            setViewMode(m)
-            if (m === 'agenda' || m === 'kanban' || m === 'day') setSelectedDate(null)
-          }}
-          kindFilter={kindFilter}
-          onChangeKindFilter={setKindFilter}
+          storeView={storeView}
+          onChangeViewMode={(view) => update({ view, selected: '' })}
           cursor={cursor}
           monthCursor={monthCursor}
           calendarDays={calendarDays}
@@ -100,27 +131,18 @@ export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
           selectedDate={selectedDate}
           byDate={byDate}
           stats={stats}
-          onSelectDate={setSelectedDate}
-          onSelectDay={(d) => setCursor(d)}
-          onPrev={() => {
-            setCursor((c) => (viewMode === 'day' ? c.subtract(1, 'day') : viewMode === 'week' ? c.subtract(1, 'week') : c.subtract(1, 'month')))
-            setSelectedDate(null)
-          }}
-          onNext={() => {
-            setCursor((c) => (viewMode === 'day' ? c.add(1, 'day') : viewMode === 'week' ? c.add(1, 'week') : c.add(1, 'month')))
-            setSelectedDate(null)
-          }}
-          onToday={() => {
-            setCursor(dayjs())
-            setSelectedDate(null)
-          }}
+          onSelectDate={(selected) => update({ selected: selected ?? '' })}
+          onSelectDay={setDate}
+          onPrev={() => setDate(cursor.subtract(1, viewMode === 'day' || viewMode === 'week' ? viewMode : 'month'))}
+          onNext={() => setDate(cursor.add(1, viewMode === 'day' || viewMode === 'week' ? viewMode : 'month'))}
+          onToday={() => update({ view: 'day', date: '', selected: '' })}
         />
 
         {viewMode === 'kanban' ? (
           <QcScheduleKanbanView
             items={monthItems}
             canPerform={canPerform}
-            onOpenInspection={(id) => navigate(`/qc/execute/${id}`)}
+            onOpenInspection={open}
           />
         ) : (
         <div className="qc-surface-card">
@@ -129,64 +151,18 @@ export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
               ? `Lịch ngày ${cursor.format('DD/MM/YYYY')} (${displayedItems.length})`
               : selectedDate
                 ? `Chi tiết ngày ${dayjs(selectedDate).format('DD/MM/YYYY')} (${displayedItems.length})`
-                : `Lịch trình công tác tháng ${monthCursor.format('MM/YYYY')} (${displayedItems.length})`}
+                : viewMode === 'week' ? `Lịch trong tuần (${displayedItems.length})`
+                  : `Lịch tháng ${monthCursor.format('MM/YYYY')} (${displayedItems.length})`}
           </div>
 
           {displayedItems.length > 0 ? (
-            <div className="qc-list" style={{ marginTop: 4 }}>
-              {displayedItems.map((it, idx) => {
-                const badge = getStatusBadge(it)
-                const d = dayjs(it.date)
-                const isActionable = (it.inspectionStatus === 'ASSIGNED' || it.inspectionStatus === 'IN_PROGRESS') && canPerform
-                const facts = [it.planCode || INSPECTION_KIND_LABEL[it.inspectionType], !it.exactDate ? 'Hạn kế hoạch' : null]
-                  .filter(Boolean)
-                  .join(' · ')
-                return (
-                  <div key={`${it.assignmentId ?? 'ins'}-${it.inspectionId ?? idx}`} className="qc-list__row">
-                    <div className="qc-list__date">
-                      <div className="qc-list__dow">{d.format('ddd')}</div>
-                      <div className="qc-list__day">{d.format('D')}</div>
-                    </div>
-                    <div className="qc-list__body">
-                      <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>
-                        {it.restaurantName ?? `Nhà hàng #${it.restaurantId}`}
-                      </div>
-                      <div className="qc-card__meta qc-card__meta--clamp">
-                        {it.topicNames.length > 0 ? it.topicNames.join(', ') : it.templateName || it.planTitle || 'Kiểm tra tiêu chuẩn'}
-                      </div>
-                      <div className="qc-card__facts" style={{ marginTop: 4 }}>
-                        <span className={`qc-status qc-tone--${badge.tone}`}>{badge.label}</span>
-                        {facts && <span className="qc-card__fact">{facts}</span>}
-                      </div>
-                    </div>
-                    <div className="qc-list__aside">
-                      {it.complianceScore != null && (
-                        <span className={`qc-card__score qc-tone--${Number(it.complianceScore) >= 85 ? 'green' : 'orange'}`}>
-                          {Number(it.complianceScore).toFixed(1)}%
-                        </span>
-                      )}
-                      {it.inspectionId && (
-                        <Button
-                          className={`qc-btn qc-btn--small ${isActionable ? 'qc-btn--filled' : 'qc-btn--gray'}`}
-                          onClick={() => navigate(`/qc/execute/${it.inspectionId}`)}
-                        >
-                          {isActionable ? 'Chấm' : 'Xem'}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+            <QcScheduleAgenda items={displayedItems} storeView={storeView} onOpenInspection={open} />
           ) : (
-            !isLoading && (
-              <ErrorBlock
-                status="empty"
-                style={{ '--image-height': '72px' }}
-                title={selectedDate ? 'Không có lịch trong ngày này' : 'Chưa có lịch phân công trong tháng'}
-                description="Chọn ngày có dấu chấm trên lịch hoặc chuyển sang tháng khác."
-              />
-            )
+            <div className="qc-list-state qc-list-state--inline">
+              <strong>{isLoading ? 'Đang tải lịch…' : isError ? 'Không tải được lịch công tác' : 'Không có lịch phù hợp trong khoảng này'}</strong>
+              {isError && <button type="button" className="qc-plain-action" onClick={() => void refetch()}>Thử lại</button>}
+              {!isLoading && !isError && (keyword || kind || stage) && <button type="button" className="qc-plain-action" onClick={reset}>Xóa bộ lọc</button>}
+            </div>
           )}
         </div>
         )}

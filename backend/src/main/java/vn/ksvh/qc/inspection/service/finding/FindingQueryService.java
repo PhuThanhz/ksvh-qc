@@ -14,11 +14,13 @@ import vn.ksvh.qc.inspection.service.InspectionAccess;
 import vn.ksvh.qc.organization.api.OrgUnitLookupApi;
 import vn.ksvh.qc.organization.api.OrgUnitRef;
 import vn.ksvh.qc.security.CurrentUser;
-import vn.ksvh.qc.security.permission.RoleCodes;
+import vn.ksvh.qc.shared.util.BusinessDates;
 import vn.ksvh.qc.shared.web.PageResponse;
+import vn.ksvh.qc.shared.web.SortKeys;
 import vn.ksvh.qc.user.api.UserAccountApi;
 import vn.ksvh.qc.user.api.UserSummary;
 
+import java.time.Clock;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -37,8 +39,17 @@ public class FindingQueryService {
     private final UserAccountApi userAccountApi;
     private final InspectionAccess access;
     private final FindingLifecycle lifecycle;
+    private final Clock clock;
 
-    public PageResponse<FindingResponse> search(String keyword, Long restaurantId, Long inspectionId, FindingStatus status,
+    private static final SortKeys<Finding> SORT_KEYS = new SortKeys<Finding>()
+            .fields("createdAt", "deadlineDate", "calculatedScore", "riskLevelCode")
+            .rank("status", FindingStatus.class)
+            .sql("restaurantName", String.class, "(select o.name from org_units o where o.id = ?)", "restaurantId")
+            .sql("criterionName", String.class, "(select c.name from criteria c where c.id = ?)", "criterionId")
+            .sql("inspectorName", String.class,
+                    "(select u.full_name from inspections i join users u on u.id = i.inspector_id where i.id = ?)", "inspectionId");
+
+    public PageResponse<FindingResponse> search(String keyword, Long restaurantId, Long inspectionId, FindingStatus status, FindingFocus focus,
                                                 Pageable pageable, CurrentUser user) {
         Specification<Finding> spec = Specification.unrestricted();
         Specification<Finding> scope = access.canReadAll(user) ? null
@@ -65,8 +76,11 @@ public class FindingQueryService {
         if (status != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), status));
         }
+        if (focus != null) {
+            spec = spec.and(focusSpec(focus));
+        }
 
-        var page = findingRepository.findAll(spec, pageable);
+        var page = SORT_KEYS.search(spec, pageable, findingRepository::findAll);
 
         var resIds = page.getContent().stream().map(Finding::getRestaurantId).distinct().toList();
         var critIds = page.getContent().stream().map(Finding::getCriterionId).distinct().toList();
@@ -103,7 +117,8 @@ public class FindingQueryService {
                     .filter(ar -> ar.getAppealRound() == f.getAppealRound())
                     .toList();
             List<AppealReviewResponse> arResponses = fReviews.stream()
-                    .map(ar -> AppealReviewResponse.from(ar, FindingLifecycle.nameOf(users, ar.getReviewerId())))
+                    .map(ar -> AppealReviewResponse.from(ar, FindingLifecycle.nameOf(users, ar.getReviewerId()),
+                            FindingLifecycle.avatarOf(users, ar.getReviewerId())))
                     .toList();
 
             return FindingResponse.from(f,
@@ -117,57 +132,33 @@ public class FindingQueryService {
                     arResponses,
                     ins != null ? FindingLifecycle.nameOf(users, ins.getInspectorId()) : null,
                     r != null ? FindingLifecycle.nameOf(users, r.storeManagerUserId()) : null,
-                    r != null ? FindingLifecycle.nameOf(users, r.obmUserId()) : null
+                    r != null ? FindingLifecycle.nameOf(users, r.obmUserId()) : null,
+                    FindingLifecycle.avatarsOf(users, f, ins, r)
             );
         });
+    }
+
+    private Specification<Finding> focusSpec(FindingFocus focus) {
+        Specification<Finding> active = (root, q, cb) ->
+                cb.not(root.get("status").in(FindingStatus.CLOSED, FindingStatus.DISMISSED));
+        return switch (focus) {
+            case ACTIVE -> active;
+            case HIGH_RISK -> active.and((root, q, cb) -> root.get("riskLevelCode").in("M3", "M4"));
+            case OVERDUE -> active.and((root, q, cb) -> {
+                var overdueEvent = q.subquery(Long.class);
+                var event = overdueEvent.from(FindingEvent.class);
+                overdueEvent.select(event.get("id")).where(
+                        cb.equal(event.get("findingId"), root.get("id")),
+                        cb.equal(event.get("action"), FindingEventAction.OVERDUE));
+                return cb.or(cb.lessThan(root.get("deadlineDate"), BusinessDates.today(clock)), cb.exists(overdueEvent));
+            });
+        };
     }
 
     public FindingResponse get(Long id, CurrentUser user) {
         Finding f = lifecycle.load(id);
         access.requireRead(lifecycle.inspectionOf(f), user);
         return lifecycle.toResponse(f);
-    }
-
-    public List<CandidateReviewerResponse> getCandidateReviewers(Long id, CurrentUser user) {
-        Finding f = lifecycle.load(id);
-        Inspection ins = lifecycle.inspectionOf(f);
-        access.requireRead(ins, user);
-        Long excludedInspectorId = ins.getInspectorId();
-
-        List<String> targetRoles = new ArrayList<>(AppealReviewerPolicy.KSVH_REVIEWER_ROLES);
-        targetRoles.add(RoleCodes.OBM);
-        List<UserSummary> candidates = userAccountApi.findActiveUsersByRoleIn(targetRoles);
-        Set<Long> obmUserIds = candidates.stream()
-                .filter(u -> u.hasRole(RoleCodes.OBM) && !AppealReviewerPolicy.isKsvhReviewer(u))
-                .map(UserSummary::id)
-                .collect(Collectors.toSet());
-        Set<Long> obmIdsForRestaurant = new HashSet<>();
-        if (!obmUserIds.isEmpty()) {
-            OrgUnitRef rest = orgUnitLookupApi.findRefs(List.of(f.getRestaurantId())).get(f.getRestaurantId());
-            if (rest != null && rest.obmUserId() != null) {
-                obmIdsForRestaurant.add(rest.obmUserId());
-            }
-            if (rest != null && rest.storeManagerUserId() != null) {
-                obmIdsForRestaurant.add(rest.storeManagerUserId());
-            }
-        }
-
-        return candidates.stream()
-                .filter(u -> !Objects.equals(u.id(), excludedInspectorId))
-                .filter(u -> {
-                    if (AppealReviewerPolicy.isKsvhReviewer(u)) {
-                        return true;
-                    }
-                    if (u.hasRole(RoleCodes.OBM)) {
-                        return obmIdsForRestaurant.contains(u.id());
-                    }
-                    return false;
-                })
-                .map(u -> new CandidateReviewerResponse(
-                        u.id(), u.username(), u.fullName(), AppealReviewerPolicy.isKsvhReviewer(u), u.roles()))
-                .sorted(Comparator.comparing(CandidateReviewerResponse::ksvhRep).reversed()
-                        .thenComparing(CandidateReviewerResponse::fullName))
-                .toList();
     }
 
     public List<FindingResponse> getPendingReviews(CurrentUser user) {

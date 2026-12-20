@@ -80,9 +80,9 @@ class DataInitializer implements ApplicationRunner {
         createRoleIfMissing("BUSINESS_ADMIN", "Quản trị nghiệp vụ", "Phòng KSVH: cập nhật tiêu chí, mẫu phiếu chấm, mức rủi ro",
                 Set.of("organization:read", "criteria:read", "criteria:manage", "inspection:read:all", "report:read", "media:upload"));
         createRoleIfMissing("KSVH_LEAD", "Trưởng nhóm KSVH", "Phòng KSVH: lập kế hoạch kiểm tra, phân công Chuyên viên",
-                Set.of("user:read", "organization:read", "criteria:read", "plan:read", "plan:create", "inspection:read:all", "report:read", "report:export"));
+                Set.of("user:read", "organization:read", "criteria:read", "plan:read", "plan:create", "inspection:read:all", "finding:review-appeal", "finding:assign-reviewers", "report:read", "report:export"));
         createRoleIfMissing("KSVH_MANAGER", "Quản lý KSVH", "Phòng KSVH: duyệt phân công, xem xét khiếu nại, chủ trì họp thống nhất",
-                Set.of("user:read", "organization:read", "criteria:read", "plan:read", "plan:approve", "inspection:read:all", "inspection:cancel", "finding:review-appeal", "finding:conclude-appeal", "report:read", "report:export"));
+                Set.of("user:read", "organization:read", "criteria:read", "plan:read", "plan:approve", "inspection:read:all", "inspection:cancel", "finding:review-appeal", "finding:assign-reviewers", "finding:conclude-appeal", "report:read", "report:export"));
         createRoleIfMissing("KSVH_INSPECTOR", "Chuyên viên KSVH", "Phòng KSVH: chấm tiêu chí tại nhà hàng, nghiệm thu khắc phục",
                 Set.of("organization:read", "criteria:read", "inspection:read:own", "inspection:perform", "finding:verify", "finding:review-appeal", "media:upload"));
         createRoleIfMissing("STORE_MANAGER", "Cửa hàng trưởng", "Nhà hàng: xác nhận hoặc khiếu nại lỗi; lập và thực hiện khắc phục",

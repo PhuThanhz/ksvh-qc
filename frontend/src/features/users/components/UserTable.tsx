@@ -1,7 +1,8 @@
 import { KeyOutlined } from '@ant-design/icons'
-import { Space, Tag, Typography } from 'antd'
+import { Space, Tag, Tooltip, Typography } from 'antd'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
 import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
+import { PersonCell } from '@/components/data-display/PersonCell'
 import { StatusBadge, type BadgeTone } from '@/components/data-display/StatusBadge'
 import { ActionButton, TableActions } from '@/components/data-display/TableActions'
 import type { User } from '@/features/users/users.types'
@@ -23,17 +24,20 @@ type UserTableProps = Omit<DataTableProps<User>, 'columns' | 'rowKey'> & {
   onResetPassword: (user: User) => void
 }
 
+/** Bỏ phần chú thích trong ngoặc ở tên, vd "Minh (Admin)". */
+const displayName = (u: User) => u.fullName?.replace(/\s*\(.*?\)/g, '') || u.username
+
 export function UserTable({ roleName, onView, onEdit, onDelete, onResetPassword, ...props }: UserTableProps) {
   return (
     <DataTable<User>
       {...props}
       rowKey="id"
-      scroll={{ x: 1380 }}
+      scroll={{ x: 1475 }}
       mobileRender={(u) => (
         <MobileRecordCard
           code={<span className="code-tag--blue">{u.username}</span>}
           status={<StatusBadge status={u.active ? 'active' : 'inactive'} meta={ACTIVE_META} />}
-          title={u.fullName ? u.fullName.replace(/\s*\(.*?\)/g, '') : u.username}
+          title={<PersonCell name={displayName(u)} avatarKey={u.avatarKey} />}
           onClick={() => onView(u)}
           meta={[
             {
@@ -82,43 +86,48 @@ export function UserTable({ roleName, onView, onEdit, onDelete, onResetPassword,
           render: (_: unknown, __: unknown, index: number) =>
             ((props.params?.page ?? 0) * (props.params?.size ?? 20)) + index + 1,
         },
-        { title: 'Tên đăng nhập', dataIndex: 'username', key: 'username', sorter: true, width: 140, render: (u: string) => <span className="code-tag--blue">{u}</span> },
+        { title: 'Tên đăng nhập', dataIndex: 'username', key: 'username', sorter: true, width: 160, render: (u: string) => <span className="code-tag--blue">{u}</span> },
         {
           title: 'Họ và tên',
           dataIndex: 'fullName',
           key: 'fullName',
           sorter: true,
-          width: 170,
-          render: (name: string, row: User) => (
-            <span className="cell-title-link" onClick={() => onEdit(row)}>
-              {name ? name.replace(/\s*\(.*?\)/g, '') : ''}
-            </span>
-          ),
+          width: 285,
+          render: (_: unknown, u: User) => <PersonCell name={displayName(u)} avatarKey={u.avatarKey} onClick={() => onEdit(u)} />,
         },
         {
           title: 'Email',
           dataIndex: 'email',
           key: 'email',
-          width: 200,
+          sorter: true,
+          width: 170,
           ellipsis: true,
           render: (email?: string) => email || <span style={{ color: '#94a3b8' }}>Chưa có</span>,
         },
         {
           title: 'Vai trò người dùng',
           dataIndex: 'roles',
-          width: 250,
+          key: 'roles',
+          sorter: true,
+          width: 220,
           render: (roles: User['roles']) => (
-            <Space size={4} wrap>
-              {roles.map((r) => (
-                <Tag key={r}>{roleName(r)}</Tag>
-              ))}
+            // Nhiều vai trò: hiện vai trò đầu và "+n", rê chuột xem đủ, để mọi hàng cao bằng nhau
+            <Space size={4}>
+              {roles.slice(0, 1).map((r) => <Tag key={r}>{roleName(r)}</Tag>)}
+              {roles.length > 1 && (
+                <Tooltip title={roles.map(roleName).join(', ')}>
+                  <Tag>+{roles.length - 1}</Tag>
+                </Tooltip>
+              )}
             </Space>
           ),
         },
         {
-          title: 'Trạng thái hoạt động',
+          title: 'Trạng thái',
           dataIndex: 'active',
-          width: 160,
+          key: 'active',
+          sorter: true,
+          width: 165,
           render: (active: boolean) => <StatusBadge status={active ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         },
         {

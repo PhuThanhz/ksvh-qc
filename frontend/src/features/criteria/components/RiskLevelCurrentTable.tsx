@@ -1,3 +1,4 @@
+import { withClientSort } from '@/utils/table-sort'
 import { Flex, Table, Tag, Typography } from 'antd'
 import { RiskLevelTag } from '@/components/data-display/RiskLevelTag'
 import { TableActions } from '@/components/data-display/TableActions'
@@ -53,8 +54,8 @@ export function RiskLevelCurrentTable({
         loading={loading}
         dataSource={[...levels]}
         pagination={false}
-        scroll={{ x: 960 }}
-        columns={[
+        scroll={{ x: 1160 }}
+        columns={withClientSort<RiskLevel>([
           {
             title: '#',
             key: 'index',
@@ -97,7 +98,7 @@ export function RiskLevelCurrentTable({
           {
             title: 'Thời hạn khắc phục',
             dataIndex: 'remediationDays',
-            width: 160,
+            width: 200,
             render: (d: number) => (
               <Tag color={d <= 1 ? 'error' : d <= 7 ? 'warning' : 'blue'} style={{ margin: 0 }}>
                 {d === 0 ? 'Xử lý ngay' : `Trong vòng ${d} ngày`}
@@ -125,7 +126,7 @@ export function RiskLevelCurrentTable({
               />
             ),
           },
-        ]}
+        ], { range: (l) => l.minScore })}
       />
     </TableCard>
   )

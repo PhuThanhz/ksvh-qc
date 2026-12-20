@@ -1,14 +1,16 @@
 import { HomeOutlined, ReloadOutlined, RollbackOutlined } from '@ant-design/icons'
-import { Button, Result, Space } from 'antd'
+import { useQueryClient } from '@tanstack/react-query'
+import { Button, Space } from 'antd'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { ErrorState } from '@/components/feedback/ErrorState'
 
 interface State {
   hasError: boolean
   error: Error | null
 }
 
-class InnerErrorBoundary extends Component<{ children: ReactNode; onBack: () => void; onHome: () => void }, State> {
+class InnerErrorBoundary extends Component<{ children: ReactNode; onRetry: () => void; onBack: () => void; onHome: () => void }, State> {
   override state: State = { hasError: false, error: null }
 
   static getDerivedStateFromError(error: Error): State {
@@ -20,55 +22,30 @@ class InnerErrorBoundary extends Component<{ children: ReactNode; onBack: () => 
   }
 
   private handleRetry = () => {
+    this.props.onRetry()
     this.setState({ hasError: false, error: null })
   }
 
   override render() {
     if (this.state.hasError) {
       return (
-        <div style={{ padding: '32px 16px', display: 'flex', justifyContent: 'center' }}>
-          <Result
-            status="500"
-            title="Trang gặp sự cố"
-            subTitle={
-              <div>
-                <p style={{ marginBottom: 8 }}>Hệ thống gặp sự cố khi hiển thị nội dung trang này. Khung điều hướng vẫn hoạt động bình thường.</p>
-                {this.state.error?.message && (
-                  <div
-                    style={{
-                      display: 'inline-block',
-                      fontSize: 12,
-                      fontFamily: 'monospace',
-                      color: 'var(--app-danger, #ff4d4f)',
-                      background: 'rgba(255, 77, 79, 0.08)',
-                      border: '1px solid rgba(255, 77, 79, 0.2)',
-                      padding: '4px 10px',
-                      borderRadius: 6,
-                      maxWidth: 600,
-                      wordBreak: 'break-word',
-                      textAlign: 'left',
-                    }}
-                  >
-                    {this.state.error.message}
-                  </div>
-                )}
-              </div>
-            }
-            extra={
-              <Space wrap size="middle">
-                <Button type="primary" icon={<ReloadOutlined />} onClick={this.handleRetry}>
-                  Thử lại
-                </Button>
-                <Button icon={<RollbackOutlined />} onClick={this.props.onBack}>
-                  Về trang trước
-                </Button>
-                <Button icon={<HomeOutlined />} onClick={this.props.onHome}>
-                  Về trang chủ
-                </Button>
-              </Space>
-            }
-          />
-        </div>
+        <ErrorState
+          kind={500}
+          title="Trang này đang gặp sự cố"
+          description={
+            <>
+              Bấm "Thử lại" để tải lại dữ liệu. Các trang khác vẫn dùng bình thường.
+              {this.state.error?.message && <details className="error-state__detail"><summary>Chi tiết lỗi</summary>{this.state.error.message}</details>}
+            </>
+          }
+          extra={
+            <Space wrap size={8} style={{ justifyContent: 'center' }}>
+              <Button type="primary" icon={<ReloadOutlined />} onClick={this.handleRetry}>Thử lại</Button>
+              <Button icon={<RollbackOutlined />} onClick={this.props.onBack}>Về trang trước</Button>
+              <Button icon={<HomeOutlined />} onClick={this.props.onHome}>Về trang chủ</Button>
+            </Space>
+          }
+        />
       )
     }
 
@@ -86,10 +63,13 @@ class InnerErrorBoundary extends Component<{ children: ReactNode; onBack: () => 
 export function ContentErrorBoundary({ children }: { children: ReactNode }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   return (
     <InnerErrorBoundary
       key={location.pathname}
+      // Bỏ dữ liệu đã lưu của trang hỏng để lần thử lại tải mới từ máy chủ
+      onRetry={() => queryClient.removeQueries({ type: 'inactive' })}
       onBack={() => navigate(-1)}
       onHome={() => navigate(location.pathname.startsWith('/qc') ? '/qc' : '/admin')}
     >

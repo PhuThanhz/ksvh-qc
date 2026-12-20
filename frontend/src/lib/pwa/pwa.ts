@@ -33,6 +33,16 @@ export interface PwaState {
   guideOpen: boolean
 }
 
+declare global {
+  interface Window {
+    /** Sự kiện cài tới trước khi ứng dụng tải xong, do đoạn script trong index.html giữ lại. */
+    __ksvhInstallPrompt?: Event
+  }
+}
+
+/** Chờ tín hiệu cài tối đa chừng này sau khi bấm (Chrome chỉ cho mở hộp thoại trong vài giây sau cú bấm). */
+const PROMPT_WAIT_MS = 1500
+
 let deferredPrompt: BeforeInstallPromptEvent | null = null
 const listeners = new Set<() => void>()
 
@@ -82,8 +92,21 @@ export function getPwaState(): PwaState {
   return state
 }
 
+function waitForPrompt(): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('beforeinstallprompt', finish)
+      resolve()
+    }
+    const timer = window.setTimeout(finish, PROMPT_WAIT_MS)
+    window.addEventListener('beforeinstallprompt', finish)
+  })
+}
+
 /** Mở hộp thoại cài của trình duyệt nếu có; không có (iPhone/iPad, Safari, Firefox) thì mở bảng hướng dẫn. */
 export async function requestInstall(): Promise<void> {
+  if (!deferredPrompt && state.platform === 'chromium') await waitForPrompt()
   if (!deferredPrompt) {
     setState({ guideOpen: true })
     return
@@ -91,8 +114,12 @@ export async function requestInstall(): Promise<void> {
   const promptEvent = deferredPrompt
   deferredPrompt = null
   setState({ canPrompt: false })
-  await promptEvent.prompt()
-  await promptEvent.userChoice
+  try {
+    await promptEvent.prompt()
+    await promptEvent.userChoice
+  } catch {
+    setState({ guideOpen: true }) // trình duyệt từ chối mở hộp thoại
+  }
 }
 
 export function closeInstallGuide(): void {
@@ -125,7 +152,8 @@ function registerServiceWorker() {
 }
 
 export function initPwa(): void {
-  state = { ...state, platform: detectPlatform(), isStandalone: detectStandalone() }
+  deferredPrompt = (window.__ksvhInstallPrompt as BeforeInstallPromptEvent | undefined) ?? null
+  state = { ...state, platform: detectPlatform(), isStandalone: detectStandalone(), canPrompt: deferredPrompt !== null }
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault() // tự hiện nút "Cài ứng dụng" của mình thay cho thanh gợi ý mặc định

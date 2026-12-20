@@ -5,19 +5,25 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.ksvh.qc.employee.api.EmployeeContactInfo;
 import vn.ksvh.qc.employee.api.EmployeeLookupApi;
 import vn.ksvh.qc.notification.domain.*;
 import vn.ksvh.qc.notification.dto.NotificationPreferenceRequest;
 import vn.ksvh.qc.notification.dto.NotificationPreferenceResponse;
 import vn.ksvh.qc.security.CurrentUser;
+import vn.ksvh.qc.security.permission.RoleCodes;
 import vn.ksvh.qc.user.api.UserAccountApi;
 import vn.ksvh.qc.user.api.UserSummary;
 
 import tools.jackson.databind.json.JsonMapper;
 import vn.ksvh.qc.notification.push.WebPushService;
+import vn.ksvh.qc.notification.telegram.TelegramMessageFormatter;
+import vn.ksvh.qc.notification.telegram.TelegramService;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -37,7 +43,19 @@ public class NotificationDispatchService {
     private final UserAccountApi userAccountApi;
     private final EmployeeLookupApi employeeLookupApi;
     private final WebPushService webPushService;
+    private final TelegramService telegramService;
+    private final TelegramMessageFormatter telegramFormatter;
     private final JsonMapper jsonMapper;
+    private final PlatformTransactionManager transactionManager;
+
+    public record DispatchQueued(Long id) {}
+
+    @Async
+    @TransactionalEventListener
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void sendQueued(DispatchQueued event) {
+        dispatchRepository.lockRetryable(event.id()).ifPresent(this::sendSingle);
+    }
 
     @Async
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -74,6 +92,11 @@ public class NotificationDispatchService {
                         WebPushNotificationSender.recipientOf(deviceId), title, payload);
             }
         }
+
+        if (!user.hasRole(RoleCodes.EXECUTIVE) && telegramService.canReceive(userId)) {
+            createAndSend(notificationId, userId, TelegramNotificationSender.CHANNEL,
+                    TelegramNotificationSender.recipientOf(userId), title, telegramFormatter.format(title, body));
+        }
     }
 
     /** Nội dung tin đẩy (JSON, được mã hoá trước khi gửi). Thân tin rút gọn cho vừa màn hình khoá. */
@@ -100,7 +123,9 @@ public class NotificationDispatchService {
             if (sender.supports(dispatch.getChannel())) {
                 try {
                     sender.send(dispatch);
-                    dispatch.markSent();
+                    if (!"CANCELLED".equals(dispatch.getStatus())) {
+                        dispatch.markSent();
+                    }
                 } catch (Exception ex) {
                     log.error("Failed to send notification via {}: {}", dispatch.getChannel(), ex.getMessage());
                     dispatch.markFailed(ex.getMessage());
@@ -112,14 +137,13 @@ public class NotificationDispatchService {
     }
 
     @Scheduled(cron = "0 */5 * * * *")
-    @Transactional
     public void retryFailedDispatches() {
-        List<NotificationDispatch> pendings = dispatchRepository
-                .findTop20ByStatusInAndRetryCountLessThanOrderByCreatedAtAsc(List.of("FAILED", "PENDING"), 3);
-        if (!pendings.isEmpty()) {
-            log.info("Retrying {} pending/failed notification dispatches", pendings.size());
-            for (NotificationDispatch d : pendings) {
-                sendSingle(d);
+        var transaction = new TransactionTemplate(transactionManager);
+        for (Long id : dispatchRepository.findRetryableIds()) {
+            try {
+                transaction.executeWithoutResult(status -> dispatchRepository.lockRetryable(id).ifPresent(this::sendSingle));
+            } catch (RuntimeException ex) {
+                log.warn("Could not retry notification dispatch #{}", id, ex);
             }
         }
     }

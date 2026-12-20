@@ -56,7 +56,8 @@ export const Sidebar = memo(function Sidebar({ menu, onSelect, collapsed = false
   const { items, activeGroup, selected } = useMemo(() => {
     const visible = menu.filter((m) => allows(m.access))
     const current = visible
-      .filter((m) => pathname === m.path || pathname.startsWith(`${m.path}/`))
+      // Mục cha của mục khác (Tổng quan = /admin) chỉ sáng khi đúng trang đó, không sáng nhầm ở trang ngoài menu.
+      .filter((m) => pathname === m.path || (pathname.startsWith(`${m.path}/`) && !visible.some((o) => o.path.startsWith(`${m.path}/`))))
       .sort((a, b) => b.path.length - a.path.length)[0]
 
     const menuItems: MenuItem[] = []

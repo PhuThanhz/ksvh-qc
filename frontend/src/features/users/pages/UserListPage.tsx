@@ -85,7 +85,6 @@ export function UserListPage() {
   return (
     <PageContainer
       title="Tài khoản người dùng"
-      subtitle="Quản lý danh sách tài khoản truy cập hệ thống, phân quyền vai trò và trạng thái hoạt động"
       headerExtra={<UserExcelActions />}
       extra={
         <ProtectedAction access={PERMISSIONS.USER.MANAGE}>

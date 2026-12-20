@@ -1,4 +1,5 @@
-import { EditOutlined, IdcardOutlined, ShopOutlined, SolutionOutlined } from '@ant-design/icons'
+import { ViewableAvatar } from '@/components/data-display/ViewableAvatar'
+import { EditOutlined, IdcardOutlined } from '@ant-design/icons'
 import { Button, Tag } from 'antd'
 import { StatusBadge, type BadgeTone } from '@/components/data-display/StatusBadge'
 import { DetailModal, type DetailField } from '@/components/feedback/DetailModal'
@@ -21,8 +22,6 @@ export function EmployeeDetailModal({ open, employee, onClose, onEdit }: Employe
   if (!employee) return null
 
   const fields: DetailField[] = [
-    { label: 'Mã nhân viên', value: employee.employeeCode },
-    { label: 'Họ và tên', value: employee.fullName },
     { label: 'Chức danh', value: employee.jobTitle ?? '—' },
     { label: 'Đơn vị trực thuộc', value: employee.orgUnitName ?? '—' },
     { label: 'Số điện thoại', value: employee.phone ?? '—' },
@@ -30,10 +29,6 @@ export function EmployeeDetailModal({ open, employee, onClose, onEdit }: Employe
     {
       label: 'Tài khoản người dùng',
       value: employee.username ? <Tag>{employee.username}</Tag> : 'Chưa liên kết',
-    },
-    {
-      label: 'Trạng thái',
-      value: <StatusBadge status={employee.active ? 'active' : 'inactive'} meta={ACTIVE_META} />,
     },
   ]
 
@@ -56,15 +51,11 @@ export function EmployeeDetailModal({ open, employee, onClose, onEdit }: Employe
       title="Chi tiết nhân viên"
       icon={<IdcardOutlined />}
       hero={{
-        avatar: employee.fullName.trim().split(/\s+/).at(-1)?.charAt(0).toUpperCase(),
+        avatar: <ViewableAvatar avatarKey={employee.avatarKey} name={employee.fullName} className="detail-hero__person" />,
         eyebrow: 'Hồ sơ nhân viên',
         title: employee.fullName,
         status: <StatusBadge status={employee.active ? 'active' : 'inactive'} meta={ACTIVE_META} />,
-        chips: [
-          { icon: <IdcardOutlined />, label: employee.employeeCode },
-          ...(employee.jobTitle ? [{ icon: <SolutionOutlined />, label: employee.jobTitle }] : []),
-          ...(employee.orgUnitName ? [{ icon: <ShopOutlined />, label: employee.orgUnitName }] : []),
-        ],
+        chips: [{ icon: <IdcardOutlined />, label: employee.employeeCode }],
       }}
       audit={{ createdAt: formatDateTime(employee.createdAt) }}
       fields={fields}

@@ -34,7 +34,7 @@ Hệ thống Quản lý và Kiểm soát Vận hành (KSVH QC) chuẩn hoá toà
 - **Người thực hiện:** Quản lý KSVH (`KSVH_MANAGER`).
 - **Thao tác:**
   1. Nhận thông báo chuông hoặc email về kế hoạch mới chờ duyệt.
-  2. Vào chi tiết kế hoạch kiểm tra để xem danh sách nhà hàng và chuyên viên được phân công.
+  2. Ở tab **Chờ duyệt**, bấm **Xem và duyệt** để xem tóm tắt (số nhà hàng, việc của từng chuyên viên, nơi còn lỗi cũ) và cảnh báo nếu ngày dự kiến đã qua.
   3. Chọn **Phê duyệt**: Hệ thống tự động tạo toàn bộ các phiếu kiểm tra định kỳ tương ứng cho các chuyên viên.
   4. Hoặc chọn **Từ chối**: Nhập lý do từ chối để Trưởng nhóm điều chỉnh lại.
 
@@ -42,8 +42,8 @@ Hệ thống Quản lý và Kiểm soát Vận hành (KSVH QC) chuẩn hoá toà
 - **Người thực hiện:** Chuyên viên KSVH (`KSVH_INSPECTOR`).
 - **Thao tác trên điện thoại di động (`/qc`):**
   1. Đăng nhập vào hệ thống trên trình duyệt Safari / Chrome.
-  2. Tại trang chủ mobile, chọn phiếu kiểm tra được phân công.
-  3. **Check-in GPS:** Bấm nút check-in; hệ thống tự động đo khoảng cách thực tế giữa vị trí chuyên viên và toạ độ nhà hàng. Chuyên viên chỉ được chấm điểm khi nằm trong bán kính cho phép.
+  2. Mở **Việc của tôi → Nhận việc** và xác nhận phiếu được phân công. Phiếu chuyển sang **Đã nhận** để mở lại khi tới nhà hàng.
+  3. **Check-in GPS:** Khi tới nhà hàng, mở phiếu, bấm **Lấy vị trí GPS**, rồi **Đo lại GPS để xác nhận**. Xem điểm trên bản đồ, khoảng cách đến nhà hàng và sai số lần đo mới. Chọn **Đo lại GPS** nếu vị trí chưa đúng hoặc **Xác nhận vị trí và bắt đầu** nếu đã đúng. Vị trí ngoài bán kính vẫn cho bắt đầu và được ghi trên biên bản. Nếu GPS yếu hoặc thiết bị không cấp vị trí, có thể thử lại hoặc xác nhận bắt đầu với trạng thái **Chưa xác minh vị trí**. Phiếu từ xa bắt đầu mà không cần GPS.
   4. **Chấm điểm tiêu chí:** Lướt qua từng nhóm tiêu chí. Với tiêu chí KHÔNG ĐẠT:
      - Chọn mức độ vi phạm.
      - Chụp ảnh bằng chứng trực tiếp bằng camera điện thoại. Hệ thống tự động gắn watermark (thời gian thực, toạ độ GPS, tên chuyên viên và tên nhà hàng).
@@ -57,7 +57,8 @@ Hệ thống Quản lý và Kiểm soát Vận hành (KSVH QC) chuẩn hoá toà
   1. Cửa hàng trưởng nhận thông báo biên bản kiểm tra mới.
   2. Có thời hạn **24 giờ** để xem xét từng lỗi vi phạm:
      - Nếu đồng ý: Bấm **Xác nhận lỗi**.
-     - Nếu không đồng ý: Bấm **Khiếu nại**, nhập lý do, đính kèm ảnh phản biện và chọn Hội đồng thẩm định từ 2 đến 5 người (bắt buộc gồm đại diện KSVH và OBM, loại trừ chuyên viên đã chấm).
+     - Nếu không đồng ý: Bấm **Khiếu nại**, nhập lý do và đính kèm ảnh phản biện. Hệ thống tự mời OBM phụ trách và Trưởng nhóm KSVH. Trưởng nhóm hoặc Quản lý KSVH có thể mời thêm người, tối đa 5 người trong hội đồng.
+     - Từ 24 giờ sau khi nộp biên bản, lúc 08:00 mỗi sáng app nhắc Cửa hàng trưởng nếu nhà hàng còn lỗi chờ phản hồi. Bấm thông báo để mở danh sách lỗi và xử lý.
   3. **Thẩm định khiếu nại:** Từng thẩm định viên vào tab "Chờ tôi thẩm định" để bỏ phiếu:
      - 100% đồng thuận Bỏ lỗi $\rightarrow$ Lỗi được huỷ bỏ, tiêu chí chuyển thành ĐẠT.
      - 100% đồng thuận Giữ lỗi $\rightarrow$ Lỗi được giữ nguyên, tiếp tục quy trình khắc phục.
@@ -69,7 +70,7 @@ Hệ thống Quản lý và Kiểm soát Vận hành (KSVH QC) chuẩn hoá toà
 - **Thao tác:**
   1. Cửa hàng trưởng cập nhật Phương án khắc phục và tải lên Ảnh bằng chứng đã hoàn thành trước thời hạn quy định (M1: 7 ngày, M2: 5 ngày, M3: 3 ngày, M4: 1 ngày).
   2. Bấm **Nộp kết quả khắc phục**.
-  3. Chuyên viên KSVH kiểm tra bằng chứng (hoặc tạo phiếu Nghiệm thu `VERIFICATION` để tái kiểm tra thực tế):
+  3. Chuyên viên KSVH kiểm tra bằng chứng và nghiệm thu trên lỗi được giao. Nếu cần tái kiểm tra bằng phiếu `VERIFICATION`, người có quyền lập kế hoạch tạo và phân công phiếu cho chuyên viên:
      - **Nghiệm thu ĐẠT:** Lỗi được đóng (`CLOSED`).
      - **Nghiệm thu CHƯA ĐẠT:** Hệ thống tự động ghi nhận thêm 1 lần tần suất vi phạm và mở chu kỳ khắc phục mới.
   4. Nếu quá hạn khắc phục mà nhà hàng chưa hoàn thành, hệ thống tự động cộng +1 lần tần suất vi phạm.
@@ -86,3 +87,22 @@ Hệ thống Quản lý và Kiểm soát Vận hành (KSVH QC) chuẩn hoá toà
      - Tải PDF Biên bản vi phạm đặc biệt nghiêm trọng M4 để trình Ban Giám đốc xử lý khẩn cấp.
   6. **Hồ sơ rủi ro Nhà hàng:** Xem lịch sử nâng/hạ mức của từng tiêu chí và ngày dự kiến được hạ mức.
   7. **Nhật ký hệ thống (Audit Log):** Tra cứu toàn bộ lịch sử các thao tác nhạy cảm trên hệ thống với đầy đủ thông tin IP, thời gian và dữ liệu chi tiết.
+
+## 3. Nhóm Telegram
+
+| Tên nhóm | Thành viên | Tin bot gửi |
+|---|---|---|
+| **KSVH Phân công** | Trưởng nhóm, Chuyên viên | 07:30, lịch kiểm tra trong ngày và phiếu trễ hạn. |
+| **KSVH Phê duyệt** | Trưởng nhóm, Quản lý KSVH | Ngay khi có kế hoạch chờ duyệt, khiếu nại mới hoặc khiếu nại cần họp. |
+| **KSVH Khắc phục** | OBM, Quản lý KSVH | 08:00, lỗi quá hạn và lỗi đến hạn ngày mai. Lỗi M4 báo ngay khi biên bản được nộp. |
+
+Lỗi vừa quá hạn chỉ được báo một lần trong buổi sáng; tin riêng ghi luôn hạn khắc phục mới.
+
+Cửa hàng trưởng nhận tin riêng nếu đã kết nối bot trong **Cài đặt thông báo → Telegram**. Ban Giám đốc nhận cảnh báo M4 trong app và qua email. Mở app để duyệt kế hoạch, phản hồi biên bản hoặc xử lý khiếu nại.
+
+**Quản trị kết nối nhóm**
+
+1. Tạo nhóm và thêm đúng thành viên theo bảng. Quản trị hệ thống mở **Quản trị hệ thống → Nhóm Telegram**.
+2. Bấm **Kết nối** ở thẻ tương ứng. Quét QR hoặc bấm **Mở Telegram**, chọn nhóm và thêm bot. Mã được dùng một lần trong 10 phút.
+3. Khi thẻ hiện **Đã kết nối**, bấm **Gửi thử** và kiểm tra tin xuất hiện đúng nhóm. Dùng **Ngắt kết nối** để dừng tin nhóm. Nếu Telegram đã xoá bot khỏi nhóm, kết nối lại từ app.
+4. Xoá thành viên trực tiếp trong Telegram khi người đó chuyển bộ phận hoặc nghỉ việc.
