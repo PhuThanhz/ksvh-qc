@@ -134,6 +134,7 @@ export const findingsApi = {
     status?: FindingStatus
     page?: number
     size?: number
+    sort?: string
   }) => api.get<FindingPageResponse>(PATH.findings, { params }).then(data),
   get: (id: Id) => api.get<FindingResponse>(PATH.finding(id)).then(data),
   confirm: (id: Id) => api.post<FindingResponse>(PATH.findingConfirm(id)).then(data),

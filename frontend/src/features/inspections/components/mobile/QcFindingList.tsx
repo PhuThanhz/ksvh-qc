@@ -1,7 +1,9 @@
 import { CloseOutlined } from '@ant-design/icons'
 import { Pagination } from 'antd'
 import { lazy, Suspense, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { FindingFilterSheet, type FindingSubFilters } from './FindingFilterSheet'
+import { byUrgency, STORE_FINDING_GROUPS, storeGroupOf, type StoreFindingGroup } from './findingGroups'
 import { MobileFindingCard } from './MobileFindingCard'
 import { QcListSearch } from './QcListSearch'
 import { dueInfo } from './taskDue'
@@ -10,7 +12,7 @@ import type { FindingActionType } from '@/features/inspections/components/Findin
 import type { FindingResponse } from '@/features/inspections/inspection.types'
 import { foldSearchText, matchesSearch } from '@/utils/search-text'
 
-type FindingTab = 'urgent' | 'pending' | 'overdue' | 'all'
+type FindingTab = 'urgent' | 'pending' | 'overdue' | 'all' | StoreFindingGroup
 
 interface Props {
   findings: FindingResponse[]
@@ -18,6 +20,8 @@ interface Props {
   canRespond: boolean
   canRemediate: boolean
   canVerify: boolean
+  /** Chia nhóm theo việc của Cửa hàng trưởng. */
+  storeView?: boolean
   onAction: (finding: FindingResponse, action: FindingActionType) => void
   onRetry?: () => void
   loadMore?: () => void
@@ -29,10 +33,16 @@ const DEFAULT_SUB: FindingSubFilters = { risk: 'ALL', due: 'ALL', restaurantName
 const OPEN_STATES = new Set(['OPEN', 'CONFIRMED', 'REMEDIATING'])
 const WAITING_STATES = new Set(['APPEALED', 'APPEAL_MEETING', 'PENDING_VERIFICATION'])
 const isOpen = (f: FindingResponse) => f.status !== 'CLOSED' && f.status !== 'DISMISSED'
+const KSVH_TABS: readonly { key: FindingTab; label: string; empty?: string }[] = [
+  { key: 'urgent', label: 'Cần xử lý' },
+  { key: 'pending', label: 'Đang chờ' },
+  { key: 'overdue', label: 'Quá hạn', empty: 'Không có lỗi quá hạn' },
+  { key: 'all', label: 'Tất cả' },
+]
 const FindingDetailModal = lazy(() => import('../FindingDetailModal').then((m) => ({ default: m.FindingDetailModal })))
 
-export function QcFindingList({ findings, loading, canRespond, canRemediate, canVerify, onAction, onRetry, loadMore, loadingMore }: Props) {
-  const [tab, setTab] = useState<FindingTab>('urgent')
+export function QcFindingList({ findings, loading, canRespond, canRemediate, canVerify, storeView = false, onAction, onRetry, loadMore, loadingMore }: Props) {
+  const [params, setParams] = useSearchParams()
   const [keyword, setKeyword] = useState('')
   const [sub, setSub] = useState<FindingSubFilters>(DEFAULT_SUB)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -41,7 +51,12 @@ export function QcFindingList({ findings, loading, canRespond, canRemediate, can
   const topRef = useRef<HTMLDivElement>(null)
 
   const update = (next: FindingSubFilters) => { setSub(next); setPage(1) }
-  const reset = () => { update(DEFAULT_SUB); setKeyword(''); setTab('all') }
+  const setTab = (next: FindingTab) => setParams((prev) => {
+    const query = new URLSearchParams(prev)
+    query.set('group', next)
+    return query
+  }, { replace: true, flushSync: true })
+  const reset = () => { update(DEFAULT_SUB); setKeyword(''); if (!storeView) setTab('all') }
   const restaurants = [...new Set(findings.flatMap((f) => f.restaurantName ? [f.restaurantName] : []))].sort((a, b) => a.localeCompare(b, 'vi'))
   const query = foldSearchText(keyword)
   const base = findings.filter((f) => {
@@ -54,16 +69,20 @@ export function QcFindingList({ findings, loading, canRespond, canRemediate, can
     }
     return matchesSearch(query, String(f.id), `#${f.id}`, f.restaurantName, f.criterionName, f.criterionCode, f.inspectionCode, f.description)
   })
-  const actionable = [...base].sort((a, b) =>
-    (a.deadlineDate ?? '9999').localeCompare(b.deadlineDate ?? '9999')
-      || (b.riskLevelCode ?? '').localeCompare(a.riskLevelCode ?? ''),
-  )
-  const groups = {
+  const actionable = [...base].sort(byUrgency)
+  const groups: Record<FindingTab, FindingResponse[]> = {
+    respond: [], remediate: [], waiting: [], done: [],
     urgent: actionable.filter((f) => OPEN_STATES.has(f.status) || (canVerify && f.status === 'PENDING_VERIFICATION')),
     pending: actionable.filter((f) => WAITING_STATES.has(f.status)),
     overdue: actionable.filter((f) => isOpen(f) && dueInfo(f.deadlineDate).tone === 'overdue'),
     all: base,
   }
+  if (storeView) for (const f of actionable) groups[storeGroupOf(f.status)].push(f)
+  // Lỗi đã xong không còn hạn: xếp lỗi mới nhất trước.
+  groups.done.sort((a, b) => b.id - a.id)
+  const tabs: readonly { key: FindingTab; label: string; empty?: string }[] = storeView ? STORE_FINDING_GROUPS : KSVH_TABS
+  const tab = tabs.find(({ key }) => key === params.get('group'))?.key
+    ?? (storeView ? STORE_FINDING_GROUPS.find(({ key }) => groups[key].length > 0)?.key ?? 'respond' : 'urgent')
   const displayed = groups[tab]
   const safePage = Math.min(page, Math.max(1, Math.ceil(displayed.length / PAGE_SIZE)))
   const paged = displayed.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
@@ -72,17 +91,11 @@ export function QcFindingList({ findings, loading, canRespond, canRemediate, can
     ...(sub.due !== 'ALL' ? [{ key: 'due', label: sub.due === 'OVERDUE' ? 'Quá hạn' : 'Sắp hết hạn' }] as const : []),
     ...(sub.restaurantName !== 'ALL' ? [{ key: 'restaurantName', label: sub.restaurantName }] as const : []),
   ]
-  const tabs = [
-    { key: 'urgent', label: 'Cần xử lý' },
-    { key: 'pending', label: 'Đang chờ' },
-    { key: 'overdue', label: 'Quá hạn' },
-    { key: 'all', label: 'Tất cả' },
-  ] as const
 
   return (
     <div ref={topRef} className="qc-results">
       <div className="qc-task-filter">
-        <QcListSearch label="Tìm lỗi vi phạm" placeholder="Nhà hàng, mã lỗi" value={keyword}
+        <QcListSearch label="Tìm lỗi vi phạm" placeholder={storeView ? 'Tên lỗi, mã lỗi' : 'Nhà hàng, mã lỗi'} value={keyword}
           onChange={(value) => { setKeyword(value); setPage(1) }}
           filterCount={tags.length} onFilter={() => setSheetOpen(true)}
         />
@@ -100,7 +113,7 @@ export function QcFindingList({ findings, loading, canRespond, canRemediate, can
           </div>
         )}
         <span className="qc-result-announcement" aria-live="polite">
-          {loading ? 'Đang tải lỗi vi phạm…' : `${displayed.length} lỗi vi phạm${loadMore ? ' gần nhất' : ''}`}
+          {loading ? 'Đang tải lỗi vi phạm…' : `${displayed.length} lỗi vi phạm${loadMore && (!storeView || tab === 'done') ? ' gần nhất' : ''}`}
         </span>
       </div>
       {paged.length > 0 && (
@@ -111,10 +124,10 @@ export function QcFindingList({ findings, loading, canRespond, canRemediate, can
       )}
       {!loading && paged.length === 0 && (
         <div className="qc-list-state">
-          <strong>{onRetry ? 'Không tải được lỗi vi phạm' : !query && !tags.length && tab === 'overdue' ? 'Không có lỗi quá hạn' : 'Không có lỗi phù hợp'}</strong>
+          <strong>{onRetry ? 'Không tải được lỗi vi phạm' : (!query && !tags.length && tabs.find(({ key }) => key === tab)?.empty) || 'Không có lỗi phù hợp'}</strong>
           {onRetry
             ? <button type="button" className="qc-plain-action" onClick={onRetry}>Thử lại</button>
-            : <button type="button" className="qc-plain-action" onClick={reset}>Xem tất cả lỗi</button>}
+            : (!storeView || query || tags.length > 0) && <button type="button" className="qc-plain-action" onClick={reset}>{storeView ? 'Xóa bộ lọc' : 'Xem tất cả lỗi'}</button>}
         </div>
       )}
       {displayed.length > PAGE_SIZE && (
@@ -123,7 +136,7 @@ export function QcFindingList({ findings, loading, canRespond, canRemediate, can
             onChange={(next) => { setPage(next); topRef.current?.scrollIntoView({ block: 'start' }) }} />
         </div>
       )}
-      {loadMore && <button type="button" className="qc-load-more" onClick={loadMore} disabled={loadingMore}>
+      {loadMore && (!storeView || tab === 'done') && <button type="button" className="qc-load-more" onClick={loadMore} disabled={loadingMore}>
         {loadingMore ? 'Đang tải…' : 'Tải thêm lỗi cũ'}
       </button>}
 

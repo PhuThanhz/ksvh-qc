@@ -283,188 +283,66 @@ tr:hover .perm-cell__plus { opacity: 0.6; }
 }
 
 .sidebar-profile-flyout {
-  width: 272px;
-  background: rgba(255, 255, 255, 0.94);
+  width: 264px;
+  padding: 6px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 1);
-  border-radius: 18px;
-  padding: 12px;
+  box-shadow: 0 16px 40px rgba(8, 15, 40, 0.28), 0 0 0 0.5px rgba(15, 23, 42, 0.1);
   user-select: none;
-  animation: profileFlyoutIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: bottom left;
+  animation: profileFlyoutIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes profileFlyoutIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
 }
 
-.sidebar-profile-flyout__header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 6px 12px;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
-}
+.sidebar-profile-flyout__header { padding: 8px 10px 10px; }
+.sidebar-profile-flyout__name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: #1d1d1f; overflow-wrap: anywhere; }
+.sidebar-profile-flyout__role { font-size: 12px; color: #6e6e73; }
+.sidebar-profile-flyout__divider { height: 0.5px; margin: 5px 10px; background: rgba(60, 60, 67, 0.22); }
 
-.sidebar-profile-flyout__avatar {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
-  color: #ffffff !important;
-  font-weight: 700 !important;
-  font-size: 16px !important;
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
-  border: 2px solid #ffffff;
-  flex-shrink: 0;
-}
-
-.sidebar-profile-flyout__info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.sidebar-profile-flyout__name {
-  font-size: 14px;
-  font-weight: 700;
-  color: #0f172a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  letter-spacing: -0.01em;
-}
-
-.sidebar-profile-flyout__role-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #475569;
-}
-
-.sidebar-profile-flyout__menu {
-  display: flex;
-  flex-direction: column;
-  margin-top: 6px;
-}
-
-/* Mục menu kiểu menu ngữ cảnh iOS: icon trơn, ngăn bằng đường kẻ mảnh, rê chuột chỉ nền xám nhạt */
 .sidebar-profile-flyout__item {
-  position: relative;
   width: 100%;
+  height: 40px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 8px;
-  border-radius: 10px;
+  gap: 11px;
+  padding: 0 8px;
   border: none;
+  border-radius: 10px;
   background: transparent;
-  cursor: pointer;
-  text-align: left;
   font: inherit;
+  text-align: left;
+  cursor: pointer;
   transition: background-color 0.12s ease;
 }
-
-.sidebar-profile-flyout__item + .sidebar-profile-flyout__item::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 40px;
-  right: 8px;
-  height: 1px;
-  background: rgba(15, 23, 42, 0.07);
-}
-
-.sidebar-profile-flyout__item:hover,
-.sidebar-profile-flyout__item--danger:hover {
-  background: rgba(15, 23, 42, 0.045);
-}
-
-.sidebar-profile-flyout__item:hover::before,
-.sidebar-profile-flyout__item:hover + .sidebar-profile-flyout__item::before {
-  opacity: 0;
-}
-
-.sidebar-profile-flyout__item:active {
-  background: rgba(15, 23, 42, 0.08);
-}
-
-.sidebar-profile-flyout__item:focus {
-  outline: none;
-}
-
-.sidebar-profile-flyout__item:focus-visible {
-  outline: 2px solid rgba(0, 122, 255, 0.5);
-  outline-offset: -2px;
-}
+.sidebar-profile-flyout__item:hover { background: rgba(118, 118, 128, 0.12); }
+.sidebar-profile-flyout__item:active { background: rgba(118, 118, 128, 0.2); }
+.sidebar-profile-flyout__item:focus { outline: none; }
+.sidebar-profile-flyout__item:focus-visible { outline: 2px solid rgba(0, 122, 255, 0.5); outline-offset: -2px; }
+.sidebar-profile-flyout__item:disabled { opacity: 0.55; cursor: default; }
 
 .sidebar-profile-flyout__icon {
-  width: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 17px;
-  flex-shrink: 0;
-  color: #475569;
-  background: none;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  font-size: 14px;
+  color: #ffffff;
 }
+.sidebar-profile-flyout__icon--blue { background: linear-gradient(180deg, #4aa5ff, #007aff); }
+.sidebar-profile-flyout__icon--purple { background: linear-gradient(180deg, #c77dee, #a24bd3); }
+.sidebar-profile-flyout__icon--gray { background: linear-gradient(180deg, #a5a5ac, #85858c); }
+.sidebar-profile-flyout__icon--indigo { background: linear-gradient(180deg, #7f7dea, #5856d6); }
+.sidebar-profile-flyout__icon--red { background: linear-gradient(180deg, #ff6961, #ff3b30); }
+.sidebar-profile-flyout__title { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; color: #1d1d1f; }
 
-.sidebar-profile-flyout__icon--theme {
-  color: #475569;
-}
-
-.sidebar-profile-flyout__icon--password {
-  color: #475569;
-}
-
-.sidebar-profile-flyout__icon--profile {
-  color: #475569;
-}
-
-.sidebar-profile-flyout__icon--switch {
-  color: #0b4fd8;
-}
-
-.sidebar-profile-flyout__icon--logout {
-  color: #ef4444;
-}
-
-.sidebar-profile-flyout__text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1;
-  min-width: 0;
-}
-
-.sidebar-profile-flyout__title {
-  font-size: 13.5px;
-  font-weight: 550;
-  color: #0f172a;
-}
-
-.sidebar-profile-flyout__desc {
-  font-size: 11.5px;
-  color: #94a3b8;
-}
-
-.sidebar-profile-flyout__item--danger .sidebar-profile-flyout__title {
-  color: #ef4444;
-}
-
-.sidebar-profile-flyout__item:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
+.sidebar-account-avatar { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 50%; background: rgba(255, 255, 255, 0.22); font-size: 14px; font-weight: 700; color: #ffffff; }
 
 /* Thẻ tài khoản cuối sidebar: không hiện vòng xanh khi bấm chuột, chỉ khi dùng bàn phím */
 .sidebar-account-card:focus {
@@ -472,8 +350,8 @@ tr:hover .perm-cell__plus { opacity: 0.6; }
 }
 
 .sidebar-account-card:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.7);
-  outline-offset: 2px;
+  outline: 1.5px solid rgba(255, 255, 255, 0.45) !important;
+  outline-offset: 0 !important;
 }
 
 /* ---------- Thiết bị đang đăng nhập (trang Hồ sơ cá nhân, dùng cả /admin và /qc) ---------- */

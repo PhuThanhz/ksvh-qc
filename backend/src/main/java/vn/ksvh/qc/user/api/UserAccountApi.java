@@ -28,4 +28,7 @@ public interface UserAccountApi {
 
     /** Người dùng tự đổi email sau khi module auth đã xác minh mã gửi tới email mới. Trùng tài khoản khác → USER_EMAIL_TAKEN. */
     void changeOwnEmail(Long userId, String email);
+
+    /** Người dùng tự đổi ảnh đại diện. Module auth đã xác minh ảnh; {@code null} = gỡ ảnh. */
+    void changeOwnAvatar(Long userId, String avatarKey);
 }

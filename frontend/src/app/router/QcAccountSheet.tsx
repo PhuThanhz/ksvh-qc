@@ -1,6 +1,7 @@
-import { BgColorsOutlined, DashboardOutlined, DownloadOutlined, IdcardOutlined, KeyOutlined, LogoutOutlined, RightOutlined } from '@ant-design/icons'
+import { PictureOutlined, DashboardOutlined, DownloadOutlined, KeyOutlined, RightOutlined } from '@ant-design/icons'
 import { Popup } from 'antd-mobile'
 import type { ReactNode } from 'react'
+import { UserAvatar } from '@/components/data-display/UserAvatar'
 
 interface Props {
   open: boolean
@@ -8,6 +9,7 @@ interface Props {
   displayName: string
   roleLabel: string
   initial: string
+  avatarKey?: string | null
   /** Ẩn mục cài app khi đã chạy ở chế độ app (standalone). */
   showInstall: boolean
   onProfile: () => void
@@ -19,31 +21,31 @@ interface Props {
   onLogout: () => void
 }
 
-interface TileProps {
+interface RowProps {
   icon: ReactNode
-  tone: 'green' | 'purple' | 'amber' | 'blue' | 'indigo'
+  tone: 'purple' | 'gray' | 'blue' | 'indigo'
   label: string
-  sub: string
   onClick: () => void
 }
 
-function Tile({ icon, tone, label, sub, onClick }: TileProps) {
+function Row({ icon, tone, label, onClick }: RowProps) {
   return (
-    <button type="button" className="qc-account__tile" onClick={onClick}>
-      <span className={`qc-account__tile-icon qc-account__tile-icon--${tone}`}>{icon}</span>
-      <span className="qc-account__tile-title">{label}</span>
-      <span className="qc-account__tile-sub">{sub}</span>
+    <button type="button" className="qc-account__row" onClick={onClick}>
+      <span className={`qc-account__row-icon qc-account__row-icon--${tone}`} aria-hidden="true">{icon}</span>
+      <span className="qc-account__row-label">{label}</span>
+      <RightOutlined className="qc-account__chevron" aria-hidden="true" />
     </button>
   )
 }
 
-/** Bảng tài khoản kiểu Apple ID trên /qc: thẻ hồ sơ nổi bật + lưới phím tắt 2 cột + nút đăng xuất. */
+/** Bảng tài khoản trên /qc theo kiểu Cài đặt của iOS: thẻ hồ sơ, một nhóm hàng, rồi Đăng xuất. */
 export function QcAccountSheet({
   open,
   onClose,
   displayName,
   roleLabel,
   initial,
+  avatarKey,
   showInstall,
   onProfile,
   onTheme,
@@ -64,31 +66,23 @@ export function QcAccountSheet({
       <div className="qc-account__handle" aria-hidden />
 
       <button type="button" className="qc-account__card" onClick={onProfile} aria-label="Xem hồ sơ cá nhân">
-        <div className="qc-account__avatar" aria-hidden>
-          {initial}
-          <span className="qc-account__online" />
-        </div>
-        <div className="qc-account__meta">
-          <div className="qc-account__name">{displayName}</div>
-          <span className="qc-account__role-pill">{roleLabel}</span>
-        </div>
-        <RightOutlined className="qc-account__card-chevron" />
+        <UserAvatar avatarKey={avatarKey} initial={initial} className="qc-account__avatar" />
+        <span className="qc-account__meta">
+          <span className="qc-account__name">{displayName}</span>
+          <span className="qc-account__role">{roleLabel}</span>
+        </span>
+        <RightOutlined className="qc-account__chevron" aria-hidden="true" />
       </button>
 
-      <div className="qc-account__grid">
-        <Tile icon={<IdcardOutlined />} tone="green" label="Hồ sơ cá nhân" sub="Thông tin & thiết bị" onClick={onProfile} />
-        <Tile icon={<BgColorsOutlined />} tone="purple" label="Giao diện & Nền" sub="Đổi chủ đề hiển thị" onClick={onTheme} />
-        <Tile icon={<KeyOutlined />} tone="amber" label="Đổi mật khẩu" sub="Bảo mật tài khoản" onClick={onChangePassword} />
-        {showInstall && (
-          <Tile icon={<DownloadOutlined />} tone="blue" label="Cài ứng dụng" sub="Mở nhanh ngoài màn hình" onClick={onInstall} />
-        )}
-        {onOpenAdmin && (
-          <Tile icon={<DashboardOutlined />} tone="indigo" label="Dashboard quản trị" sub="Chuyển sang /admin" onClick={onOpenAdmin} />
-        )}
+      <div className="qc-account__group">
+        <Row icon={<PictureOutlined />} tone="purple" label="Hình nền" onClick={onTheme} />
+        <Row icon={<KeyOutlined />} tone="gray" label="Đổi mật khẩu" onClick={onChangePassword} />
+        {showInstall && <Row icon={<DownloadOutlined />} tone="blue" label="Cài ứng dụng lên máy" onClick={onInstall} />}
+        {onOpenAdmin && <Row icon={<DashboardOutlined />} tone="indigo" label="Cổng quản trị" onClick={onOpenAdmin} />}
       </div>
 
       <button type="button" className="qc-account__logout" onClick={onLogout}>
-        <LogoutOutlined /> Đăng xuất tài khoản
+        Đăng xuất
       </button>
     </Popup>
   )

@@ -1,6 +1,6 @@
 /* ==========================================================================
    TRANG ĐĂNG NHẬP – khung: components/layout/AuthLayout.tsx
-   Ảnh núi sáng + khung kính trắng, ít chữ, một nút xanh. Chữ tối trên kính, chữ trắng trên ảnh.
+   Ảnh sóng xanh đêm (cùng tông với hình nền bên trong app) + khung kính trắng, ít chữ, một nút xanh. Chữ tối trên kính, chữ trắng trên ảnh.
    ========================================================================== */
 .auth-page {
   position: relative;
@@ -12,18 +12,16 @@
   min-height: calc(100vh / var(--app-zoom));
   min-height: calc(100dvh / var(--app-zoom));
   padding: calc(24px + env(safe-area-inset-top)) 16px calc(64px + env(safe-area-inset-bottom));
-  background: #d9bfa6;
+  background: linear-gradient(#0d1636, #1c44ac 55%, #352a98);
   color: #1d1d1f;
 }
-/* Hình nền trôi rất chậm, phủ sương sáng dần về phía chân núi */
+/* Hình nền trôi rất chậm. Ảnh tự dựng cho dự án, không dùng ảnh của bên thứ ba. */
 .auth-page::before {
   content: '';
   position: absolute;
   inset: -4%;
   z-index: -1;
-  background:
-    linear-gradient(rgba(255, 248, 240, 0.12) 35%, rgba(255, 236, 219, 0.5)),
-    url('/backgrounds/day-nui-hoang-hon.webp') center / cover no-repeat;
+  background: url('/backgrounds/dang-nhap-song-dem.webp') center / cover no-repeat;
   animation: auth-drift 40s ease-in-out infinite alternate;
 }
 @keyframes auth-drift { to { transform: scale(1.1) translate(1.5%, -1.5%); } }
@@ -32,8 +30,8 @@
 .auth-card { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 420px;
   padding: 40px 24px 24px;
   border-radius: 32px;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8), 0 30px 80px rgba(60, 35, 15, 0.28);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8), 0 30px 80px rgba(4, 8, 36, 0.45);
   -webkit-backdrop-filter: blur(40px) saturate(170%);
   backdrop-filter: blur(40px) saturate(170%);
 }
@@ -97,15 +95,15 @@
   padding: 0 16px;
   border: none;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.16);
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   backdrop-filter: blur(20px) saturate(170%);
   font: inherit;
   font-size: 13px;
-  color: #3a3a3c;
+  color: #ffffff;
   cursor: pointer;
 }
-.auth-samples:hover { background: rgba(255, 255, 255, 0.8); }
+.auth-samples:hover { background: rgba(255, 255, 255, 0.26); }
 
 @media (min-width: 600px) {
   .auth-card { max-width: 460px; padding: 52px 48px 32px; border-radius: 36px; }

@@ -1,14 +1,24 @@
 import { formatDecimal } from '@/utils/format-number'
 import { RightOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { getScheduleItemTone } from './schedule.utils'
 import { INSPECTION_KIND_LABEL, type MyScheduleItem } from '@/features/inspections/inspection.types'
 
 interface Props {
   items: MyScheduleItem[]
+  /** Cửa hàng trưởng: chỉ mở được biên bản đã chấm xong. */
+  storeView?: boolean
   onOpenInspection: (inspectionId: number) => void
 }
 
-function getStatusBadge(it: MyScheduleItem): { label: string; tone: string } {
+function getStatusBadge(it: MyScheduleItem, storeView: boolean): { label: string; tone: string } {
+  if (storeView) {
+    if (it.inspectionStatus === 'AWAITING_ACK') return { label: 'Chờ bạn xác nhận', tone: 'orange' }
+    if (it.inspectionStatus === 'IN_PROGRESS') return { label: 'Đang kiểm tra', tone: 'orange' }
+    if (!it.inspectionStatus || it.inspectionStatus === 'ASSIGNED') {
+      return it.date < dayjs().format('YYYY-MM-DD') ? { label: 'Chưa kiểm tra', tone: 'gray' } : { label: 'Sắp kiểm tra', tone: 'blue' }
+    }
+  }
   if (it.inspectionStatus === 'COMPLETED') return { label: 'Hoàn thành', tone: 'green' }
   if (it.inspectionStatus === 'AWAITING_ACK') return { label: 'Chờ CHT xác nhận', tone: 'orange' }
   if (it.inspectionStatus === 'SUBMITTED') return { label: 'Đang xử lý lỗi', tone: 'purple' }
@@ -19,14 +29,14 @@ function getStatusBadge(it: MyScheduleItem): { label: string; tone: string } {
 }
 
 /** Danh sách lịch kiểu iOS: bấm cả hàng để mở phiếu, ngày chỉ hiện ở lịch đầu tiên của ngày đó. */
-export function QcScheduleAgenda({ items, onOpenInspection }: Props) {
+export function QcScheduleAgenda({ items, storeView = false, onOpenInspection }: Props) {
   return (
     <div className="qc-list">
       {items.map((it, idx) => {
-        const badge = getStatusBadge(it)
+        const badge = getStatusBadge(it, storeView)
         const day = dayjs(it.date)
         const firstOfDay = items[idx - 1]?.date !== it.date
-        const inspectionId = it.inspectionId
+        const inspectionId = !storeView || getScheduleItemTone(it) === 'done' ? it.inspectionId : null
         const content = (
           <>
             <span className="qc-list__date">

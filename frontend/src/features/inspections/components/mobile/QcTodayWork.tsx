@@ -1,13 +1,14 @@
 import { RightOutlined } from '@ant-design/icons'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { InspectionResponse } from '@/features/inspections/inspection.types'
 import { QcInspectionCard } from './QcInspectionCard'
 import { QcListSearch } from './QcListSearch'
+import { QcOverviewHero } from './QcOverviewHero'
 import { QcSelect } from './QcSelect'
 import { EMPTY_TASK_DETAILS, filterTaskDetails, isAwaitingAcceptance, sortByPriority } from './taskFilters'
+import { cleanDisplayName } from '@/utils/greeting'
 
-const VIETNAM_DAY = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })
 const PAGE_SIZE = 4
 
 const STAGES = [
@@ -22,6 +23,15 @@ const DUE_OPTIONS = [
   { value: 'overdue', label: 'Quá hạn' },
   { value: 'soon', label: 'Trong 3 ngày tới' },
 ]
+
+/** Câu tóm tắt trong lời chào, ưu tiên việc cần làm trước. Chưa tải xong thì không nói gì. */
+function dayMessage(receive?: number, working?: number, done?: number): string | undefined {
+  if (receive === undefined || working === undefined) return undefined
+  if (receive > 0 && working > 0) return `Bạn có ${receive} phiếu chờ nhận và ${working} phiếu đang làm.`
+  if (receive > 0) return `Bạn có ${receive} phiếu mới đang chờ nhận.`
+  if (working > 0) return `Bạn còn ${working} phiếu cần hoàn thành.`
+  return done ? `Bạn đã nộp ${done} phiếu hôm nay. Cảm ơn bạn!` : 'Hiện chưa có việc mới. Chúc bạn một ngày tốt lành!'
+}
 
 type Stage = typeof STAGES[number]['key']
 
@@ -39,16 +49,6 @@ interface Props {
 export function QcTodayWork({ fullName, roleTitle, tasks, submissions, tasksError, submissionsError, onRetryTasks, onRetrySubmissions }: Props) {
   const [params, setParams] = useSearchParams()
   const [limit, setLimit] = useState(PAGE_SIZE)
-  const [dateLabel, setDateLabel] = useState(() => VIETNAM_DAY.format(new Date()))
-  useEffect(() => {
-    const refreshDate = () => setDateLabel(VIETNAM_DAY.format(new Date()))
-    const timer = window.setInterval(refreshDate, 60_000)
-    window.addEventListener('focus', refreshDate)
-    return () => {
-      window.clearInterval(timer)
-      window.removeEventListener('focus', refreshDate)
-    }
-  }, [])
   const lists = {
     receive: tasks?.filter(isAwaitingAcceptance),
     working: tasks?.filter((task) => !isAwaitingAcceptance(task)),
@@ -79,15 +79,9 @@ export function QcTodayWork({ fullName, roleTitle, tasks, submissions, tasksErro
   }
 
   return (
-    <section className="qc-today" aria-labelledby="qc-today-title">
-      <header className="qc-hero">
-        <div className="qc-hero__meta">
-          <span className="qc-hero__chip">{roleTitle}</span>
-          <span className="qc-hero__date">{dateLabel}</span>
-        </div>
-        <h1 id="qc-today-title" className="qc-hero__name">Công việc hôm nay</h1>
-        {fullName && <div className="qc-hero__greeting">{fullName}</div>}
-      </header>
+    <section className="qc-today" aria-label="Công việc hôm nay">
+      <QcOverviewHero fullName={cleanDisplayName(fullName)} roleTitle={roleTitle}
+        message={dayMessage(lists.receive?.length, lists.working?.length, lists.done?.length)} />
 
       <div className="qc-widget qc-today__stages" role="tablist" aria-label="Tiến độ công việc hôm nay">
         {STAGES.map(({ key, label }) => (

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { ChangePasswordModal } from '@/features/auth'
 import { NotificationPreferenceModal } from '@/features/notifications'
+import { AvatarEditor } from '@/features/profile/components/AvatarEditor'
 import { EmailChangeModal } from '@/features/profile/components/EmailChangeModal'
 import { PhoneEditModal } from '@/features/profile/components/PhoneEditModal'
 import { SessionList } from '@/features/profile/components/SessionList'
@@ -11,7 +12,6 @@ import { useProfile } from '@/features/profile/hooks/useProfile'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
 import { getErrorMessage } from '@/lib/http'
-import { roleLabel } from '@/permissions'
 
 type Dialog = 'email' | 'phone' | 'password' | 'notifications' | null
 
@@ -35,18 +35,10 @@ export function ProfilePage() {
             {isLoading || !profile ? (
               <Skeleton active />
             ) : (
+              <>
+              <AvatarEditor profile={profile} notify={{ success: notify.success, error: notify.error }} />
               <Descriptions column={1} size="small" colon={false} labelStyle={{ width: 150 }}>
-                <Descriptions.Item label="Họ và tên">{profile.fullName}</Descriptions.Item>
                 <Descriptions.Item label="Tên đăng nhập">{profile.username}</Descriptions.Item>
-                <Descriptions.Item label="Vai trò">
-                  <Space size={[4, 4]} wrap>
-                    {profile.roles.map((r) => (
-                      <Tag key={r} color="blue">
-                        {roleLabel(r)}
-                      </Tag>
-                    ))}
-                  </Space>
-                </Descriptions.Item>
                 <Descriptions.Item label="Email">
                   <Space wrap>
                     <span>{dash(profile.email)}</span>
@@ -59,6 +51,7 @@ export function ProfilePage() {
                   {profile.resetEmail ?? <Tag color="orange">Chưa có email – hãy thêm để tự lấy lại mật khẩu</Tag>}
                 </Descriptions.Item>
               </Descriptions>
+              </>
             )}
             <Space wrap style={{ marginTop: 16 }}>
               <Button icon={<KeyOutlined />} onClick={() => setDialog('password')}>

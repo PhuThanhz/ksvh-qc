@@ -252,26 +252,11 @@
 .qc-work-card .qc-card__fact { white-space: normal; }
 .qc-work-card > .adm-card-body .qc-link { min-height: 44px; }
 .qc-work-card .qc-card__actions .qc-link { margin-top: 0; }
-.qc-finding-details {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  gap: 5px;
-  padding: 0;
-  margin-top: 5px;
-  border: 0;
-  background: transparent;
-  color: var(--qc-accent);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
 .qc-today {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
-.qc-today .qc-hero { padding-block: 16px; }
 .qc-workbench .qc-today__stages {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -286,7 +271,7 @@
   align-items: flex-start;
   justify-content: center;
   gap: 6px;
-  padding: 10px 16px;
+  padding: 10px 8px 10px clamp(10px, 3.4vw, 16px);
   border: none;
   background: transparent;
   color: var(--ios-label-2);
@@ -295,7 +280,7 @@
   cursor: pointer;
 }
 .qc-today-stage + .qc-today-stage { border-inline-start: 0.5px solid var(--ios-separator); }
-.qc-today-stage span { font-size: 13px; font-weight: 500; }
+.qc-today-stage span { font-size: clamp(11.5px, 3.3vw, 13px); font-weight: 500; white-space: nowrap; }
 .qc-today-stage strong {
   color: var(--ios-label);
   font-size: 26px;
@@ -310,6 +295,17 @@
 .qc-today-stage[aria-selected="true"] span { font-weight: 600; }
 .qc-today-stage:focus-visible { outline: 2px solid var(--qc-accent); outline-offset: -3px; }
 .qc-today__queue { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.qc-today-stage:hover { color: var(--ios-label-2); }
+
+/* Trang chủ Cửa hàng trưởng */
+.qc-hero__place { margin-top: 2px; font-size: 16px; font-weight: 600; color: rgba(255, 255, 255, 0.9); }
+.qc-store-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.qc-store-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
+.qc-store-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; color: var(--ios-label); }
+.qc-store-score { display: flex; align-items: center; gap: 14px; min-height: 56px; margin-top: 6px; color: inherit; }
+.qc-store-score > strong { flex: none; font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--ios-label); font-variant-numeric: tabular-nums; }
+.qc-store-score small { margin-left: 1px; font-size: 17px; font-weight: 600; color: var(--ios-label-2); }
+.qc-store-empty { margin: 8px 0 2px; font-size: 14px; color: var(--ios-label-2); }
 
 .qc-workbench .qc-cal-header { align-items: center; margin-bottom: 0; }
 .qc-workbench .qc-cal-title { white-space: nowrap; }
@@ -322,8 +318,6 @@
   outline-offset: 1px;
 }
 .qc-week-strip--mobile { display: none; }
-.qc-task-sheet .qc-filter-sheet__title { margin: 0; }
-.qc-task-sheet .qc-filter-sheet__close { min-width: 40px; min-height: 40px; }
 .qc-filter-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -331,28 +325,23 @@
   margin-bottom: 14px;
 }
 .qc-filter-field { display: grid; gap: 5px; min-width: 0; color: var(--ios-label-2, rgba(60, 60, 67, 0.62)); font-size: 13px; font-weight: 500; }
-.qc-task-sheet .qc-sheet-list { margin-top: 7px; }
+.qc-filter-sheet .qc-sheet-list { margin-top: 7px; }
+.qc-filter-fields__full { grid-column: 1 / -1; }
+.qc-filter-sheet--dialog .qc-filter-fields { gap: 14px 12px; margin-bottom: 0; }
+.qc-filter-sheet--dialog .qc-select { --ant-select-background-color: #ffffff; background: #ffffff; }
 
-/* ---- Lịch: ít màu, trạng thái chỉ là chấm nhỏ ---- */
+/* ---- Lịch: ít màu, trạng thái là nền màu nhạt, không dùng chấm ---- */
 .qc-workbench .qc-cal-toolbar:last-child { margin-bottom: 0; }
 .qc-workbench .qc-cal-week__pill {
   padding: 6px 10px;
   border-left: none;
-  background: rgba(255, 255, 255, 0.85);
   color: var(--ios-label);
   font-size: 13px;
   font-weight: 500;
 }
-.qc-workbench .qc-cal-week__pill::before {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ios-blue);
-}
-.qc-workbench .qc-cal-pill--active::before { background: #ff9500; }
-.qc-workbench .qc-cal-pill--done::before { background: #34c759; }
+.qc-workbench .qc-cal-week__pill { background: #e6f1ff; }
+.qc-workbench .qc-cal-pill--active { background: #fff1da; }
+.qc-workbench .qc-cal-pill--done { background: #e0f6e7; }
 .qc-workbench .qc-cal-week__pill .qc-kind-tag { order: 1; margin-left: auto; }
 .qc-workbench .qc-kind-tag {
   padding: 0;
@@ -363,7 +352,6 @@
 }
 
 .qc-workbench .qc-cal-badge { height: 16px; padding: 0 5px; gap: 3px; background: transparent; }
-.qc-workbench .qc-cal-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .qc-cal-badge__unit { display: none; }
 
 .qc-agenda__row { min-height: 64px; }
@@ -390,13 +378,6 @@
   font-size: 13px;
 }
 
-.qc-workbench .qc-kanban__col { border: none; border-radius: 20px; background: var(--ios-widget-bg); }
-.qc-workbench .qc-kanban__card { border: none; box-shadow: none; background: var(--ios-fill-2); }
-.qc-workbench .qc-kanban__name { font-size: 15px; font-weight: 600; }
-.qc-workbench .qc-kanban__sub,
-.qc-workbench .qc-kanban__date { font-size: 13px; font-weight: 400; }
-.qc-workbench .qc-kanban__foot { border-top: none; padding-top: 0; }
-.qc-workbench .qc-kanban__score { font-size: 15px; }
 
 /* ---- Ô số liệu: nhãn xám, chỉ biểu tượng có màu nhấn ---- */
 .qc-workbench .qc-kpi-grid { border-radius: 20px; }
@@ -406,7 +387,6 @@
 .qc-workbench .qc-kpi-card__sub { color: var(--ios-label-2); }
 
 /* Thẻ lỗi: "Xem chi tiết" sát hàng nút */
-.qc-finding-details + .qc-card__actions { margin-top: 4px; }
 
 @media (min-width: 700px) {
   .qc-workflow-tab { min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; }
@@ -417,7 +397,6 @@
   .qc-filter-row--schedule .qc-search-bar { grid-column: 1 / -1; }
   .qc-week-strip--mobile { display: block; }
   .qc-week-grid--desktop { display: none; }
-  .qc-workbench .qc-kanban__cards { max-height: none; }
 }
 @media (max-width: 350px) {
   .qc-workbench .qc-cal-nav { gap: 3px; }

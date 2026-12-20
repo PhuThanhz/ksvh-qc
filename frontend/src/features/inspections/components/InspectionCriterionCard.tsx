@@ -29,7 +29,6 @@ interface Props {
   inspectorName?: string
   restaurantName?: string
   gpsCoords?: string
-  readOnly?: boolean
   /** Tô viền đỏ khi bấm Gửi mà tiêu chí này còn thiếu. */
   highlighted?: boolean
 }
@@ -47,7 +46,6 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
   inspectorName,
   restaurantName,
   gpsCoords,
-  readOnly = false,
   highlighted = false,
 }: Props) {
   const photo = usePhotoCapture()
@@ -84,9 +82,7 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
     handleSetEvidence(splitUrls(rating.evidenceUrls).filter((u) => u !== urlToRemove).join(', '))
   }
 
-  const commentPlaceholder = readOnly
-    ? rating.result === 'NA' ? 'Không có lý do' : 'Không có mô tả'
-    : rating.result === 'NA'
+  const commentPlaceholder = rating.result === 'NA'
       ? 'Lý do chọn N/A (bắt buộc: thiết bị cũ, ngoại cảnh...)'
       : item.findingId
         ? 'Lý do nghiệm thu chưa đạt (bắt buộc)...'
@@ -94,7 +90,7 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
 
   const evidenceList = splitUrls(rating.evidenceUrls)
 
-  const missing = readOnly ? null : getMissingRequirement(rating)
+  const missing = getMissingRequirement(rating)
   const showError = highlighted && missing !== null
   // Nhắc bắt buộc luôn hiện khi đã chọn Không đạt / N/A mà còn thiếu; "chưa chấm" chỉ hiện khi bị tô lỗi.
   const showHint = missing !== null && (missing !== 'UNRATED' || showError)
@@ -123,7 +119,7 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
         remediationNote={item.remediationNote}
       />
 
-      <ExecutionResultSegmented value={rating.result} disabled={readOnly} onChange={handleSetResult} />
+      <ExecutionResultSegmented value={rating.result} onChange={handleSetResult} />
 
       {showHint && missing && (
         <div role="alert" className={`ios-criterion__hint${showError ? ' ios-criterion__hint--error' : ''}`}>
@@ -138,7 +134,6 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
             placeholder={commentPlaceholder}
             rows={2}
             autoSize={{ minRows: 2, maxRows: 6 }}
-            readOnly={readOnly}
             value={rating.comment ?? ''}
             onChange={handleSetComment}
           />
@@ -146,7 +141,6 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
           {rating.result === 'FAIL' && (
             <CriterionEvidenceSection
               evidenceList={evidenceList}
-              readOnly={readOnly}
               isBusy={isBusy}
               photoStep={photo.step}
               photoProgress={photo.progress}
@@ -162,7 +156,6 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
 }, (prev, next) =>
   prev.index === next.index &&
   prev.item === next.item &&
-  prev.readOnly === next.readOnly &&
   prev.highlighted === next.highlighted &&
   prev.inspectionId === next.inspectionId &&
   prev.inspectorName === next.inspectorName &&

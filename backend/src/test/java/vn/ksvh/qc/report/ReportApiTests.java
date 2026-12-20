@@ -146,7 +146,7 @@ class ReportApiTests extends ApiTestSupport {
 
     @Test
     void testInspectionPdfExport() throws Exception {
-        byte[] pdf = mvc.perform(get("/api/v1/reports/inspections/" + inspectionId + "/export-pdf").with(as(1L, REPORT_PERMS)))
+        byte[] pdf = mvc.perform(get("/api/v1/reports/inspections/" + inspectionId + "/export-pdf").with(asWithClaims(1L, REPORT_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/pdf"))
                 .andReturn().getResponse().getContentAsByteArray();
@@ -158,7 +158,7 @@ class ReportApiTests extends ApiTestSupport {
 
     @Test
     void testM4AlertPdfExport() throws Exception {
-        byte[] pdf = mvc.perform(get("/api/v1/reports/findings/" + m4FindingId + "/export-m4-pdf").with(as(1L, REPORT_PERMS)))
+        byte[] pdf = mvc.perform(get("/api/v1/reports/findings/" + m4FindingId + "/export-m4-pdf").with(asWithClaims(1L, REPORT_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/pdf"))
                 .andReturn().getResponse().getContentAsByteArray();

@@ -96,9 +96,14 @@ export async function subscribeDevice(publicKey: string, askPermission: boolean)
   return toDevice(sub)
 }
 
-/** Huỷ đăng ký trên trình duyệt; trả về endpoint đã huỷ (để báo server xoá) hoặc null nếu chưa đăng ký. */
+/**
+ * Huỷ đăng ký trên trình duyệt; trả về endpoint đã huỷ (để báo server xoá) hoặc null nếu chưa đăng ký.
+ * Dùng getRegistration (trả lời ngay) thay cho `ready`: máy không có service worker thì không có gì để huỷ, khỏi chờ.
+ */
 export async function unsubscribeDevice(): Promise<string | null> {
-  const sub = await currentSubscription().catch(() => null)
+  if (!hasPushApi()) return null
+  const reg = await navigator.serviceWorker.getRegistration().catch(() => undefined)
+  const sub = await reg?.pushManager.getSubscription().catch(() => null)
   if (!sub) return null
   const endpoint = sub.endpoint
   await sub.unsubscribe().catch(() => false)

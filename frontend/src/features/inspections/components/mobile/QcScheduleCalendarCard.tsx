@@ -16,7 +16,7 @@ const VIEW_MODES: readonly { value: CalendarViewMode; label: string }[] = [
   { value: 'day', label: 'Ngày' },
   { value: 'week', label: 'Tuần' },
   { value: 'month', label: 'Tháng' },
-  { value: 'kanban', label: 'Bảng' },
+  { value: 'kanban', label: 'Kanban' },
   { value: 'agenda', label: 'Danh sách' },
 ]
 
@@ -29,6 +29,8 @@ export interface ScheduleStats {
 
 interface Props {
   viewMode: CalendarViewMode
+  /** Bỏ bảng Kanban (dành cho người chấm) và gọi là "lần kiểm tra". */
+  storeView?: boolean
   onChangeViewMode: (mode: CalendarViewMode) => void
   cursor: Dayjs
   monthCursor: Dayjs
@@ -76,6 +78,7 @@ function getDayTone(items: MyScheduleItem[]): 'done' | 'active' | 'pending' {
 
 export function QcScheduleCalendarCard({
   viewMode,
+  storeView = false,
   onChangeViewMode,
   cursor,
   monthCursor,
@@ -116,11 +119,11 @@ export function QcScheduleCalendarCard({
       </div>
 
       <div className="qc-cal-subline">
-        {stats.total} phiếu · {stats.done} xong · {stats.total - stats.done} chưa xong
+        {stats.total} {storeView ? 'lần kiểm tra' : 'phiếu'} · {stats.done} xong · {stats.total - stats.done} chưa xong
       </div>
 
       <div className="qc-cal-toolbar">
-        <SegmentedTabs label="Chế độ xem lịch" value={viewMode} options={VIEW_MODES} onChange={onChangeViewMode} />
+        <SegmentedTabs label="Chế độ xem lịch" value={viewMode} options={storeView ? VIEW_MODES.filter(({ value }) => value !== 'kanban') : VIEW_MODES} onChange={onChangeViewMode} />
       </div>
 
       {(viewMode === 'day' || viewMode === 'week') && (
@@ -213,10 +216,10 @@ export function QcScheduleCalendarCard({
         <div className="qc-cal-legend">
           <div className="qc-cal-legend__items">
             <span className="qc-cal-legend__item">
-              <span className="qc-cal-legend__bar qc-cal-bar--pending" /> Sắp chấm
+              <span className="qc-cal-legend__bar qc-cal-bar--pending" /> {storeView ? 'Sắp kiểm tra' : 'Sắp chấm'}
             </span>
             <span className="qc-cal-legend__item">
-              <span className="qc-cal-legend__bar qc-cal-bar--active" /> Đang chấm
+              <span className="qc-cal-legend__bar qc-cal-bar--active" /> {storeView ? 'Đang kiểm tra' : 'Đang chấm'}
             </span>
             <span className="qc-cal-legend__item">
               <span className="qc-cal-legend__bar qc-cal-bar--done" /> Đã xong

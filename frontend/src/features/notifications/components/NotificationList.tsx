@@ -90,7 +90,7 @@ export function NotificationList({ onItemClick, fullWidth = false, isLive = fals
           </Text>
           {isLive && (
             <span className="notif-live-pill" title="Đang kết nối nhận thông báo trực tiếp">
-              <span className="notif-live-pill__dot" /> Trực tiếp
+              Trực tiếp
             </span>
           )}
           <Tooltip title="Cài đặt kênh nhận thông báo (thiết bị, Telegram, email)">

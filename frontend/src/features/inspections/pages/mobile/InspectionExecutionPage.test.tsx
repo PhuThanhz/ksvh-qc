@@ -56,7 +56,7 @@ vi.mock('@/features/inspections/hooks/useInspectionData', () => ({
   }),
   useAcceptInspection: () => ({ mutateAsync: acceptInspection }),
   useInspectionCheckin: () => ({ mutateAsync: checkIn }),
-  useInspectionMutations: () => ({ submit: {} }),
+  useInspectionMutations: () => ({ submit: {}, acknowledge: { isPending: false } }),
   useFindings: () => ({}),
 }))
 

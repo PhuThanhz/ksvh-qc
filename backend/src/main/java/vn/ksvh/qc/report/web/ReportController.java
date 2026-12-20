@@ -5,10 +5,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import vn.ksvh.qc.inspection.api.InspectionReadAccessApi;
 import vn.ksvh.qc.report.dto.*;
 import vn.ksvh.qc.report.service.PdfExportService;
 import vn.ksvh.qc.report.service.ReportService;
+import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.security.permission.PermissionCodes;
 import vn.ksvh.qc.shared.excel.ExcelResponses;
 import vn.ksvh.qc.shared.pdf.PdfResponses;
@@ -22,6 +26,7 @@ public class ReportController {
 
     private final ReportService reportService;
     private final PdfExportService pdfExportService;
+    private final InspectionReadAccessApi readAccess;
 
     // 1. Tổng hợp phiếu chấm theo tháng
     @GetMapping("/monthly-summary")
@@ -102,7 +107,11 @@ public class ReportController {
     @GetMapping("/inspections/{id}/export-pdf")
     @PreAuthorize("hasAnyAuthority('" + PermissionCodes.REPORT_READ + "', '" + PermissionCodes.INSPECTION_READ_ALL + "', '" + PermissionCodes.INSPECTION_READ_OWN + "')")
     @Operation(summary = "Xuất PDF phiếu kiểm tra đầy đủ (kèm checkin GPS, kết quả từng tiêu chí và lỗi phát hiện)")
-    public ResponseEntity<byte[]> exportInspectionPdf(@PathVariable Long id) {
+    public ResponseEntity<byte[]> exportInspectionPdf(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        CurrentUser user = CurrentUser.from(jwt);
+        if (!user.has(PermissionCodes.REPORT_READ)) {
+            readAccess.requireInspectionReadable(id, user);
+        }
         byte[] pdf = pdfExportService.generateInspectionPdf(id);
         return PdfResponses.file("Phieu-kiem-tra-" + id, pdf);
     }
@@ -110,7 +119,11 @@ public class ReportController {
     @GetMapping("/findings/{id}/export-m4-pdf")
     @PreAuthorize("hasAnyAuthority('" + PermissionCodes.REPORT_READ + "', '" + PermissionCodes.INSPECTION_READ_ALL + "', '" + PermissionCodes.FINDING_RESPOND + "')")
     @Operation(summary = "Xuất PDF biên bản ghi nhận sự cố / vi phạm đặc biệt nghiêm trọng M4")
-    public ResponseEntity<byte[]> exportM4FindingPdf(@PathVariable Long id) {
+    public ResponseEntity<byte[]> exportM4FindingPdf(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        CurrentUser user = CurrentUser.from(jwt);
+        if (!user.has(PermissionCodes.REPORT_READ)) {
+            readAccess.requireFindingReadable(id, user);
+        }
         byte[] pdf = pdfExportService.generateM4AlertPdf(id);
         return PdfResponses.file("Bien-ban-vi-pham-M4-" + id, pdf);
     }

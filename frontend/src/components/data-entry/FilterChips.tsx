@@ -3,7 +3,6 @@ export interface FilterChipOption<T extends string> {
   label: string
   count?: number
   /** Chấm màu nhỏ trước chữ (vd. mức rủi ro). */
-  dotColor?: string
 }
 
 export interface FilterChipsProps<T extends string> {
@@ -23,7 +22,6 @@ export function FilterChips<T extends string>({ label, value, options, onChange,
       {options.map((opt) => (
         <button key={opt.value} type="button" role="tab" aria-selected={opt.value === value}
           className="ui-chip" onClick={() => onChange(opt.value)}>
-          {opt.dotColor && <i className="ui-chip__dot" style={{ background: opt.dotColor }} aria-hidden="true" />}
           <span>{opt.label}</span>
           {opt.count !== undefined && <span className="ui-count">{opt.count}</span>}
         </button>

@@ -21,7 +21,7 @@ export interface StatusBadgeProps {
 export function StatusBadge({
   status = 'active',
   label,
-  dot = true,
+  dot = false,
   style,
   className = '',
 }: StatusBadgeProps) {

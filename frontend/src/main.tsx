@@ -18,6 +18,8 @@ import '@/styles/qc-workspace.css'
 import '@/styles/qc-execution.css'
 import '@/styles/qc-ios.css'
 import '@/styles/qc-workbench.css'
+import '@/styles/qc-kanban.css'
+import '@/styles/qc-report.css'
 
 dayjs.locale('vi')
 

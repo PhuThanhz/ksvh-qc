@@ -1,4 +1,5 @@
-import { Button, Card } from 'antd-mobile'
+import { Card } from 'antd-mobile'
+import { QcCardFooter } from './QcCardFooter'
 import type { FindingActionType } from '@/features/inspections/components/FindingActionModal'
 import type { FindingResponse } from '@/features/inspections/inspection.types'
 
@@ -28,11 +29,7 @@ export function PendingReviewsCard({ pendingReviews, onOpenAction }: Props) {
               <div className="qc-card__meta">Lỗi #{f.id}</div>
               {f.appealReason && <div className="qc-card__note">Lý do khiếu nại: {f.appealReason}</div>}
             </div>
-            <div className="qc-card__actions">
-              <Button className="qc-btn qc-btn--filled" onClick={() => onOpenAction(f, 'SUBMIT_REVIEW')}>
-                Thẩm định khiếu nại
-              </Button>
-            </div>
+            <QcCardFooter subject={`khiếu nại lỗi #${f.id}`} actions={[{ label: 'Thẩm định', onClick: () => onOpenAction(f, 'SUBMIT_REVIEW') }]} />
           </Card>
         ))}
       </div>

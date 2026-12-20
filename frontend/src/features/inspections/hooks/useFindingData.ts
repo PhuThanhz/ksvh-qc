@@ -44,8 +44,9 @@ export function useFinding(id?: Id) {
   })
 }
 
-export function usePendingReviews() {
+export function usePendingReviews(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: inspectionKeys.pendingReviews(),
     queryFn: () => findingsApi.pendingReviews(),
   })

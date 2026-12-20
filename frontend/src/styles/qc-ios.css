@@ -82,17 +82,26 @@
 .qc-card__divider { height: 0.5px; margin: 12px 0 0; background: var(--ios-separator); }
 .qc-card__score { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* Trạng thái: chữ màu + chấm, không nền */
+/* Trạng thái: viên màu nhạt chữ đậm, KHÔNG dùng chấm tròn */
 .qc-status {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--ios-fill);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
-.qc-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.qc-status.qc-tone--blue { background: #e8eff8; color: #3a6496; }
+.qc-status.qc-tone--green { background: #e8efea; color: #4b6f59; }
+.qc-status.qc-tone--orange { background: #f6eee0; color: #8d6029; }
+.qc-status.qc-tone--red { background: #f7e8e6; color: #a5463f; }
+.qc-status.qc-tone--purple { background: #efeaf4; color: #70558a; }
+.qc-status.qc-tone--gray { background: #ededf0; color: #63656d; }
 
 .qc-tone--blue { color: var(--ios-blue); }
 .qc-tone--green { color: var(--ios-green); }
@@ -104,6 +113,97 @@
 /* Thanh tiến độ mảnh */
 .qc-meter { height: 4px; margin-top: 8px; border-radius: 4px; background: var(--ios-fill); overflow: hidden; }
 .qc-meter__fill { height: 100%; border-radius: 4px; background: var(--ios-blue); }
+.qc-meter__fill--green { background: #6fae86; }
+.qc-meter__fill--orange { background: #d9a45c; }
+.qc-meter__fill--red { background: #d97a73; }
+/* Điểm trên thẻ: cùng độ dịu với nhãn trạng thái */
+.qc-card__score.qc-tone--green { color: #3f7a56; }
+.qc-card__score.qc-tone--orange { color: #9a6a2c; }
+.qc-card__score.qc-tone--red { color: #b04a43; }
+
+/* ---- Thẻ phiếu / thẻ lỗi: hàng trạng thái, logo + nhà hàng, kết quả, chân thẻ ---- */
+.qc-card__bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; font-size: 13px; }
+.qc-card__bar .qc-card__fact { font-weight: 500; white-space: nowrap; }
+.qc-card__code {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ios-label-2);
+}
+.qc-card__place { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.qc-card__place-info { flex: 1; min-width: 0; }
+.qc-card__place .ios-place__logo { width: 48px; height: 48px; border-radius: 13px; }
+.qc-card__place .qc-card__title { margin: 0; overflow-wrap: anywhere; }
+.qc-card__bolt { margin-right: 4px; font-size: 11px; color: #ff9500; }
+.qc-card__place + .qc-card__text { margin-top: 12px; }
+.qc-card__template {
+  margin-top: 12px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #48484a;
+}
+.qc-card__result { margin-top: 12px; }
+.qc-card__result-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ios-label-2); }
+.qc-card__result .qc-card__score { font-size: 22px; letter-spacing: -0.03em; }
+.qc-card__foot {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 -6px;
+  padding: 8px 0 0;
+  border: none;
+  border-top: 0.5px solid var(--ios-separator);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--ios-label);
+  cursor: pointer;
+}
+.qc-card__foot:active { opacity: 0.6; }
+.qc-card__avatar {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #b4b8c2, #8e929c);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+.qc-card__person { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qc-card__open { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--ios-blue); }
+.qc-card__open .anticon { font-size: 11px; }
+/* Chân thẻ hai việc: chữ mở biên bản bên trái, viên nhỏ bên phải như nút của App Store. */
+.qc-card__foot--split { justify-content: space-between; }
+.qc-card__foot--split:active { opacity: 1; }
+.qc-card__foot-link,
+.qc-card__pill { border: none; font-size: 14px; white-space: nowrap; cursor: pointer; transition: opacity 0.15s ease, background-color 0.15s ease; }
+.qc-card__foot-link { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0; background: transparent; color: var(--ios-label-2); font-weight: 500; }
+.qc-card__foot-link .anticon { font-size: 11px; }
+.qc-card__pill { position: relative; min-height: 38px; padding: 0 20px; border-radius: 999px; background: var(--ios-blue); color: #fff; font-size: 15px; font-weight: 600; }
+/* Vùng chạm vẫn cao 44px dù viên nhỏ */
+.qc-card__pill::after { content: ""; position: absolute; inset: -3px 0; }
+.qc-card__pills { display: flex; gap: 8px; margin-left: auto; }
+.qc-card__pill--gray { padding: 0 16px; background: var(--ios-fill); color: var(--ios-label); }
+.qc-card__pill:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 359px) { .qc-card__pill, .qc-card__pill--gray { padding: 0 13px; } }
+.qc-card__foot-link:active, .qc-card__pill:active { opacity: 0.55; }
+@media (hover: hover) {
+  .qc-card__foot-link:hover { color: var(--ios-blue); }
+  .qc-card__pill:not(:disabled):hover { background: #0a6fe0; }
+  .qc-card__pill--gray:not(:disabled):hover { background: rgba(118, 118, 128, 0.2); }
+}
 
 /* ---- Nút kiểu iOS (dùng trên antd-mobile Button) ---- */
 .qc-card__actions { margin-top: 14px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
@@ -211,14 +311,11 @@
 .qc-list__aside { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .adm-button.qc-btn--small { min-height: 32px; --border-radius: 16px; padding: 0 14px; font-size: 14px; }
 
-/* Chấm màu dùng màu hệ thống tươi (chữ dùng bản đậm hơn để đủ tương phản). */
-.qc-status.qc-tone--orange::before,
+/* Mốc có lịch trên ô ngày: dùng màu hệ thống tươi. */
 .qc-cal__dot.qc-tone--orange,
 .qc-tone--orange > .qc-cal__dot { background: #ff9500; }
-.qc-status.qc-tone--green::before,
 .qc-cal__dot.qc-tone--green,
 .qc-tone--green > .qc-cal__dot { background: #34c759; }
-.qc-status.qc-tone--red::before,
 .qc-tone--red > .qc-cal__dot { background: #ff3b30; }
 
 /* Hàng danh sách bấm được (giống ô danh sách iOS có mũi tên). */
@@ -243,45 +340,53 @@
 .qc-list__chevron { flex: none; font-size: 12px; color: var(--ios-label-3); }
 
 /* Thẻ phiếu/lỗi: trạng thái là dòng nhãn nhỏ phía trên tên, để tên không bị bóp hẹp trên lưới 2–3 cột. */
-.qc-task-card .qc-card__top { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
+.qc-task-card .qc-card__top { flex-direction: column-reverse; align-items: flex-start; gap: 8px; }
 
 /* ---- Thanh bên iPad/PC: widget nổi vừa đủ các mục, không kéo hết chiều cao ---- */
 .qc-shell .qc-shell__sidebar { align-self: flex-start; }
+/* Màu lấy từ biến --nav-* (tokens.css) để luôn giống thanh bên /admin */
 .qc-shell .side-nav {
-  height: auto;
   padding: 6px;
-  gap: 2px;
-  border: none;
-  border-radius: 20px;
-  background: var(--ios-widget-bg);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  box-shadow: var(--ios-widget-shadow);
+  border: var(--nav-border);
+  background: var(--nav-bg);
+  backdrop-filter: var(--nav-blur);
+  -webkit-backdrop-filter: var(--nav-blur);
+  box-shadow: var(--nav-shadow);
 }
-.qc-shell .side-nav__item { color: var(--ios-label-2); border-radius: 14px; }
-.qc-shell .side-nav__item:hover { background: var(--ios-fill-2); color: var(--ios-label); }
+.qc-shell .side-nav__item {
+  border: 0.5px solid transparent;
+  border-radius: 12px;
+  color: var(--nav-text);
+  letter-spacing: -0.01em;
+}
+.qc-shell .side-nav__item .side-nav__icon { color: var(--nav-icon); }
+.qc-shell .side-nav__item:hover { background: var(--nav-hover); color: #ffffff; }
 .qc-shell .side-nav__item--active,
-.qc-shell .side-nav__item--active:hover { background: var(--ios-blue-tint); color: var(--ios-blue); }
-.qc-shell .side-nav__item:focus-visible { outline-color: var(--ios-blue); }
+.qc-shell .side-nav__item--active:hover {
+  border: var(--nav-active-border);
+  background: var(--nav-active);
+  box-shadow: var(--nav-active-shadow);
+  color: #ffffff;
+  font-weight: 600;
+}
+.qc-shell .side-nav__item:is(:hover, .side-nav__item--active) .side-nav__icon { color: #ffffff; }
+.qc-shell .side-nav__item:focus-visible { outline-color: rgba(255, 255, 255, 0.6) !important; }
 .qc-shell .side-nav__short { font-size: 10.5px; font-weight: 500; }
-.qc-shell .side-nav__dot { border-color: #fff; }
+.qc-shell .side-nav__dot { border-color: #1b2140; }
 
 /* iPad dọc: thanh dọc gọn 64px */
 @media (max-width: 1023px) {
   .qc-shell .side-nav__item { width: 64px; padding: 9px 2px 7px; }
 }
 
-/* iPad ngang & PC: danh sách kiểu sidebar iPadOS */
+/* iPad ngang & PC: biểu tượng + nhãn, cùng chiều cao hàng với /admin */
 @media (min-width: 1024px) {
   .qc-shell .side-nav { width: 240px; padding: 8px; }
-  .qc-shell .side-nav__item { padding: 10px 12px; border-radius: 12px; font-size: 15px; font-weight: 500; color: var(--ios-label); }
-  .qc-shell .side-nav__item .side-nav__icon { color: var(--ios-blue); }
-  .qc-shell .side-nav__item--active { color: var(--ios-blue); font-weight: 600; }
-  .qc-shell .side-nav__badge { background: transparent; color: var(--ios-label-3); font-weight: 500; font-size: 13px; }
-  .qc-shell .side-nav__item--active .side-nav__badge { color: var(--ios-blue); }
+  .qc-shell .side-nav__item { height: 44px; padding: 0 14px; font-size: 14.5px; font-weight: 500; }
+  .qc-shell .side-nav__item--active { font-weight: 600; }
 }
 
-/* Mục chuyển khu vực (vd. "Dashboard quản trị") tách khỏi nhóm tab bằng vạch mảnh */
+/* Mục chuyển khu vực (vd. "Cổng quản trị") tách khỏi nhóm tab bằng vạch mảnh */
 .qc-shell .side-nav__item--separated { margin-top: 7px; }
 .qc-shell .side-nav__item--separated::before {
   content: '';
@@ -290,7 +395,7 @@
   left: 12px;
   right: 12px;
   height: 0.5px;
-  background: var(--ios-separator, rgba(60, 60, 67, 0.29));
+  background: rgba(255, 255, 255, 0.18);
 }
 
 /* ---- Toast: không cắt giữa từ; thông báo chữ nằm gần đáy để không che nội dung ---- */

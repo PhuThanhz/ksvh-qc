@@ -29,13 +29,13 @@
 .app-shell--themed .app-sidebar.ant-layout-sider {
   /* Tấm kính nổi: cách mép màn hình, bo tròn cả 4 góc, viền hairline mảnh chuẩn Apple */
   margin: var(--sidebar-gap) 0 var(--sidebar-gap) var(--sidebar-gap);
-  background: rgba(15, 20, 44, 0.48) !important;
-  backdrop-filter: blur(16px) saturate(145%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
-  border: 0.5px solid rgba(255, 255, 255, 0.16) !important;
+  background: var(--nav-bg) !important;
+  backdrop-filter: var(--nav-blur) !important;
+  -webkit-backdrop-filter: var(--nav-blur) !important;
+  border: var(--nav-border) !important;
   border-radius: 22px !important;
   overflow: hidden;
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22), 0 18px 44px -18px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: var(--nav-shadow) !important;
   transform: translateZ(0);
   contain: layout style;
   user-select: none !important;
@@ -101,7 +101,7 @@
   border-radius: 12px !important;
   font-size: 14.5px !important;
   font-weight: 500 !important;
-  color: rgba(255, 255, 255, 0.88) !important;
+  color: var(--nav-text) !important;
   letter-spacing: -0.01em !important;
   transition: background-color 0.18s ease, color 0.18s ease !important;
   border: none !important;
@@ -111,11 +111,11 @@
 .app-shell--themed .app-sidebar .ant-menu-item .ant-menu-item-icon,
 .app-shell--themed .app-sidebar .ant-menu-submenu-title .ant-menu-item-icon,
 .app-shell--themed .app-sidebar .ant-menu-submenu-arrow {
-  color: rgba(255, 255, 255, 0.82) !important;
+  color: var(--nav-icon) !important;
 }
 
 .app-shell--themed .app-sidebar :is(.ant-menu-item, .ant-menu-submenu-title):hover {
-  background: rgba(255, 255, 255, 0.12) !important;
+  background: var(--nav-hover) !important;
   color: #ffffff !important;
 }
 
@@ -132,11 +132,11 @@
 
 /* Mục đang chọn: Viên nang kính mảnh kiểu Apple */
 .app-shell--themed .app-sidebar .ant-menu-item-selected {
-  background: rgba(255, 255, 255, 0.18) !important;
-  border: 0.5px solid rgba(255, 255, 255, 0.20) !important;
+  background: var(--nav-active) !important;
+  border: var(--nav-active-border) !important;
   color: #ffffff !important;
   font-weight: 600 !important;
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.25), 0 4px 12px -4px rgba(0, 0, 0, 0.22) !important;
+  box-shadow: var(--nav-active-shadow) !important;
 }
 
 .app-shell--themed .app-sidebar .ant-menu-item-selected :is(.ant-menu-item-icon, a, .ant-menu-title-content) {

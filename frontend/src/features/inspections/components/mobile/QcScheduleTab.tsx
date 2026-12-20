@@ -16,15 +16,22 @@ const KINDS = ['PERIODIC', 'SURPRISE', 'VERIFICATION'] as const satisfies readon
 const STAGE_OPTIONS = [
   { value: '', label: 'Mọi trạng thái' }, { value: 'todo', label: 'Cần thực hiện' }, { value: 'done', label: 'Đã xong' },
 ]
+const STORE_STAGE_OPTIONS = [STAGE_OPTIONS[0]!, { value: 'todo', label: 'Sắp kiểm tra' }, STAGE_OPTIONS[2]!]
 const KIND_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: 'Mọi loại' }, ...KINDS.map((value) => ({ value, label: INSPECTION_KIND_LABEL[value] })),
 ]
 const DATE_FORMAT = 'YYYY-MM-DD'
 
-export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
+interface Props {
+  canPerform?: boolean
+  /** Cửa hàng trưởng: chỉ lịch định kỳ, xem theo tháng. */
+  storeView?: boolean
+}
+
+export function QcScheduleTab({ canPerform = true, storeView = false }: Props) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const viewMode = VIEWS.find((mode) => mode === params.get('view')) ?? 'week'
+  const viewMode = VIEWS.find((mode) => mode === params.get('view') && !(storeView && mode === 'kanban')) ?? (storeView ? 'month' : 'week')
   const kind = KINDS.find((value) => value === params.get('kind')) ?? ''
   const stage = params.get('stage') ?? ''
   const keyword = params.get('q') ?? ''
@@ -52,12 +59,13 @@ export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
   const schedule = useMemo(() => {
     const query = foldSearchText(keyword)
     return rawSchedule.filter((item) => {
+      if (storeView && item.inspectionType !== 'PERIODIC') return false
       if (kind && item.inspectionType !== kind) return false
       if (stage === 'done' && getScheduleItemTone(item) !== 'done') return false
       if (stage === 'todo' && item.inspectionStatus !== 'ASSIGNED' && item.inspectionStatus !== 'IN_PROGRESS') return false
       return matchesSearch(query, item.restaurantName, item.planCode, item.templateName, ...item.topicNames)
     })
-  }, [rawSchedule, keyword, kind, stage])
+  }, [rawSchedule, keyword, kind, stage, storeView])
 
   const monthKey = monthCursor.format('YYYY-MM')
   const monthItems = useMemo(() => schedule.filter((it) => it.date.startsWith(monthKey)), [schedule, monthKey])
@@ -105,14 +113,15 @@ export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
 
   return (
     <div className="qc-results">
-      <div className="qc-controls qc-filter-row qc-filter-row--schedule">
-        <QcListSearch label="Tìm trong lịch" placeholder="Nhà hàng, mã kế hoạch" value={keyword} onChange={(q) => update({ q })} />
-        <QcSelect label="Trạng thái lịch" value={stage} options={STAGE_OPTIONS} onChange={(value) => update({ stage: value })} />
-        <QcSelect label="Loại kiểm tra trong lịch" value={kind as string} options={KIND_OPTIONS} onChange={(value) => update({ kind: value })} />
+      <div className={`qc-controls qc-filter-row${storeView ? '' : ' qc-filter-row--schedule'}`}>
+        <QcListSearch label="Tìm trong lịch" placeholder={storeView ? 'Tìm trong lịch' : 'Nhà hàng, mã kế hoạch'} value={keyword} onChange={(q) => update({ q })} />
+        <QcSelect label="Trạng thái lịch" value={stage} options={storeView ? STORE_STAGE_OPTIONS : STAGE_OPTIONS} onChange={(value) => update({ stage: value })} />
+        {!storeView && <QcSelect label="Loại kiểm tra trong lịch" value={kind as string} options={KIND_OPTIONS} onChange={(value) => update({ kind: value })} />}
       </div>
       <div className={isFullWidth ? '' : 'qc-schedule-split'} style={isFullWidth ? { display: 'flex', flexDirection: 'column', gap: 14 } : undefined}>
         <QcScheduleCalendarCard
           viewMode={viewMode}
+          storeView={storeView}
           onChangeViewMode={(view) => update({ view, selected: '' })}
           cursor={cursor}
           monthCursor={monthCursor}
@@ -147,7 +156,7 @@ export function QcScheduleTab({ canPerform = true }: { canPerform?: boolean }) {
           </div>
 
           {displayedItems.length > 0 ? (
-            <QcScheduleAgenda items={displayedItems} onOpenInspection={open} />
+            <QcScheduleAgenda items={displayedItems} storeView={storeView} onOpenInspection={open} />
           ) : (
             <div className="qc-list-state qc-list-state--inline">
               <strong>{isLoading ? 'Đang tải lịch…' : isError ? 'Không tải được lịch công tác' : 'Không có lịch phù hợp trong khoảng này'}</strong>

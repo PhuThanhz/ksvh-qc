@@ -3,12 +3,12 @@ import { useState } from 'react'
 import { confirmMobile, mobileToast } from '@/components/feedback/mobileFeedback'
 import { ChangePasswordModal } from '@/features/auth'
 import { NotificationPreferenceModal } from '@/features/notifications'
+import { AvatarEditor } from '@/features/profile/components/AvatarEditor'
 import { EmailChangeModal } from '@/features/profile/components/EmailChangeModal'
 import { PhoneEditModal } from '@/features/profile/components/PhoneEditModal'
 import { SessionList } from '@/features/profile/components/SessionList'
 import { useProfile } from '@/features/profile/hooks/useProfile'
 import { getErrorMessage } from '@/lib/http'
-import { roleLabel } from '@/permissions'
 
 type Dialog = 'email' | 'phone' | 'password' | 'notifications' | null
 
@@ -34,10 +34,13 @@ export function ProfilePage() {
           <Skeleton.Paragraph lineCount={8} animated />
         ) : (
           <>
+            <AvatarEditor
+              profile={profile}
+              notify={{ success: (m) => mobileToast.success(m), error: (m) => mobileToast.fail(m) }}
+            />
+
             <List header="Tài khoản" mode="card">
-              <List.Item extra={profile.fullName}>Họ và tên</List.Item>
               <List.Item extra={profile.username}>Tên đăng nhập</List.Item>
-              <List.Item extra={profile.roles.map(roleLabel).join(', ')}>Vai trò</List.Item>
               <List.Item
                 description={
                   <>

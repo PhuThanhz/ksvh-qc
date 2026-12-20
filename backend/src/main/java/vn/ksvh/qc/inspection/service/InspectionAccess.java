@@ -5,12 +5,16 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import vn.ksvh.qc.inspection.domain.Finding;
 import vn.ksvh.qc.inspection.domain.Inspection;
+import vn.ksvh.qc.inspection.domain.InspectionKind;
+import vn.ksvh.qc.inspection.domain.InspectionRepository;
+import vn.ksvh.qc.inspection.domain.InspectionStatus;
 import vn.ksvh.qc.organization.api.OrgUnitLookupApi;
 import vn.ksvh.qc.organization.api.OrgUnitRef;
 import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.security.permission.PermissionCodes;
 import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
+import vn.ksvh.qc.shared.error.NotFoundException;
 
 import java.util.List;
 import java.util.Objects;
@@ -18,7 +22,7 @@ import java.util.Objects;
 /**
  * Kiểm tra quyền truy cập phiếu chấm và lỗi vi phạm:
  * {@code inspection:read:all} xem mọi thứ; còn lại chỉ thấy phiếu được giao
- * hoặc phiếu của nhà hàng mình là CHT / OBM.
+ * hoặc phiếu của nhà hàng mình là CHT / OBM (trừ phiếu đột xuất chưa bắt đầu chấm).
  */
 @Component
 @RequiredArgsConstructor
@@ -27,6 +31,7 @@ public class InspectionAccess {
     private static final String DENIED = "Bạn không có quyền với dữ liệu này";
 
     private final OrgUnitLookupApi orgUnitLookupApi;
+    private final InspectionRepository inspectionRepository;
 
     public boolean canReadAll(CurrentUser user) {
         return user.has(PermissionCodes.INSPECTION_READ_ALL);
@@ -46,7 +51,22 @@ public class InspectionAccess {
         List<Long> restaurants = orgUnitLookupApi.findRestaurantIdsManagedBy(user.id());
         return (root, q, cb) -> restaurants.isEmpty()
                 ? cb.equal(root.get("inspectorId"), user.id())
-                : cb.or(cb.equal(root.get("inspectorId"), user.id()), root.get("restaurantId").in(restaurants));
+                : cb.or(cb.equal(root.get("inspectorId"), user.id()),
+                        cb.and(root.get("restaurantId").in(restaurants), cb.not(cb.and(
+                                cb.equal(root.get("inspectionType"), InspectionKind.SURPRISE),
+                                cb.or(cb.equal(root.get("status"), InspectionStatus.ASSIGNED),
+                                        cb.and(cb.equal(root.get("status"), InspectionStatus.CANCELLED),
+                                                cb.isNull(root.get("checkinAt"))))))));
+    }
+
+    /**
+     * Phiếu đột xuất Chuyên viên chưa bắt đầu chấm (kể cả bị huỷ trước khi chấm, vì thường có phiếu thay thế):
+     * CHT / OBM của nhà hàng không được biết trước. Cùng điều kiện với {@link #inspectionScope} và lịch công tác.
+     */
+    static boolean isUndisclosedSurprise(Inspection i) {
+        return i.getInspectionType() == InspectionKind.SURPRISE
+                && (i.getStatus() == InspectionStatus.ASSIGNED
+                || (i.getStatus() == InspectionStatus.CANCELLED && i.getCheckinAt() == null));
     }
 
     /** Điều kiện lọc danh sách lỗi; lỗi thuộc phiếu được giao được xử lý bằng danh sách id phiếu. */
@@ -63,7 +83,26 @@ public class InspectionAccess {
     }
 
     public void requireRead(Inspection inspection, CurrentUser user) {
-        if (canReadAll(user) || isInspector(inspection, user) || managesRestaurant(inspection.getRestaurantId(), user)) {
+        if (canReadAll(user) || isInspector(inspection, user)) {
+            return;
+        }
+        if (managesRestaurant(inspection.getRestaurantId(), user)) {
+            if (isUndisclosedSurprise(inspection)) {
+                // Trả "không tìm thấy" để không lộ là phiếu có tồn tại.
+                throw new NotFoundException("Không tìm thấy phiếu kiểm tra");
+            }
+            return;
+        }
+        throw new BusinessException(ErrorCode.ACCESS_DENIED, DENIED);
+    }
+
+    /**
+     * Hồ sơ rủi ro của nhà hàng: người xem toàn hệ thống / báo cáo, CHT và OBM phụ trách,
+     * hoặc Chuyên viên có phiếu (chưa huỷ) được giao tại nhà hàng đó.
+     */
+    public void requireRestaurantRead(Long restaurantId, CurrentUser user) {
+        if (canReadAll(user) || user.has(PermissionCodes.REPORT_READ) || managesRestaurant(restaurantId, user)
+                || inspectionRepository.existsByRestaurantIdAndInspectorIdAndStatusNot(restaurantId, user.id(), InspectionStatus.CANCELLED)) {
             return;
         }
         throw new BusinessException(ErrorCode.ACCESS_DENIED, DENIED);

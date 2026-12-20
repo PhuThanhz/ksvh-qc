@@ -1,0 +1,55 @@
+/* Kanban lịch công tác (/qc?tab=schedule&view=kanban): cột kính tối như menu trái, thẻ trắng nổi lên trên */
+.qc-kanban { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.qc-kanban__col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: var(--nav-border);
+  border-radius: 22px;
+  background: var(--nav-bg);
+  backdrop-filter: var(--nav-blur);
+  -webkit-backdrop-filter: var(--nav-blur);
+  box-shadow: var(--nav-shadow);
+}
+.qc-kanban__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 0 6px; }
+.qc-kanban__title { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.02em; color: #ffffff; }
+.qc-kanban__count { font-size: 15px; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.72); }
+.qc-kanban__empty { padding: 28px 8px; text-align: center; font-size: 14px; color: rgba(255, 255, 255, 0.72); }
+
+.qc-kanban__card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: none;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  font: inherit;
+  text-align: left;
+  color: #1d1d1f;
+}
+.qc-kanban__card--link { cursor: pointer; transition: background-color 0.16s ease, transform 0.16s ease; }
+.qc-kanban__card--link:hover { background: #ffffff; transform: translateY(-1px); }
+.qc-kanban__card--link:active { transform: scale(0.985); }
+.qc-kanban__card--link:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+.qc-kanban__place { display: flex; align-items: flex-start; gap: 11px; }
+.qc-kanban__place .ios-place__logo { width: 40px; height: 40px; border-radius: 11px; font-size: 14px; }
+.qc-kanban__info { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.qc-kanban__name { font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.qc-kanban__meta { font-size: 13px; color: #6e6e73; }
+.qc-kanban__template { overflow: hidden; font-size: 13px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; color: #6e6e73; }
+.qc-kanban__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 0.5px solid rgba(60, 60, 67, 0.18); }
+.qc-kanban__foot .qc-card__score { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.qc-kanban__open { margin-left: auto; font-size: 14px; font-weight: 500; white-space: nowrap; color: #007aff; }
+.qc-kanban__open .anticon { font-size: 11px; }
+
+/* Không đủ chỗ cho ba cột: vuốt ngang, cột kế tiếp ló ra ở mép để biết còn nữa */
+@media (max-width: 1023px) {
+  .qc-kanban { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 22px; }
+  .qc-kanban::-webkit-scrollbar { display: none; }
+  .qc-kanban__col { flex: 0 0 min(86%, 340px); scroll-snap-align: start; }
+}

@@ -132,7 +132,7 @@
 /* ==========================================================================
    TAG CHUẨN CHUNG TOÀN HỆ THỐNG – 3 kiểu, không viền:
    1. Phân loại / mức độ: viên thuốc nền nhạt ĐẶC cùng tông (đọc được trên thẻ xám, nền trắng lẫn hình nền tối).
-   2. Trạng thái (.status-tag): biểu tượng màu + chữ thường, không nền.
+   2. Trạng thái (.status-tag): viên màu nhạt, không chấm, không biểu tượng.
    3. Mã (.code-tag--blue): chữ đậm vừa, không nền.
    ========================================================================== */
 .ant-tag,
@@ -172,21 +172,31 @@
 .risk-tag { justify-content: center; }
 .risk-tag.risk-tag--m5 { --tag-bg: #eed2df; --tag-fg: #a0155a; }
 
-/* Trạng thái: biểu tượng màu + chữ thường, không nền. Chỉ biểu tượng mang màu nên cả cột nhìn nhẹ. */
-.ant-tag.status-tag {
-  --tag-bg: transparent;
-  --tag-fg: #3a3a3c;
-  --tag-solid: #a1a1a8;
-  gap: 6px;
-  padding: 0 !important;
-  font-size: 13px !important;
-  font-weight: 400 !important;
-}
-.status-tag__icon { flex: none; display: inline-flex; color: var(--tag-solid); font-size: 14px; }
-.ant-tag.status-tag--success { --tag-solid: #34a853; }
-.ant-tag.status-tag--processing { --tag-solid: #3b7fe6; }
-.ant-tag.status-tag--warning { --tag-solid: #e08a1e; }
-.ant-tag.status-tag--error { --tag-solid: #dc4a40; }
+/* Trạng thái: viên màu nhạt, chữ đậm. KHÔNG kèm chấm hay biểu tượng tròn. */
+.ant-tag.status-tag { --tag-bg: #ededf0; --tag-fg: #63656d; padding: 0 10px !important; }
+.ant-tag.status-tag--success { --tag-bg: #e8efea; --tag-fg: #4b6f59; }
+.ant-tag.status-tag--processing { --tag-bg: #e8eff8; --tag-fg: #3a6496; }
+.ant-tag.status-tag--warning { --tag-bg: #f6eee0; --tag-fg: #8d6029; }
+.ant-tag.status-tag--error { --tag-bg: #f7e8e6; --tag-fg: #a5463f; }
+
+/* Ảnh đại diện (components/data-display/UserAvatar): khung tròn do từng chỗ đặt kích thước, ảnh phủ kín */
+.user-avatar { overflow: hidden; }
+.user-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Đầu trang hồ sơ: ảnh lớn kèm nút đổi ảnh (features/profile/components/AvatarEditor) */
+.avatar-editor { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
+.avatar-editor button { border: none; background: transparent; padding: 0; font: inherit; cursor: pointer; }
+.avatar-editor button:disabled { cursor: default; }
+.avatar-editor__button { position: relative; flex: none; border-radius: 50%; }
+.avatar-editor__photo { width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, #5ab2ff 0%, #007aff 100%); font-size: 34px; font-weight: 600; color: #ffffff; }
+.avatar-editor__badge { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; display: grid; place-items: center; border: 2.5px solid #ffffff; border-radius: 50%; background: #e9e9ee; font-size: 13px; color: #1d1d1f; }
+.avatar-editor__info { min-width: 0; }
+.avatar-editor__name { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: #1d1d1f; overflow-wrap: anywhere; }
+.avatar-editor__role { margin-top: 2px; font-size: 14px; color: #6e6e73; }
+.avatar-editor__links { display: flex; gap: 18px; }
+.avatar-editor__links button { min-height: 36px; font-size: 14px; font-weight: 500; color: #007aff; }
+.avatar-editor__links .avatar-editor__remove { color: #ff3b30; }
+.qc-profile .avatar-editor { margin: 12px 0 4px; padding: 18px; border-radius: 20px; background: rgba(244, 246, 250, 0.97); }
 
 /* Số đếm (components/data-display/CountBadge): góc trên bên phải của tab, nút, chuông */
 .count-badge-anchor { position: relative; display: inline-flex; }

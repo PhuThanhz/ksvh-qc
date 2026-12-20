@@ -70,6 +70,7 @@ public enum ErrorCode {
     CONFIG_UNCHANGED(HttpStatus.BAD_REQUEST),
     /** Ảnh bằng chứng không do server cấp key, không phải của người gửi, hoặc không tồn tại trên kho. */
     EVIDENCE_INVALID(HttpStatus.BAD_REQUEST),
+    AVATAR_INVALID(HttpStatus.BAD_REQUEST),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final HttpStatus status;

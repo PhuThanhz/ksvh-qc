@@ -5,10 +5,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import vn.ksvh.qc.inspection.dto.EscalatedCriterionSummary;
 import vn.ksvh.qc.inspection.dto.RestaurantRiskProfileResponse;
 import vn.ksvh.qc.inspection.service.RestaurantRiskProfileService;
+import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.security.permission.PermissionCodes;
 import vn.ksvh.qc.shared.web.ApiPaths;
 
@@ -28,8 +31,9 @@ public class RestaurantRiskProfileController {
     @Operation(summary = "Xem hồ sơ rủi ro chi tiết của nhà hàng (tần suất trong kỳ, mức hiệu lực, ngày dự kiến hạ mức)")
     public RestaurantRiskProfileResponse getRestaurantRiskProfile(
             @PathVariable Long restaurantId,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOfDate) {
-        return riskProfileService.getRestaurantRiskProfile(restaurantId, asOfDate);
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOfDate,
+            @AuthenticationPrincipal Jwt jwt) {
+        return riskProfileService.getRestaurantRiskProfile(restaurantId, asOfDate, CurrentUser.from(jwt));
     }
 
     @GetMapping("/risk/escalated-criteria")

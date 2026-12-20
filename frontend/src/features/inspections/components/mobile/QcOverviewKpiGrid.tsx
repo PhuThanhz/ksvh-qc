@@ -18,9 +18,6 @@ export interface QcOverviewKpis {
   doneMonth: number
   urgentCount: number
   pendingVerify: number
-  openCount: number
-  remediatingCount: number
-  pendingReviewCount: number
 }
 
 interface KpiItem {
@@ -33,28 +30,18 @@ interface KpiItem {
 
 interface Props {
   kpis: QcOverviewKpis
-  /** Cửa hàng trưởng không chấm phiếu: ô đầu hiện lỗi cần họ phản hồi. */
-  storeView?: boolean
   onSwitchTab: (tab: QcTabKey) => void
 }
 
-export function QcOverviewKpiGrid({ kpis, storeView = false, onSwitchTab }: Props) {
+export function QcOverviewKpiGrid({ kpis, onSwitchTab }: Props) {
   const items: KpiItem[] = [
-    storeView
-      ? {
-          label: 'Cần phản hồi',
-          value: kpis.openCount,
-          sub: `${kpis.remediatingCount} cần khắc phục`,
-          tab: 'findings',
-          icon: <CheckSquareOutlined />,
-        }
-      : {
-          label: 'Phiếu cần chấm',
-          value: kpis.activeTotal,
-          sub: `${kpis.inProgress} đang chấm · ${kpis.assigned} chờ`,
-          tab: 'tasks',
-          icon: <CheckSquareOutlined />,
-        },
+    {
+      label: 'Phiếu cần chấm',
+      value: kpis.activeTotal,
+      sub: `${kpis.inProgress} đang chấm · ${kpis.assigned} chờ`,
+      tab: 'tasks',
+      icon: <CheckSquareOutlined />,
+    },
     {
       label: 'Tuân thủ',
       value: kpis.avgScore != null ? `${formatDecimal(kpis.avgScore)}%` : '—',

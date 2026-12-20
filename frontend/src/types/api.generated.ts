@@ -214,6 +214,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateAvatar"];
+        post?: never;
+        delete: operations["removeAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -1064,6 +1080,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["confirmEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/avatar/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["presignAvatar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2525,6 +2557,10 @@ export interface components {
             resetEmail: string | null;
             roles: string[];
             employee: components["schemas"]["EmployeeInfo"];
+            avatarKey: string | null;
+        };
+        AvatarUpdateRequest: {
+            objectKey: string;
         };
         UserCreateRequest: {
             username: string;
@@ -2991,6 +3027,7 @@ export interface components {
             fullName: string;
             roles: string[];
             permissions: components["schemas"]["Permission"][];
+            avatarKey: string | null;
         };
         LoginRequest: {
             username: string;
@@ -3023,6 +3060,17 @@ export interface components {
         };
         EmailChangeConfirmRequest: {
             code: string;
+        };
+        AvatarPresignRequest: {
+            contentType: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+        };
+        AvatarPresignResponse: {
+            uploadUrl: string;
+            objectKey: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         PageResponseUserResponse: {
             items: components["schemas"]["UserResponse"][];
@@ -3737,6 +3785,7 @@ export type CompanyResponse = components['schemas']['CompanyResponse'];
 export type PhoneUpdateRequest = components['schemas']['PhoneUpdateRequest'];
 export type EmployeeInfo = components['schemas']['EmployeeInfo'];
 export type ProfileResponse = components['schemas']['ProfileResponse'];
+export type AvatarUpdateRequest = components['schemas']['AvatarUpdateRequest'];
 export type UserCreateRequest = components['schemas']['UserCreateRequest'];
 export type PasswordResetRequest = components['schemas']['PasswordResetRequest'];
 export type ImportResult = components['schemas']['ImportResult'];
@@ -3786,6 +3835,8 @@ export type ChangePasswordRequest = components['schemas']['ChangePasswordRequest
 export type EmailChangeRequest = components['schemas']['EmailChangeRequest'];
 export type EmailChangeResponse = components['schemas']['EmailChangeResponse'];
 export type EmailChangeConfirmRequest = components['schemas']['EmailChangeConfirmRequest'];
+export type AvatarPresignRequest = components['schemas']['AvatarPresignRequest'];
+export type AvatarPresignResponse = components['schemas']['AvatarPresignResponse'];
 export type PageResponseUserResponse = components['schemas']['PageResponseUserResponse'];
 export type RiskPreviewResponse = components['schemas']['RiskPreviewResponse'];
 export type EscalatedCriterionSummary = components['schemas']['EscalatedCriterionSummary'];
@@ -4580,6 +4631,50 @@ export interface operations {
                 "application/json": components["schemas"]["PhoneUpdateRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfileResponse"];
+                };
+            };
+        };
+    };
+    updateAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfileResponse"];
+                };
+            };
+        };
+    };
+    removeAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -6223,6 +6318,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProfileResponse"];
+                };
+            };
+        };
+    };
+    presignAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvatarPresignRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AvatarPresignResponse"];
                 };
             };
         };

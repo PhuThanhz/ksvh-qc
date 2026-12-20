@@ -1,31 +1,27 @@
-import {
-  AlertOutlined,
-  CalendarOutlined,
-  CheckSquareOutlined,
-  DashboardOutlined,
-  HomeFilled,
-  UserOutlined,
-} from '@ant-design/icons'
+import { DashboardOutlined } from '@ant-design/icons'
 import { ConfigProvider as MobileConfig, setDefaultConfig, unstableSetRender } from 'antd-mobile'
 import mobileVi from 'antd-mobile/es/locales/vi-VN'
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { UserAvatar } from '@/components/data-display/UserAvatar'
 import { AppLogo } from '@/components/layout/AppLogo'
 import type { MenuEntry } from '@/components/layout/menu.types'
 import { MobileLayout } from '@/components/layout/MobileLayout'
 import { PwaPrompts } from '@/components/feedback/PwaPrompts'
 import { FloatingTabBar } from '@/components/layout/FloatingTabBar'
+import { NavIcon, type NavIconName } from '@/components/layout/NavIcon'
 import { SideNav } from '@/components/layout/SideNav'
 import { ROUTES } from '@/constants/routes'
 import { useLogout, useSession } from '@/features/auth'
 import { isAwaitingAcceptance } from '@/features/inspections/components/mobile/taskFilters'
 import { useFindings, useMyTasks } from '@/features/inspections/hooks/useInspectionData'
+import { useStoreWork } from '@/features/inspections/hooks/useStoreWork'
 import { NotificationBell, PushInvite, unregisterPushDevice, usePushSync } from '@/features/notifications'
 import { useConfirm } from '@/hooks/useConfirm'
 import { useNotify } from '@/hooks/useNotify'
 import { usePwa } from '@/hooks/usePwa'
-import { AREA_ACCESS, PERMISSIONS, satisfies } from '@/permissions'
+import { AREA_ACCESS, PERMISSIONS, primaryRoleLabel, satisfies, usesStoreView } from '@/permissions'
 import { requestInstall } from '@/lib/pwa/pwa'
 import { QcAccountSheet } from './QcAccountSheet'
 
@@ -82,6 +78,8 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const { data: findingsPage } = useFindings({ page: 0, size: 50 })
 
   const canPerform = satisfies(user, PERMISSIONS.INSPECTION.PERFORM)
+  const storeView = usesStoreView(user)
+  const storeWork = useStoreWork(storeView)
   const newTaskCount = myTasks?.filter(isAwaitingAcceptance).length ?? 0
   const urgentFindingCount = (findingsPage?.items ?? []).filter(
     (f) => f.status === 'OPEN' || f.status === 'CONFIRMED' || f.status === 'REMEDIATING' || f.status === 'PENDING_VERIFICATION',
@@ -102,12 +100,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
     })
   }
 
-  const isStore = user?.roles?.includes('STORE_MANAGER') ?? false
-  const roleLabel = isStore
-    ? 'Cửa hàng trưởng'
-    : user?.roles?.includes('SYSTEM_ADMIN')
-      ? 'Quản trị hệ thống'
-      : 'Chuyên viên KSVH'
+  const roleLabel = primaryRoleLabel(user?.roles)
   const displayName = cleanName(user?.fullName)
   const parts = displayName.split(/\s+/)
   const userInitial = (parts[parts.length - 1]?.[0] ?? 'U').toUpperCase()
@@ -119,12 +112,20 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
       ? rawTab
       : 'overview'
 
-  const navItems: { key: QcTabKey; label: string; shortLabel: string; icon: ReactNode; badge?: number }[] = [
-    { key: 'overview', label: 'Trang chủ', shortLabel: 'Trang chủ', icon: <HomeFilled /> },
-    { key: 'tasks', label: canPerform ? 'Việc của tôi' : 'Phiếu kiểm tra', shortLabel: canPerform ? 'Việc của tôi' : 'Kiểm tra', icon: <CheckSquareOutlined />, badge: newTaskCount },
-    { key: 'schedule', label: 'Lịch công việc', shortLabel: 'Lịch việc', icon: <CalendarOutlined /> },
-    { key: 'findings', label: 'Lỗi & Nghiệm thu', shortLabel: 'Vi phạm', icon: <AlertOutlined />, badge: urgentFindingCount },
+  // Cửa hàng trưởng: lỗi là việc chính nên đứng ngay sau Trang chủ; số đỏ chỉ đếm việc đang chờ họ làm.
+  const navDefs: { key: QcTabKey; label: string; shortLabel: string; iconName: NavIconName; badge?: number }[] = storeView ? [
+    { key: 'overview', label: 'Trang chủ', shortLabel: 'Trang chủ', iconName: 'home' },
+    { key: 'findings', label: 'Lỗi cần xử lý', shortLabel: 'Lỗi', iconName: 'alert', badge: storeWork.totals.respond + storeWork.totals.remediate },
+    { key: 'tasks', label: 'Biên bản', shortLabel: 'Biên bản', iconName: 'tasks', badge: storeWork.awaitingTotal },
+    { key: 'schedule', label: 'Lịch kiểm tra', shortLabel: 'Lịch', iconName: 'calendar' },
+  ] : [
+    { key: 'overview', label: 'Trang chủ', shortLabel: 'Trang chủ', iconName: 'home' },
+    { key: 'tasks', label: canPerform ? 'Việc của tôi' : 'Phiếu kiểm tra', shortLabel: canPerform ? 'Việc của tôi' : 'Kiểm tra', iconName: 'tasks', badge: newTaskCount },
+    { key: 'schedule', label: 'Lịch công việc', shortLabel: 'Lịch việc', iconName: 'calendar' },
+    { key: 'findings', label: 'Lỗi & Nghiệm thu', shortLabel: 'Vi phạm', iconName: 'alert', badge: urgentFindingCount },
   ]
+
+  const navItems = navDefs.map((item) => ({ ...item, icon: <NavIcon name={item.iconName} /> }))
 
   // Người có quyền vào cả dashboard (vd. Quản trị) cần lối quay về /admin.
   const canOpenAdmin = satisfies(user, AREA_ACCESS.admin)
@@ -134,7 +135,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const sidebarItems = canOpenAdmin
     ? [
         ...navItems,
-        { key: 'admin' as const, label: 'Dashboard quản trị', shortLabel: 'Quản trị', icon: <DashboardOutlined />, separated: true },
+        { key: 'admin' as const, label: 'Cổng quản trị', shortLabel: 'Quản trị', icon: <DashboardOutlined />, separated: true },
       ]
     : navItems
   const sidebar = isExecuteScreen ? null : (
@@ -147,8 +148,8 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   )
 
   const tabBarItems = [
-    ...navItems.map((item) => ({ ...item, label: item.shortLabel })),
-    { key: 'account' as const, label: 'Tài khoản', icon: <UserOutlined /> },
+    ...navItems.map((item) => ({ ...item, label: item.shortLabel, activeIcon: <NavIcon name={item.iconName} solid /> })),
+    { key: 'account' as const, label: 'Tài khoản', icon: <UserAvatar avatarKey={user?.avatarKey} initial={userInitial} className="floating-tabbar__avatar" /> },
   ]
   const activeMobileTab = userMenuOpen || location.pathname === ROUTES.qc.profile ? 'account' : currentTab
   const mobileFooter = isExecuteScreen ? null : (
@@ -158,7 +159,10 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
       activeKey={activeMobileTab}
       onChange={(key) => {
         if (key === 'account') setUserMenuOpen(true)
-        else navigate(`/qc?tab=${key}`)
+        else if (key === activeMobileTab) {
+          // Chạm lại tab đang mở: cuộn về đầu trang như iOS
+          document.querySelector('.qc-shell__main')?.scrollTo({ top: 0, behavior: 'smooth' })
+        } else navigate(`/qc?tab=${key}`)
       }}
     />
   )
@@ -195,9 +199,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
                 <span className="qc-shell__user-name">{displayName}</span>
                 <span className="qc-shell__user-role">{roleLabel}</span>
               </span>
-              <span className="qc-shell__avatar" aria-hidden>
-                {userInitial}
-              </span>
+              <UserAvatar avatarKey={user?.avatarKey} initial={userInitial} className="qc-shell__avatar" />
             </button>
 
             <QcAccountSheet
@@ -206,6 +208,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
               displayName={displayName}
               roleLabel={roleLabel}
               initial={userInitial}
+              avatarKey={user?.avatarKey}
               showInstall={!isStandalone}
               onOpenAdmin={
                 canOpenAdmin

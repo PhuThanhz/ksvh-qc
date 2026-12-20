@@ -19,7 +19,7 @@ export const CHART_COLORS = {
   surface: '#f0f0f3',
 } as const
 
-export const CHART_FONT = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+export const CHART_FONT = '"Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
 
 /** Tooltip chuẩn Enterprise: nền trắng, viền mảnh slate, bóng mềm. */
 export const tooltipBase = {

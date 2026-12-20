@@ -66,7 +66,7 @@ export function ThemeModal({ open, onClose }: ThemeModalProps) {
 
   return (
     <Modal
-      title="Cài đặt hình ảnh giao diện & hình nền"
+      title="Hình nền"
       open={open}
       onCancel={onClose}
       footer={null}
@@ -76,7 +76,7 @@ export function ThemeModal({ open, onClose }: ThemeModalProps) {
     >
       <Flex justify="space-between" align="center" style={{ marginBottom: 10 }}>
         <Typography.Paragraph type="secondary" style={{ fontSize: 13, margin: 0 }}>
-          Chọn bộ hình nền phong cách Apple, Unsplash hoặc tải ảnh riêng từ máy tính:
+          Chọn một ảnh có sẵn hoặc tải ảnh của bạn.
         </Typography.Paragraph>
         <Button
           type="text"
@@ -126,8 +126,8 @@ export function ThemeModal({ open, onClose }: ThemeModalProps) {
                 borderRadius: 10,
                 overflow: 'hidden',
                 cursor: 'pointer',
-                border: isSelected ? '2px solid #0f172a' : '1px solid #e2e8f0',
-                boxShadow: isSelected ? '0 0 0 3px rgba(15, 23, 42, 0.15)' : undefined,
+                border: isSelected ? '2px solid #007aff' : '1px solid #e2e8f0',
+                boxShadow: isSelected ? '0 0 0 3px rgba(0, 122, 255, 0.18)' : undefined,
                 transition: 'all 0.2s ease',
               }}
               styles={{ body: { padding: '8px 6px' } }}

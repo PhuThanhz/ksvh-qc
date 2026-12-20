@@ -56,6 +56,7 @@ export const ACTION_LABELS: Record<string, { label: string; color: string }> = {
   USER_CHANGE_PASSWORD: { label: 'Tự đổi mật khẩu', color: 'orange' },
   USER_PASSWORD_RESET_REQUEST: { label: 'Xin mã quên mật khẩu', color: 'orange' },
   USER_PASSWORD_RESET_SELF: { label: 'Đặt lại mật khẩu bằng mã', color: 'orange' },
+  USER_AVATAR_CHANGE_SELF: { label: 'Tự đổi ảnh đại diện', color: 'cyan' },
   USER_EMAIL_CHANGE_SELF: { label: 'Tự đổi email', color: 'cyan' },
   EMPLOYEE_PHONE_SELF: { label: 'Tự đổi số điện thoại', color: 'cyan' },
   USER_SESSION_REVOKE: { label: 'Đăng xuất thiết bị', color: 'default' },

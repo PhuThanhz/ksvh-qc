@@ -30,8 +30,9 @@ public class InspectionController {
     private final InspectionService service;
     private final SurpriseInspectionSuggestionService suggestionService;
 
+    /** Gợi ý nơi nên kiểm tra đột xuất: không cho CHT / OBM xem, vì sẽ biết trước nơi sắp bị kiểm tra. */
     @GetMapping("/surprise-suggestions")
-    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.PLAN_CREATE + "', '" + PermissionCodes.INSPECTION_PERFORM + "', '" + PermissionCodes.INSPECTION_READ_ALL + "', '" + PermissionCodes.INSPECTION_READ_OWN + "')")
+    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.PLAN_CREATE + "', '" + PermissionCodes.INSPECTION_PERFORM + "', '" + PermissionCodes.INSPECTION_READ_ALL + "')")
     public List<SurpriseInspectionSuggestion> getSurpriseSuggestions(@AuthenticationPrincipal Jwt jwt) {
         return suggestionService.getSuggestions(CurrentUser.from(jwt));
     }

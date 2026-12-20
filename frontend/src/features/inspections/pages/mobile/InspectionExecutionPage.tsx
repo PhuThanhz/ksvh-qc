@@ -17,9 +17,10 @@ import { ExecutionStartPanel } from '@/features/inspections/components/mobile/Ex
 import { ExecutionStatusBanner } from '@/features/inspections/components/mobile/ExecutionStatusBanner'
 import { ExecutionStickyProgress } from '@/features/inspections/components/mobile/ExecutionStickyProgress'
 import { ExecutionSubmitBar } from '@/features/inspections/components/mobile/ExecutionSubmitBar'
+import { InspectionReport } from '@/features/inspections/components/mobile/InspectionReport'
 import { getMissingRequirement, MISSING_MESSAGE } from '@/features/inspections/components/mobile/ExecutionValidation'
 import { clearQueuedMedia, OFFLINE_KEY_PREFIX } from '@/features/media'
-import { PERMISSIONS, satisfies } from '@/permissions'
+import { PERMISSIONS, satisfies, usesStoreView } from '@/permissions'
 
 export function InspectionExecutionPage() {
   const { id } = useParams<{ id: string }>()
@@ -141,6 +142,12 @@ function InspectionExecution({ insId }: { insId: number }) {
     )
   }
 
+  // Phiếu đã chấm xong hoặc của người khác: trang đọc biên bản, không dùng khung chấm điểm.
+  if (!inProgress && ins.status !== 'ASSIGNED') {
+    return <InspectionReport inspection={ins} items={items} loading={isLoadingItems} storeView={usesStoreView(user)}
+      onBack={goBack} onRetry={() => void refetchItems()} />
+  }
+
   const ratings = (items ?? []).map((it) => getRating(it).result)
   const totalCriteria = ratings.length
   const ratedCount = ratings.filter((r) => r !== 'UNRATED').length
@@ -171,8 +178,6 @@ function InspectionExecution({ insId }: { insId: number }) {
           isSyncing={draft.isSyncing}
           syncError={draft.syncError}
           onRetry={() => void draft.syncPending()}
-          status={ins.status}
-          cancelReason={ins.cancelReason}
         />
         <ExecutionHeaderCard
           inspection={ins}
@@ -192,7 +197,6 @@ function InspectionExecution({ insId }: { insId: number }) {
             gpsCoords={ins.checkinLat != null && ins.checkinLng != null
               ? `GPS check-in ${ins.checkinLat.toFixed(6)}, ${ins.checkinLng.toFixed(6)}`
               : undefined}
-            readOnly={!inProgress}
             highlightId={focusRequest?.criterionId}
             focusRequest={focusRequest}
             getRating={getRating}

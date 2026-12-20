@@ -91,8 +91,17 @@ class UserAccountService implements UserAccountApi {
         user.setUpdatedBy(userId);
     }
 
+    @Override
+    @Transactional
+    public void changeOwnAvatar(Long userId, String avatarKey) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new vn.ksvh.qc.shared.error.NotFoundException("Không tìm thấy người dùng"));
+        user.setAvatarKey(avatarKey);
+        user.setUpdatedBy(userId);
+    }
+
     private static UserAccount toAccount(User u) {
         return new UserAccount(u.getId(), u.getUsername(), u.getFullName(), u.getEmail(), u.getPasswordHash(), u.isActive(),
-                u.roleCodes(), u.permissionCodes());
+                u.roleCodes(), u.permissionCodes(), u.getAvatarKey());
     }
 }

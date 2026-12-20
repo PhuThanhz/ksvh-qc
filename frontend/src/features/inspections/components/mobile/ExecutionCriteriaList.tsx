@@ -22,7 +22,6 @@ interface Props {
   inspectorName?: string
   restaurantName?: string
   gpsCoords?: string
-  readOnly: boolean
   highlightId?: number | null
   focusRequest?: CriterionFocusRequest | null
   getRating: (item: InspectionItemResponse) => CriterionRating
@@ -40,7 +39,6 @@ export function ExecutionCriteriaList({
   inspectorName,
   restaurantName,
   gpsCoords,
-  readOnly,
   highlightId,
   focusRequest,
   getRating,
@@ -134,9 +132,7 @@ export function ExecutionCriteriaList({
       {items.length > 0 && (
         <div className="ios-criteria__controls">
           <QcListSearch label="Tìm nhanh tiêu chí trong phiếu" placeholder="Tên, mã hoặc nhóm tiêu chí…" value={searchText} onChange={setSearchText} />
-          {!readOnly && (
-            <SegmentedTabs label="Lọc tiêu chí kiểm tra" value={filterMode} options={filters} onChange={setFilterMode} />
-          )}
+          <SegmentedTabs label="Lọc tiêu chí kiểm tra" value={filterMode} options={filters} onChange={setFilterMode} />
 
           {groupEntries.length >= 2 && (
             <div className="ios-jumps" aria-label="Nhảy nhanh tới nhóm tiêu chí">
@@ -176,7 +172,7 @@ export function ExecutionCriteriaList({
               collapsed={collapsed.has(name)}
               onToggle={() => toggleGroup(name)}
               onQuickPassGroup={
-                !readOnly && onQuickPassGroup && unratedIds.length > 0
+                onQuickPassGroup && unratedIds.length > 0
                   ? () => onQuickPassGroup(name, unratedIds)
                   : undefined
               }
@@ -194,7 +190,6 @@ export function ExecutionCriteriaList({
                   inspectorName={inspectorName}
                   restaurantName={restaurantName}
                   gpsCoords={gpsCoords}
-                  readOnly={readOnly}
                   highlighted={highlightId === item.criterionId}
                 />
               ))}

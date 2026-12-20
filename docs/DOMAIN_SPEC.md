@@ -76,6 +76,16 @@ Ghi chú:
 
 Phạm vi dữ liệu ("mỗi người chỉ thấy phần việc của mình" [PDF s.4]) kiểm tra trong service: Chuyên viên → phiếu được giao; CHT/OBM → nhà hàng mình phụ trách; người thẩm định → khiếu nại được chọn.
 
+**Đã chốt (20/12/2026) – giữ kín kiểm tra đột xuất:** CHT và OBM không thấy phiếu đột xuất (`SURPRISE`) cho tới khi Chuyên viên bắt đầu chấm, kể cả phiếu bị huỷ trước khi chấm. Áp dụng ở máy chủ cho danh sách, chi tiết, tiêu chí, lịch và file PDF (trả 404 như không tồn tại); gợi ý nơi nên kiểm tra đột xuất không cấp cho người chỉ có `inspection:read:own`. Tải PDF phiếu / biên bản M4 phải qua cùng kiểm tra quyền xem như màn chi tiết, trừ người có `report:read`.
+
+**Đã chốt (20/12/2026) – hồ sơ rủi ro nhà hàng:** ngoài người có `inspection:read:all` / `report:read`, chỉ CHT và OBM phụ trách nhà hàng đó, hoặc Chuyên viên có phiếu chưa huỷ được giao tại đó, mới xem được; người khác nhận 403.
+
+**Màn `/qc` của Cửa hàng trưởng (20/12/2026)**, áp dụng khi có `finding:respond` mà không có `inspection:perform` và `inspection:read:all`:
+- **Trang chủ:** lời chào (kèm tên nếu phụ trách một nhà hàng), số lỗi cần phản hồi / cần khắc phục / chờ kết quả, việc cần làm xếp theo hạn, điểm tuân thủ gần nhất, lịch định kỳ sắp tới.
+- **Lỗi cần xử lý:** Cần phản hồi (`OPEN`) · Cần khắc phục (`CONFIRMED`, `REMEDIATING`) · Chờ kết quả (`APPEALED`, `APPEAL_MEETING`, `PENDING_VERIFICATION`) · Đã xong (`CLOSED`, `DISMISSED`).
+- **Biên bản:** chỉ phiếu đã chấm xong (`AWAITING_ACK` nằm trên, `SUBMITTED`, `COMPLETED`); không hiện tên người chấm trên thẻ.
+- **Lịch kiểm tra:** chỉ lịch định kỳ đã duyệt; chỉ mở được biên bản đã chấm xong.
+
 ---
 
 ## 3. Danh mục cần khai báo [PDF s.8]

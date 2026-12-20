@@ -26,7 +26,6 @@
 .ui-chip:hover { background: rgba(118, 118, 128, 0.18); }
 .ui-chip[aria-selected='true'] { background: rgba(0, 122, 255, 0.13); color: #0066d6; font-weight: 600; }
 .ui-chip[aria-selected='true'] .ui-count { color: inherit; }
-.ui-chip__dot { width: 7px; height: 7px; border-radius: 50%; }
 
 .ui-seg { display: flex; gap: 2px; min-width: 0; padding: 2px; overflow-x: auto; scrollbar-width: none; border-radius: 10px; background: rgba(118, 118, 128, 0.12); }
 .ui-seg__item { flex: 1 0 auto; min-height: 36px; padding: 0 8px; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 500; }

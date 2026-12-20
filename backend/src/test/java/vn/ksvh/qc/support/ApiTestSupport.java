@@ -83,6 +83,13 @@ public abstract class ApiTestSupport {
                 .authorities(Arrays.stream(permissions).<GrantedAuthority>map(SimpleGrantedAuthority::new).toList());
     }
 
+    /** Như {@link #as} nhưng token có cả danh sách quyền như thật, cho API kiểm quyền trong service. */
+    protected static JwtRequestPostProcessor asWithClaims(Long uid, String... permissions) {
+        return as(uid, permissions).jwt(j -> j
+                .claim(JwtService.CLAIM_UID, uid)
+                .claim(JwtService.CLAIM_PERMISSIONS, List.of(permissions)));
+    }
+
     protected static JwtRequestPostProcessor asPlanner(long uid) {
         return as(uid, PermissionCodes.PLAN_CREATE).jwt(j -> j
                 .claim(JwtService.CLAIM_UID, uid)

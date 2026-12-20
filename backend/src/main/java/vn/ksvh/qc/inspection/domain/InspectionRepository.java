@@ -13,6 +13,8 @@ import java.util.Optional;
 
 public interface InspectionRepository extends JpaRepository<Inspection, Long>, JpaSpecificationExecutor<Inspection> {
     boolean existsByCodeIgnoreCase(String code);
+
+    boolean existsByRestaurantIdAndInspectorIdAndStatusNot(Long restaurantId, Long inspectorId, InspectionStatus status);
     List<Inspection> findByInspectorIdAndStatusIn(Long inspectorId, List<InspectionStatus> statuses);
 
     @Query("""
@@ -62,7 +64,8 @@ public interface InspectionRepository extends JpaRepository<Inspection, Long>, J
             select i from Inspection i
             where i.restaurantId in :restaurantIds
               and (i.inspectionType <> vn.ksvh.qc.inspection.domain.InspectionKind.SURPRISE
-                   or i.status <> vn.ksvh.qc.inspection.domain.InspectionStatus.ASSIGNED)
+                   or (i.status <> vn.ksvh.qc.inspection.domain.InspectionStatus.ASSIGNED
+                       and (i.status <> vn.ksvh.qc.inspection.domain.InspectionStatus.CANCELLED or i.checkinAt is not null)))
               and coalesce(i.checkinAt, i.submittedAt, i.createdAt) between :fromInstant and :toInstant
             order by coalesce(i.checkinAt, i.submittedAt, i.createdAt) asc
             """)

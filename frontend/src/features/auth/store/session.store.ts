@@ -8,6 +8,8 @@ interface SessionState {
   user: SessionUser | null
   endReason: SessionEndReason
   setSession: (session: SessionResponse) => void
+  /** Đổi ảnh đại diện xong: cập nhật người dùng đang hiện mà không cần làm mới phiên. */
+  setAvatarKey: (avatarKey: string | null) => void
   endSession: (reason: Exclude<SessionEndReason, null>) => void
 }
 
@@ -19,6 +21,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
   endReason: null,
   setSession: (session) =>
     set({ status: 'authenticated', accessToken: session.accessToken, user: session.user, endReason: null }),
+  setAvatarKey: (avatarKey) => set((s) => (s.user ? { user: { ...s.user, avatarKey } } : s)),
   endSession: (reason) => set({ status: 'anonymous', accessToken: null, user: null, endReason: reason }),
 }))
 
