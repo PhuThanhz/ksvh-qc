@@ -27,7 +27,7 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
     <DataTable<Template>
       {...props}
       rowKey="id"
-      scroll={{ x: 1600 }}
+      scroll={{ x: 1500 }}
       mobileRender={(t) => {
         const isSurprise = t.inspectionType === 'SURPRISE' || t.inspectionType?.toLowerCase().includes('đột')
         return (
@@ -89,7 +89,7 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
           dataIndex: 'name',
           key: 'name',
           sorter: true,
-          width: 340,
+          width: 300,
           render: (name: string, t: Template) => <ClampText className="cell-title-link" text={name} onClick={() => onView(t)} />,
         },
         {
@@ -114,7 +114,7 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
           title: 'Công ty áp dụng',
           dataIndex: 'companyName',
           key: 'companyName',
-          width: 280,
+          width: 230,
           render: (companyName: string | null | undefined) => <ClampText text={companyName ?? 'Dùng chung toàn hệ thống'} />,
         },
         {

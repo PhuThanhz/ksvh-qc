@@ -38,7 +38,7 @@ export function CriterionRiskTable({
       render: (v, r) => (
         <div style={{ minWidth: 220 }}>
           <Flex align="center" gap={8} style={{ marginBottom: 2 }}>
-            <span className="code-tag--blue">{r.criterionCode}</span>
+            <span className="code-tag--blue" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{r.criterionCode}</span>
             <span style={{ fontSize: 12, color: '#64748b' }}>{r.groupName || 'Dùng chung'}</span>
           </Flex>
           <div style={{ fontWeight: 500, color: '#0f172a', lineHeight: 1.4 }}>{v}</div>

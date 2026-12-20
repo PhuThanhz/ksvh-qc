@@ -100,7 +100,7 @@ export function QcFindingList({ findings, loading, canRespond, canRemediate, can
           </div>
         )}
         <span className="qc-result-announcement" aria-live="polite">
-          {loading ? 'Đang tải lỗi vi phạm…' : `${displayed.length} lỗi vi phạm${loadMore ? ' trong dữ liệu đã tải' : ''}`}
+          {loading ? 'Đang tải lỗi vi phạm…' : `${displayed.length} lỗi vi phạm${loadMore ? ' gần nhất' : ''}`}
         </span>
       </div>
       {paged.length > 0 && (

@@ -26,7 +26,7 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
     <DataTable<Employee>
       {...props}
       rowKey="id"
-      scroll={{ x: 1100 }}
+      scroll={{ x: 1180 }}
       mobileRender={(e) => (
         <MobileRecordCard
           code={<span className="code-tag--blue">{e.employeeCode}</span>}
@@ -74,7 +74,7 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
           dataIndex: 'fullName',
           key: 'fullName',
           sorter: true,
-          width: 180,
+          width: 210,
           render: (name: string, e: Employee) => (
             <Flex vertical>
               <span className="cell-title-link" onClick={() => onView(e)}>{name}</span>
@@ -82,11 +82,11 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
             </Flex>
           ),
         },
-        { title: 'Đơn vị công tác', dataIndex: 'orgUnitName', width: 200, render: dash },
+        { title: 'Đơn vị công tác', dataIndex: 'orgUnitName', width: 180, render: dash },
         {
           title: 'Liên hệ',
           key: 'contact',
-          width: 170,
+          width: 200,
           render: (_: unknown, e: Employee) => (
             <Flex vertical>
               <span>{dash(e.phone)}</span>

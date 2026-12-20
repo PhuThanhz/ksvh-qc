@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { Navigate, Outlet, useLocation, useMatches } from 'react-router'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { LoadingState } from '@/components/feedback/LoadingState'
@@ -27,7 +28,7 @@ export function ProtectedRoute({ access }: { access?: AccessRule }) {
   if (!satisfies(user, access)) return <Navigate to={getHomePath(user)} replace />
 
   const denied = matches.some((m) => !satisfies(user, (m.handle as RouteHandle | undefined)?.access))
-  if (denied) return <ErrorState kind={403} />
+  if (denied) return <ErrorState kind={403} extra={<Button type="primary" href="/">Về trang chính</Button>} />
   return <Outlet />
 }
 

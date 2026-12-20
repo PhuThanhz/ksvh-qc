@@ -37,6 +37,8 @@ interface Props {
 function inspectionStats(ins: InspectionResponse): DetailStat[] {
   const grade = getComplianceGrade(ins.complianceScore, ins.maxRiskLevel)
   const score = ins.adjustedComplianceScore ?? ins.complianceScore
+  // Phiếu chưa chấm tiêu chí nào: không tô xanh như đã đạt.
+  const unscored = ins.passedCriteria + ins.failedCriteria + ins.naCriteria === 0
   return [
     {
       icon: <SafetyCertificateOutlined />,
@@ -48,16 +50,16 @@ function inspectionStats(ins: InspectionResponse): DetailStat[] {
     {
       icon: <CheckCircleOutlined />,
       label: 'Kết quả chấm',
-      value: `${ins.passedCriteria}/${ins.totalCriteria} đạt`,
-      hint: `${ins.failedCriteria} không đạt · ${ins.naCriteria} không áp dụng`,
-      tone: ins.failedCriteria > 0 ? 'warning' : 'good',
+      value: unscored ? '—' : `${ins.passedCriteria}/${ins.totalCriteria} đạt`,
+      hint: unscored ? 'Chưa chấm' : `${ins.failedCriteria} không đạt · ${ins.naCriteria} không áp dụng`,
+      tone: unscored ? 'default' : ins.failedCriteria > 0 ? 'warning' : 'good',
     },
     {
       icon: <AlertOutlined />,
       label: 'Điểm rủi ro',
-      value: `${ins.totalRiskScore} điểm`,
-      hint: ins.maxRiskLevel ? `Mức cao nhất: ${ins.maxRiskLevel}` : 'Không có vi phạm',
-      tone: ins.maxRiskLevel === 'M4' || ins.maxRiskLevel === 'M3' ? 'danger' : ins.maxRiskLevel ? 'warning' : 'good',
+      value: unscored ? '—' : `${ins.totalRiskScore} điểm`,
+      hint: ins.maxRiskLevel ? `Mức cao nhất: ${ins.maxRiskLevel}` : unscored ? 'Chưa chấm' : 'Không có vi phạm',
+      tone: unscored ? 'default' : ins.maxRiskLevel === 'M4' || ins.maxRiskLevel === 'M3' ? 'danger' : ins.maxRiskLevel ? 'warning' : 'good',
     },
     {
       icon: <ClockCircleOutlined />,

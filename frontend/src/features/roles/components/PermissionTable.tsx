@@ -46,7 +46,7 @@ export function PermissionTable({
         render: (_, __, i) => i + 1,
       },
       {
-        title: 'Tên Permission',
+        title: 'Tên quyền',
         dataIndex: 'description',
         width: 290,
         render: (d: string, p) => (
@@ -61,7 +61,7 @@ export function PermissionTable({
         ),
       },
       {
-        title: 'API Path',
+        title: 'Đường dẫn API',
         dataIndex: 'apiPath',
         width: 240,
         render: (path: string) => (
@@ -71,7 +71,7 @@ export function PermissionTable({
         ),
       },
       {
-        title: 'Method',
+        title: 'Phương thức',
         dataIndex: 'method',
         width: 110,
         render: (m: string) => (
@@ -88,7 +88,7 @@ export function PermissionTable({
         ),
       },
       {
-        title: 'Module',
+        title: 'Phân hệ',
         dataIndex: 'module',
         width: 200,
         render: (m: string) => (
@@ -110,7 +110,7 @@ export function PermissionTable({
           <TableActions
             onView={() => onView(p)}
             onEdit={() => onEdit(p)}
-            editLabel="Chỉnh sửa Permission"
+            editLabel="Chỉnh sửa quyền"
             editAccess={PERMISSIONS.ROLE.MANAGE}
             onDelete={() => onDelete(p)}
             deleteAccess={PERMISSIONS.ROLE.MANAGE}

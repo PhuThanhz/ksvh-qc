@@ -1,3 +1,4 @@
+import { formatDecimal } from '@/utils/format-number'
 import { RightOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { INSPECTION_KIND_LABEL, type MyScheduleItem } from '@/features/inspections/inspection.types'
@@ -40,15 +41,12 @@ export function QcScheduleAgenda({ items, onOpenInspection }: Props) {
                 {it.topicNames.length > 0 ? it.topicNames.join(', ') : it.templateName || it.planTitle || 'Kiểm tra tiêu chuẩn'}
               </span>
               <span className="qc-agenda__facts">
-                <span className={`qc-status qc-tone--${badge.tone}`}>{badge.label}</span>
+                <span className={`qc-status qc-tone--${badge.tone}`}>
+                  {badge.label}{it.complianceScore != null && ` · ${formatDecimal(Number(it.complianceScore))}%`}
+                </span>
                 <span>{INSPECTION_KIND_LABEL[it.inspectionType]}{!it.exactDate && ' · Hạn kế hoạch'}</span>
               </span>
             </span>
-            {it.complianceScore != null && (
-              <span className={`qc-card__score qc-tone--${Number(it.complianceScore) >= 85 ? 'green' : 'orange'}`}>
-                {Number(it.complianceScore).toFixed(1)}%
-              </span>
-            )}
             {inspectionId && <RightOutlined className="qc-list__chevron" aria-hidden="true" />}
           </>
         )

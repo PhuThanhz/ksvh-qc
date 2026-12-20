@@ -249,3 +249,14 @@
   width: calc(100% - 56px) !important;
 }
 /* Nền, đầu, chân và thẻ bên trong: xem overlay.css */
+
+/* Đầu trang chi tiết trên điện thoại: huy hiệu nhỏ ở góc phải, tiêu đề dùng hết chiều ngang */
+@media (max-width: 640px) {
+  .detail-hero { display: block; padding: 18px; }
+  .detail-hero__avatar { float: right; width: 44px; height: 44px; margin: 0 0 8px 12px; border-radius: 12px; font-size: 18px; }
+  .detail-hero__avatar--text { font-size: 16px; }
+  .detail-hero__title { font-size: 18px; font-weight: 700; line-height: 1.35; }
+  .detail-hero__title-row { display: block; }
+  .detail-hero__status { display: inline-block; margin-top: 8px; }
+  .detail-hero__chips { gap: 6px; margin-top: 12px; }
+}

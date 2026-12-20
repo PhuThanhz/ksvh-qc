@@ -102,7 +102,7 @@ export function FindingTable({
     {
       title: 'Tiêu chí vi phạm',
       key: 'crit',
-      width: 340,
+      width: 300,
       render: (_, r) => (
         // Chỉ tên tiêu chí cho dễ đọc; mô tả lỗi, khiếu nại, biện pháp khắc phục xem ở trang chi tiết
         <ClampText text={r.criterionName} />
@@ -111,7 +111,7 @@ export function FindingTable({
     {
       title: 'Phụ trách',
       key: 'people',
-      width: 210,
+      width: 180,
       render: (_, r) => (
         <div style={{ fontSize: 12.5, lineHeight: 1.5 }}>
           <div>
@@ -175,7 +175,7 @@ export function FindingTable({
     {
       title: 'Thao tác',
       key: 'actions',
-      width: actionColumnWidth(4),
+      width: actionColumnWidth(3),
       // Ghim mép phải bằng CSS sticky (.col-actions), không làm đổi bố cục các cột khác.
       className: 'col-actions',
       align: 'center' as const,
@@ -199,7 +199,7 @@ export function FindingTable({
       dataSource={data}
       rowKey="id"
       loading={loading}
-      scroll={{ x: 1580 }}
+      scroll={{ x: 1470 }}
       rowSelection={
         onSelectRowKeys
           ? {

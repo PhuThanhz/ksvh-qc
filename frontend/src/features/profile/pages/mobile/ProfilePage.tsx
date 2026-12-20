@@ -1,4 +1,4 @@
-import { List, NavBar, Skeleton } from 'antd-mobile'
+import { List, Skeleton } from 'antd-mobile'
 import { useState } from 'react'
 import { confirmMobile, mobileToast } from '@/components/feedback/mobileFeedback'
 import { ChangePasswordModal } from '@/features/auth'
@@ -23,12 +23,10 @@ export function ProfilePage() {
 
   return (
     <div className="qc-profile">
-      <div className="qc-profile__nav">
-        {/* Nút quay lại đã có ở thanh đầu của khung /qc → NavBar chỉ hiện tiêu đề. */}
-        <NavBar back={null} backIcon={false} style={{ fontWeight: 600 }}>
-          Hồ sơ cá nhân
-        </NavBar>
-      </div>
+      <header className="qc-page-heading">
+        <h1>Hồ sơ cá nhân</h1>
+        <p>Thông tin tài khoản, bảo mật và thông báo.</p>
+      </header>
 
       <div className="qc-profile__body">
         {isError && <div className="qc-profile__error">{getErrorMessage(error)}</div>}

@@ -62,6 +62,7 @@ export function SessionList({ confirm, notify }: SessionListProps) {
           {!s.current && (
             <Button
               size="small"
+              type="text"
               danger
               loading={revoke.isPending && revoke.variables === s.id}
               onClick={() => void signOut(s)}
@@ -72,7 +73,7 @@ export function SessionList({ confirm, notify }: SessionListProps) {
         </div>
       ))}
       {others.length > 0 && (
-        <Button block danger loading={revokeOthers.isPending} onClick={() => void signOutOthers()} style={{ marginTop: 12 }}>
+        <Button block type="text" danger loading={revokeOthers.isPending} onClick={() => void signOutOthers()} style={{ marginTop: 12 }}>
           Đăng xuất tất cả thiết bị khác
         </Button>
       )}

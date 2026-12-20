@@ -28,14 +28,14 @@ export function ProfilePage() {
 
   return (
     <PageContainer title="Hồ sơ cá nhân" subtitle="Thông tin tài khoản, liên hệ và các thiết bị đang đăng nhập">
-      {isError && <Alert type="error" showIcon message={getErrorMessage(error)} style={{ marginBottom: 16 }} />}
+      {isError && <Alert type="error" showIcon title={getErrorMessage(error)} style={{ marginBottom: 16 }} />}
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
           <Card title="Tài khoản" style={{ height: '100%' }}>
             {isLoading || !profile ? (
               <Skeleton active />
             ) : (
-              <Descriptions column={1} size="small" labelStyle={{ width: 150 }}>
+              <Descriptions column={1} size="small" colon={false} labelStyle={{ width: 150 }}>
                 <Descriptions.Item label="Họ và tên">{profile.fullName}</Descriptions.Item>
                 <Descriptions.Item label="Tên đăng nhập">{profile.username}</Descriptions.Item>
                 <Descriptions.Item label="Vai trò">
@@ -55,7 +55,7 @@ export function ProfilePage() {
                     </Button>
                   </Space>
                 </Descriptions.Item>
-                <Descriptions.Item label="Nhận mã quên mật khẩu">
+                <Descriptions.Item label="Email khôi phục">
                   {profile.resetEmail ?? <Tag color="orange">Chưa có email – hãy thêm để tự lấy lại mật khẩu</Tag>}
                 </Descriptions.Item>
               </Descriptions>
@@ -78,7 +78,7 @@ export function ProfilePage() {
             ) : !employee ? (
               <Empty description="Tài khoản chưa liên kết hồ sơ nhân viên. Liên hệ Quản trị nghiệp vụ để liên kết." />
             ) : (
-              <Descriptions column={1} size="small" labelStyle={{ width: 150 }}>
+              <Descriptions column={1} size="small" colon={false} labelStyle={{ width: 150 }}>
                 <Descriptions.Item label="Mã nhân viên">{employee.employeeCode}</Descriptions.Item>
                 <Descriptions.Item label="Chức danh">{dash(employee.jobTitle)}</Descriptions.Item>
                 <Descriptions.Item label="Nhà hàng / phòng ban">{dash(employee.orgUnitName)}</Descriptions.Item>

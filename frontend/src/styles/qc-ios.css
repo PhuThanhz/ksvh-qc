@@ -312,3 +312,36 @@
 .adm-dialog-action-row > .adm-dialog-button { height: 46px !important; line-height: 46px !important; font-size: 16px !important; }
 .qc-shell :is(button, input, textarea), .adm-dialog button, .adm-popup button { font-family: inherit; }
 .qc-shell .qc-ack-banner__toggle { background: transparent; color: var(--ios-blue); font-size: 14px; font-weight: 500; }
+
+/* ---- Lời mời bật thông báo (features/notifications/PushInvite) ---- */
+.adm-center-popup:has(.push-invite) .adm-center-popup-mask {
+  background: rgba(0, 0, 0, 0.32) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.adm-center-popup:has(.push-invite) { --max-width: none; }
+.push-invite button { font-family: inherit; }
+.adm-center-popup-body.push-invite {
+  width: 320px;
+  padding: 32px 24px 12px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+  text-align: center;
+}
+.push-invite__icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: rgba(0, 122, 255, 0.12);
+  color: #007aff;
+  font-size: 28px;
+}
+.push-invite__title { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em; color: #1d1d1f; }
+.push-invite__text { margin: 0 0 24px; font-size: 15px; line-height: 1.45; text-wrap: balance; color: #6e6e73; }
+.push-invite .adm-button.qc-btn { --background-color: #007aff; --border-radius: 14px; min-height: 50px; font-size: 17px; }
+.push-invite__later { width: 100%; min-height: 48px; margin-top: 4px; border: none; background: transparent; color: #007aff; font-size: 17px; cursor: pointer; }
+.push-invite__later:active { opacity: 0.6; }

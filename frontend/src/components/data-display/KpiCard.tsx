@@ -28,12 +28,12 @@ export interface KpiCardProps {
 export function KpiCard({ label, value, unit, icon, tone = 'neutral', footnote, loading, onClick }: KpiCardProps) {
   return (
     <Card
+      className="kpi-card"
       hoverable={!!onClick}
       onClick={onClick}
       style={{ height: '100%', cursor: onClick ? 'pointer' : 'default' }}
-      styles={{ body: { padding: '20px 22px' } }}
     >
-      <Flex align="center" gap={8} style={{ fontSize: 14, fontWeight: 500, color: 'var(--app-text-body)' }}>
+      <Flex align="center" gap={8} className="kpi-card__label" style={{ fontWeight: 500, color: 'var(--app-text-body)' }}>
         <span style={{ color: TONES[tone], fontSize: 15, lineHeight: 1 }}>{icon}</span>
         <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
         {onClick && <RightOutlined style={{ fontSize: 12, color: 'var(--app-text-secondary)' }} />}
@@ -43,7 +43,8 @@ export function KpiCard({ label, value, unit, icon, tone = 'neutral', footnote, 
       ) : (
         <Flex align="baseline" gap={6} style={{ marginTop: 6 }}>
           <span
-            style={{ fontSize: 36, fontWeight: 750, letterSpacing: '-0.02em', color: '#1d1d1f', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}
+            className="kpi-card__value"
+            style={{ fontWeight: 750, letterSpacing: '-0.02em', color: '#1d1d1f', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}
           >
             {value}
           </span>

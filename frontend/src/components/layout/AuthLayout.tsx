@@ -3,11 +3,15 @@ import { AppLogo } from '@/components/layout/AppLogo'
 
 export interface AuthLayoutProps {
   title: string
+  /** Một câu hướng dẫn ngắn dưới tiêu đề. */
+  hint?: string
+  /** Phần phụ ở đáy trang, nằm ngoài khung kính. */
+  footer?: ReactNode
   children: ReactNode
 }
 
-/** Khung trang đăng nhập: nền sáng trơn, logo, một dòng tiêu đề và form. Máy tính/iPad có thẻ trắng, điện thoại thì không. */
-export function AuthLayout({ title, children }: AuthLayoutProps) {
+/** Khung trang đăng nhập: ảnh nền sáng, khung kính trắng chứa logo, tiêu đề và form. */
+export function AuthLayout({ title, hint, footer, children }: AuthLayoutProps) {
   useEffect(() => {
     document.title = 'Đăng nhập · KSVH QC'
   }, [])
@@ -15,10 +19,12 @@ export function AuthLayout({ title, children }: AuthLayoutProps) {
   return (
     <main className="auth-page">
       <div className="auth-card">
-        <AppLogo size={68} />
+        <AppLogo size={76} tile />
         <h1 className="auth-card__title">{title}</h1>
+        {hint && <p className="auth-card__hint">{hint}</p>}
         {children}
       </div>
+      {footer}
     </main>
   )
 }

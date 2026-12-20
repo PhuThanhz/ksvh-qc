@@ -1,3 +1,4 @@
+import { formatDecimal } from '@/utils/format-number'
 import { Button } from 'antd-mobile'
 import dayjs from 'dayjs'
 import { getScheduleItemTone, getScheduleKindMeta } from './schedule.utils'
@@ -64,7 +65,7 @@ export function QcScheduleKanbanView({ items, canPerform, onOpenInspection }: Pr
                               className="qc-kanban__score"
                               style={{ color: Number(it.complianceScore) >= 85 ? '#248a3d' : '#c93400' }}
                             >
-                              {Number(it.complianceScore).toFixed(1)}%
+                              {formatDecimal(Number(it.complianceScore))}%
                             </span>
                           ) : (
                             <span />

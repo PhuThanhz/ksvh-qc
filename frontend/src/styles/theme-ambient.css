@@ -15,11 +15,11 @@
   --card-fixed-selected: #eeeef1;
 }
 .app-shell {
-  --card-surface: rgba(245, 247, 250, 0.92);
+  --card-surface: rgba(244, 246, 250, 0.97);
   --card-border: rgba(255, 255, 255, 0.34);
   --card-radius: 20px;
   --card-head: rgba(15, 23, 42, 0.045);
-  --card-fixed: rgba(241, 243, 248, 0.98);
+  --card-fixed: #f1f3f8;
   --card-fixed-head: #e8ebf2;
   --card-fixed-hover: #eaedf4;
   --card-fixed-selected: #e1e6f4;

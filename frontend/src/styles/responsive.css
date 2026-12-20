@@ -203,3 +203,9 @@ body,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Thanh lọc không có ô tìm (trang Báo cáo): nút Bộ lọc và Xuất Excel chung một hàng */
+@media (max-width: 767px) {
+  .advanced-filter__row:has(> .filter-capsule--compact) { flex-wrap: nowrap; }
+  .advanced-filter__row:has(> .filter-capsule--compact) .page-actions { width: auto; }
+}

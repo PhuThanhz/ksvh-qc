@@ -45,12 +45,15 @@ export function InspectionMobileCard({
         { label: 'Ngày tạo', value: formatDate(r.createdAt) },
         {
           label: 'Tiến độ',
-          value: (
-            <span>
-              <strong style={{ color: 'var(--app-success)' }}>{r.passedCriteria} Đạt</strong> ·{' '}
-              <strong style={{ color: 'var(--app-danger)' }}>{r.failedCriteria} Lỗi</strong>/{r.totalCriteria}
-            </span>
-          ),
+          value:
+            r.passedCriteria + r.failedCriteria === 0 ? (
+              'Chưa chấm'
+            ) : (
+              <span>
+                {r.passedCriteria}/{r.totalCriteria} đạt
+                {r.failedCriteria > 0 && <span style={{ color: 'var(--app-danger)' }}> · {r.failedCriteria} vi phạm</span>}
+              </span>
+            ),
         },
         {
           label: 'Tuân thủ / Rủi ro',
@@ -59,8 +62,10 @@ export function InspectionMobileCard({
               <span>
                 <strong>{r.complianceScore.toLocaleString('vi-VN')}%</strong> ({grade.label})
               </span>
+            ) : r.totalRiskScore > 0 ? (
+              `${r.totalRiskScore} điểm`
             ) : (
-              `${r.totalRiskScore} đ`
+              '—'
             ),
         },
       ]}

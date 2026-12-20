@@ -35,7 +35,7 @@ export function OperationsSection({ period }: { period: DashboardPeriod }) {
   return (
     <>
       <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} xl={6}>
+        <Col xs={12} xl={6}>
           <KpiCard
             label="Tỷ lệ tuân thủ"
             icon={<CheckCircleOutlined />}
@@ -47,7 +47,7 @@ export function OperationsSection({ period }: { period: DashboardPeriod }) {
             onClick={() => navigate(ROUTES.admin.inspections)}
           />
         </Col>
-        <Col xs={24} sm={12} xl={6}>
+        <Col xs={12} xl={6}>
           <KpiCard
             label="Lỗi đang mở"
             icon={<AlertOutlined />}
@@ -59,7 +59,7 @@ export function OperationsSection({ period }: { period: DashboardPeriod }) {
             onClick={() => navigate(`${ROUTES.admin.findings}?status=OPEN`)}
           />
         </Col>
-        <Col xs={24} sm={12} xl={6}>
+        <Col xs={12} xl={6}>
           <KpiCard
             label="Rủi ro cao"
             icon={<FireOutlined />}
@@ -71,7 +71,7 @@ export function OperationsSection({ period }: { period: DashboardPeriod }) {
             onClick={() => navigate(`${ROUTES.admin.findings}?status=OPEN`)}
           />
         </Col>
-        <Col xs={24} sm={12} xl={6}>
+        <Col xs={12} xl={6}>
           <KpiCard
             label="Khắc phục đúng hạn"
             icon={<ClockCircleOutlined />}

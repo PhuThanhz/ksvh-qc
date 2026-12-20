@@ -1,3 +1,4 @@
+import { formatDecimal } from '@/utils/format-number'
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
@@ -153,7 +154,7 @@ export function RemediationStatusTab() {
         <Col xs={24} sm={12} lg={6}>
           <KpiCard
             label="Tỷ lệ khắc phục đúng hạn"
-            value={summary?.onTimeRate != null ? `${summary.onTimeRate.toFixed(1)}%` : '—'}
+            value={summary?.onTimeRate != null ? `${formatDecimal(summary.onTimeRate)}%` : '—'}
             icon={<CheckCircleOutlined />}
             tone={summary && summary.onTimeRate >= 85 ? 'good' : 'warning'}
             loading={isLoading}

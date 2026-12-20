@@ -116,7 +116,7 @@ export function InspectionTaskList({ tasks, history, loading, canPerform = true,
           onChange={(task) => update({ task: task === 'all' ? '' : task })} />
       </div>
       <div className="qc-results-bar">
-        <span aria-live="polite">{loading ? 'Đang tải phiếu…' : `${filtered.length} phiếu${loadMore ? ' trong dữ liệu đã tải' : ''}`}</span>
+        <span aria-live="polite">{loading ? 'Đang tải phiếu…' : `${filtered.length} phiếu${loadMore ? ' gần nhất' : ''}`}</span>
         <QcSelect plain label="Sắp xếp phiếu" value={sort} options={SORT_OPTIONS} onChange={(next) => update({ sort: next === 'recent' ? 'recent' : '' })} />
       </div>
 

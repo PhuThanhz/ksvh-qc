@@ -1,3 +1,4 @@
+import { formatDecimal } from '@/utils/format-number'
 import { ClockCircleOutlined, RightOutlined, ThunderboltFilled } from '@ant-design/icons'
 import { Button, Card } from 'antd-mobile'
 import { useLocation, useNavigate } from 'react-router'
@@ -98,7 +99,7 @@ export function QcInspectionCard({ inspection: t, canPerform = true, showSubmiss
                 {t.passedCriteria} đạt · <span className={t.failedCriteria > 0 ? 'qc-tone--red' : undefined}>{t.failedCriteria} lỗi</span>
               </span>
               <span className={`qc-card__fact qc-card__score qc-tone--${scoreTone(Number(score))}`} style={{ marginLeft: 'auto' }}>
-                {Number(score).toFixed(1)}%
+                {formatDecimal(Number(score))}%
               </span>
             </>
           ) : (

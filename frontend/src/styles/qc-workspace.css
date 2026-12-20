@@ -3205,30 +3205,24 @@
 /* ---------- Hồ sơ cá nhân (/qc/profile) ---------- */
 .qc-profile {
   min-height: 100%;
-  padding-bottom: 96px;
-  background: var(--app-surface-sunken);
-}
-
-.qc-profile__nav {
-  background: var(--app-surface);
-  border-bottom: 1px solid var(--app-border);
-}
-
-.qc-profile__nav .adm-nav-bar,
-.qc-profile__body {
   max-width: 720px;
   margin: 0 auto;
+  padding: 16px 14px 112px;
 }
 
-.qc-profile__body {
-  padding: 4px 0 16px;
-}
+.qc-profile__body { padding-top: 4px; }
+.qc-profile .adm-list-card { margin: 0 0 4px; }
+.qc-profile .adm-list-card .adm-list-body { border-radius: 20px; background: rgba(244, 246, 250, 0.97); }
+.qc-profile .adm-list-item { padding-left: 18px; background: transparent; }
+.qc-profile .adm-list-item-content { padding-right: 18px; border-top: 0.5px solid rgba(60, 60, 67, 0.16); }
+.qc-profile .adm-list-item:first-child .adm-list-item-content { border-top-color: transparent; }
+.qc-profile :is(.adm-list-item-content-extra, .adm-list-item-description) { color: #6e6e73; }
+.qc-profile .adm-list-header { padding: 18px 4px 8px; font-size: 15px; font-weight: 600; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
 
 .qc-profile__body .adm-list-item-content-extra {
-  max-width: 60%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 62%;
+  text-align: right;
+  line-height: 1.4;
 }
 
 .qc-profile__value {

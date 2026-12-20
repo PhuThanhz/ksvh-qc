@@ -1,3 +1,4 @@
+import { formatDecimal } from '@/utils/format-number'
 import { FileExcelOutlined } from '@ant-design/icons'
 import { Button, Card, Flex, Table, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -41,8 +42,8 @@ export function CriteriaViolationTab() {
 
     return {
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
-      legend: { data: ['Số lần vi phạm', '% Luỹ kế Pareto'] },
-      grid: { left: 40, right: 50, top: 40, bottom: 40 },
+      legend: { bottom: 0, data: ['Số lần vi phạm', '% Luỹ kế Pareto'] },
+      grid: { left: 40, right: 50, top: 40, bottom: 76 },
       xAxis: { type: 'category', data: codes, axisLabel: { interval: 0, rotate: 20 } },
       yAxis: [
         { type: 'value', name: 'Số lần', minInterval: 1 },
@@ -127,7 +128,7 @@ export function CriteriaViolationTab() {
       key: 'paretoPercentage',
       width: 100,
       align: 'right',
-      render: (v: number) => <span style={{ fontWeight: 600 }}>{v.toFixed(1)}%</span>,
+      render: (v: number) => <span style={{ fontWeight: 600 }}>{formatDecimal(v)}%</span>,
     },
   ]
 

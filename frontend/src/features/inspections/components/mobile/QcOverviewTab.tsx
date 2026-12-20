@@ -77,6 +77,8 @@ export function QcOverviewTab({
       doneMonth,
       urgentCount: urgentFindings.length + pendingReviews.length,
       pendingVerify,
+      openCount: findings.filter((f) => f.status === 'OPEN').length,
+      remediatingCount: findings.filter((f) => f.status === 'CONFIRMED' || f.status === 'REMEDIATING').length,
       pendingReviewCount: pendingReviews.length,
     }
   }, [tasks, allInspections, schedule, findings, pendingReviews])
@@ -87,7 +89,7 @@ export function QcOverviewTab({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <QcOverviewHero fullName={cleanFullName} roleTitle={roleTitle} />
 
-      <QcOverviewKpiGrid kpis={kpis} onSwitchTab={onSwitchTab} />
+      <QcOverviewKpiGrid kpis={kpis} storeView={canRespond && tasks.length === 0} onSwitchTab={onSwitchTab} />
 
       <div className="qc-overview-split">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

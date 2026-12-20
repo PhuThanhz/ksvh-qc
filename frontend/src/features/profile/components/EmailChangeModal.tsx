@@ -91,7 +91,7 @@ export function EmailChangeModal({ open, onClose, currentEmail }: EmailChangeMod
       onOk={() => void (pending ? submitCode() : submitEmail())}
       onCancel={close}
     >
-      {error && <Alert type="error" showIcon message={getErrorMessage(error)} />}
+      {error && <Alert type="error" showIcon title={getErrorMessage(error)} />}
       {!pending ? (
         <SheetForm stacked onSubmit={() => void submitEmail()}>
           <FormSection

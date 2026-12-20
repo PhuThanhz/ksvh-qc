@@ -28,7 +28,7 @@ export function UserTable({ roleName, onView, onEdit, onDelete, onResetPassword,
     <DataTable<User>
       {...props}
       rowKey="id"
-      scroll={{ x: 1380 }}
+      scroll={{ x: 1300 }}
       mobileRender={(u) => (
         <MobileRecordCard
           code={<span className="code-tag--blue">{u.username}</span>}
@@ -99,14 +99,14 @@ export function UserTable({ roleName, onView, onEdit, onDelete, onResetPassword,
           title: 'Email',
           dataIndex: 'email',
           key: 'email',
-          width: 200,
+          width: 170,
           ellipsis: true,
           render: (email?: string) => email || <span style={{ color: '#94a3b8' }}>Chưa có</span>,
         },
         {
           title: 'Vai trò người dùng',
           dataIndex: 'roles',
-          width: 250,
+          width: 210,
           render: (roles: User['roles']) => (
             <Space size={4} wrap>
               {roles.map((r) => (
@@ -116,9 +116,9 @@ export function UserTable({ roleName, onView, onEdit, onDelete, onResetPassword,
           ),
         },
         {
-          title: 'Trạng thái hoạt động',
+          title: 'Trạng thái',
           dataIndex: 'active',
-          width: 160,
+          width: 150,
           render: (active: boolean) => <StatusBadge status={active ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         },
         {

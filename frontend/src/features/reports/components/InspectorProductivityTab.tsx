@@ -1,3 +1,4 @@
+import { formatDecimal } from '@/utils/format-number'
 import { FileExcelOutlined } from '@ant-design/icons'
 import { Button, Flex, Progress, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -83,7 +84,7 @@ export function InspectorProductivityTab() {
       key: 'avgFindingsPerInspection',
       align: 'right',
       width: 130,
-      render: (v: number) => v.toFixed(1),
+      render: (v: number) => formatDecimal(v),
     },
   ]
 

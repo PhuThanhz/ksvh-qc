@@ -1,3 +1,4 @@
+import { formatDecimal } from '@/utils/format-number'
 import { FileExcelOutlined, TrophyOutlined } from '@ant-design/icons'
 import { Button, Flex, Table, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -78,7 +79,7 @@ export function RestaurantRankingTab() {
       key: 'averageScore',
       align: 'right',
       width: 90,
-      render: (v: number) => v.toFixed(1),
+      render: (v: number) => formatDecimal(v),
     },
     {
       title: '% Tuân thủ',
@@ -88,7 +89,7 @@ export function RestaurantRankingTab() {
       width: 105,
       render: (v: number) => (
         <span style={{ fontWeight: 600, color: v >= 85 ? '#52c41a' : v >= 70 ? '#fa8c16' : '#ff4d4f' }}>
-          {v.toFixed(1)}%
+          {formatDecimal(v)}%
         </span>
       ),
     },

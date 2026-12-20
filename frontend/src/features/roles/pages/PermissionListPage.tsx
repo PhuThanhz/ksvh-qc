@@ -105,7 +105,7 @@ export function PermissionListPage() {
   return (
     <PageContainer
       title="Quản lý quyền hạn"
-      subtitle="Quản lý danh mục quyền hạn (Permission), đường dẫn API Path và phương thức HTTP; gán quyền cho vai trò ở trang Vai trò"
+      subtitle="Quản lý danh mục quyền hạn, đường dẫn API và phương thức HTTP; gán quyền cho vai trò ở trang Vai trò"
       extra={
         <ProtectedAction access={PERMISSIONS.ROLE.MANAGE}>
           <Button type="primary" onClick={() => setFormModal({ open: true })}>

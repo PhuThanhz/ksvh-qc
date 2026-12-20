@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { createBrowserRouter } from 'react-router'
 import { GuestRoute, HomeRedirect, ProtectedRoute } from '@/app/router/guards'
 import { buildMenu } from '@/app/router/menu'
@@ -73,7 +74,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '*', element: <ErrorState kind={404} /> },
+      { path: '*', element: <ErrorState kind={404} extra={<Button type="primary" href="/">Về trang chính</Button>} /> },
     ],
   },
 ])

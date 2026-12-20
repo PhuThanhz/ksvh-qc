@@ -3,6 +3,7 @@ import { Table, Tag, Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
 import { ActionButton, TableActions } from '@/components/data-display/TableActions'
+import { ClampText } from '@/components/data-display/ClampText'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { INSPECTION_STATUS_META } from '../constants/status'
 import { InspectionMobileCard } from '@/features/inspections/components/InspectionMobileCard'
@@ -82,11 +83,11 @@ export function InspectionTable({
       title: 'Nhà hàng',
       dataIndex: 'restaurantName',
       key: 'restaurantName',
-      width: 170,
+      width: 230,
       render: (v, r) => (
         <div>
           <div style={{ fontWeight: 500 }}>{v || '—'}</div>
-          <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}>{r.templateName ?? 'Theo chuyên đề'}</div>
+          <div style={{ fontSize: 12, color: 'var(--app-text-secondary)' }}><ClampText text={r.templateName ?? 'Theo chuyên đề'} /></div>
         </div>
       ),
     },
@@ -120,13 +121,16 @@ export function InspectionTable({
     {
       title: 'Tiến độ',
       key: 'progress',
-      width: 150,
-      render: (_, r) => (
-        <span style={{ fontSize: 13 }}>
-          <strong style={{ color: 'var(--app-success)' }}>{r.passedCriteria} Đạt</strong> ·{' '}
-          <strong style={{ color: 'var(--app-danger)' }}>{r.failedCriteria} Vi phạm</strong> / {r.totalCriteria} mục
-        </span>
-      ),
+      width: 140,
+      render: (_, r) =>
+        r.totalCriteria === 0 || r.passedCriteria + r.failedCriteria === 0 ? (
+          <span className="cell-sub">Chưa chấm</span>
+        ) : (
+          <div>
+            <div className="cell-nowrap">{r.passedCriteria}/{r.totalCriteria} đạt</div>
+            {r.failedCriteria > 0 && <div className="cell-nowrap" style={{ fontSize: 12.5, color: 'var(--app-danger)' }}>{r.failedCriteria} vi phạm</div>}
+          </div>
+        ),
     },
     {
       title: 'Rủi ro',
@@ -201,7 +205,7 @@ export function InspectionTable({
       dataSource={data}
       rowKey="id"
       loading={loading}
-      scroll={{ x: 1540 }}
+      scroll={{ x: 1590 }}
       onRow={(r) => ({
         onDoubleClick: () => onView(r),
         style: { cursor: 'pointer' },

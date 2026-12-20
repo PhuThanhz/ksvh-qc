@@ -141,7 +141,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
     <SideNav
       ariaLabel="Điều hướng KSVH"
       items={sidebarItems}
-      activeKey={currentTab}
+      activeKey={location.pathname === ROUTES.qc.profile ? null : currentTab}
       onChange={(key) => (key === 'admin' ? openAdmin() : navigate(`/qc?tab=${key}`))}
     />
   )
