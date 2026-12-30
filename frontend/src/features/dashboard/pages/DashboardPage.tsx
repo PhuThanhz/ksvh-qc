@@ -1,56 +1,42 @@
-import { Flex, Typography } from 'antd'
-import { useState } from 'react'
+import { Flex } from 'antd'
+import { useMemo } from 'react'
+import { useSearchParams } from 'react-router'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { ApprovalQueueSection } from '@/features/dashboard/components/ApprovalQueueSection'
 import { CatalogSection } from '@/features/dashboard/components/CatalogSection'
 import { DashboardPeriodPicker } from '@/features/dashboard/components/DashboardPeriodPicker'
 import { OperationsSection } from '@/features/dashboard/components/OperationsSection'
-import { defaultPeriod } from '@/features/dashboard/dashboard.period'
+import { SectionTitle } from '@/features/dashboard/components/SectionTitle'
+import { periodFromParams, periodToParams } from '@/features/dashboard/dashboard.period'
 import { PERMISSIONS, usePermission } from '@/permissions'
 
-function SectionTitle({ children }: { children: string }) {
-  return (
-    // Tiêu đề nằm trực tiếp trên nền ảnh tối → chữ trắng có bóng để dễ đọc
-    <Typography.Title
-      level={3}
-      style={{ margin: '12px 0 0', fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: '#ffffff', textShadow: '0 1px 2px rgba(0, 0, 0, 0.18)' }}
-    >
-      {children}
-    </Typography.Title>
-  )
-}
-
-/** Trang Tổng quan: Số liệu điều hành vận hành QC thật và tình hình danh mục thiết lập. */
+/** Trang Tổng quan: việc cần xử lý trước, diễn biến trong kỳ, danh mục ở cuối. */
 export function DashboardPage() {
   const { canAny } = usePermission()
   const canOps = canAny([PERMISSIONS.REPORT.READ, PERMISSIONS.INSPECTION.READ_ALL])
   const canApprove = canAny([PERMISSIONS.PLAN.APPROVE, PERMISSIONS.FINDING.CONCLUDE_APPEAL])
-  const [period, setPeriod] = useState(defaultPeriod)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const period = useMemo(() => periodFromParams(searchParams), [searchParams])
+
+  const queue = canApprove && (
+    <>
+      <SectionTitle>Chờ bạn xử lý</SectionTitle>
+      <ApprovalQueueSection />
+    </>
+  )
 
   return (
     <PageContainer
       title="Tổng quan vận hành"
-      // Kỳ thống kê tự chọn (góc phải như nút hành động các trang khác). Chỉ đổi số "theo kỳ";
-      // số "Hiện tại" (lỗi đang mở, rủi ro) không phụ thuộc kỳ.
-      extra={canOps ? <DashboardPeriodPicker value={period} onChange={setPeriod} /> : undefined}
+      // Đổi các số "trong kỳ"; nhóm "Hiện tại" (lỗi đang mở, quá hạn, rủi ro) không phụ thuộc kỳ.
+      extra={canOps ? <DashboardPeriodPicker value={period} onChange={(p) => setSearchParams(periodToParams(p), { replace: true })} /> : undefined}
     >
       <Flex vertical gap={20} style={{ paddingBottom: 24 }}>
-        {/* 1. KHỐI CHỈ SỐ KPI & BIỂU ĐỒ: Luôn ưu tiên hiển thị đầu trang Dashboard */}
-        {canOps && (
-          <OperationsSection period={period} />
-        )}
+        {canOps ? <OperationsSection period={period}>{queue}</OperationsSection> : queue}
 
-        {/* 2. HÀNG CHỜ PHÊ DUYỆT */}
-        {canApprove && (
-          <>
-            <SectionTitle>Hàng chờ xử lý & phê duyệt</SectionTitle>
-            <ApprovalQueueSection />
-          </>
-        )}
-
-        {/* 3. QUY MÔ HỆ THỐNG & DANH MỤC TIÊU CHUẨN */}
-        <SectionTitle>Quy mô hệ thống & Danh mục tiêu chí</SectionTitle>
-        <CatalogSection />
+        {/* Cuối trang: quy mô danh mục. Biểu đồ cơ cấu tiêu chí chỉ hiện cho người không xem số liệu vận hành. */}
+        <SectionTitle>Danh mục hệ thống</SectionTitle>
+        <CatalogSection showCharts={!canOps} />
       </Flex>
     </PageContainer>
   )

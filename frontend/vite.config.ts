@@ -19,6 +19,29 @@ function serviceWorkerVersionPlugin(): Plugin {
   }
 }
 
+// Thẻ og:image cần URL tuyệt đối. Đổi tên miền: đặt biến PUBLIC_SITE_URL khi build.
+function siteUrlPlugin(): Plugin {
+  const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://leargasenergy.com:8443').replace(/\/+$/, '')
+  return {
+    name: 'site-url-plugin',
+    transformIndexHtml: (html) => html.replaceAll('__SITE_URL__', siteUrl),
+  }
+}
+
+// CSS nằm trong <head> sẽ chặn cả màn chờ. Chuyển xuống sau #root: logo hiện ngay, còn script vẫn đợi CSS xong mới chạy.
+function splashFirstPlugin(): Plugin {
+  return {
+    name: 'splash-first-plugin',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const links = html.match(/[ \t]*<link rel="stylesheet"[^>]*>\n?/g) ?? []
+        return links.reduce((out, link) => out.replace(link, ''), html).replace('</body>', `${links.join('')}  </body>`)
+      },
+    },
+  }
+}
+
 // HTTPS bắt buộc để điện thoại cho phép dùng GPS và camera.
 // Chạy `npm run dev` rồi mở https://<IP-máy-tính>:5273 trên điện thoại cùng mạng Wi-Fi.
 // Chỉ dev trên máy tính: `npm run dev:http` (localhost vẫn được dùng GPS/camera, không cần HTTPS).
@@ -28,6 +51,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       serviceWorkerVersionPlugin(),
+      siteUrlPlugin(),
+      splashFirstPlugin(),
       ...(useHttps ? [basicSsl()] : []),
     ],
     resolve: {
@@ -49,27 +74,12 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1500,
       rollupOptions: {
         output: {
+          // Chỉ gom lõi React (gần như không đổi giữa các bản nên trình duyệt giữ lại được).
+          // antd, antd-mobile, echarts… để Vite tự chia theo trang dùng: mở app không phải tải cả thư viện.
           manualChunks(id) {
-            if (id.includes('node_modules')) {
-              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
-                return 'vendor-react'
-              }
-              if (id.includes('antd-mobile') || id.includes('antd-mobile-icons')) {
-                return 'vendor-antd-mobile'
-              }
-              if (id.includes('@ant-design/icons')) {
-                return 'vendor-antd-icons'
-              }
-              if (id.includes('echarts') || id.includes('zrender')) {
-                return 'vendor-echarts'
-              }
-              if (id.includes('@tanstack/react-query')) {
-                return 'vendor-query'
-              }
-              if (id.includes('/antd/') || id.includes('\\antd\\')) {
-                return 'vendor-antd'
-              }
-            }
+            if (/node_modules\/(react|react-dom|react-router|scheduler)\//.test(id)) return 'vendor-react'
+            if (/node_modules\/@tanstack\//.test(id)) return 'vendor-query'
+            return undefined
           },
         },
       },

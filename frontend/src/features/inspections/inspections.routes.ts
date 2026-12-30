@@ -1,3 +1,4 @@
+import { FIRST_PAGE } from '@/hooks/useListParams'
 import { ROUTES } from '@/constants/routes'
 import { PERMISSIONS } from '@/permissions'
 import type { AppRoute } from '@/types/route.types'
@@ -7,8 +8,9 @@ export const inspectionsAdminRoutes: AppRoute[] = [
   {
     path: ROUTES.admin.plans,
     handle: {
+      preload: (qc) => import('@/features/inspections/hooks/useInspectionData').then((m) => Promise.all([qc.prefetchQuery(m.plansQuery(FIRST_PAGE)), qc.prefetchQuery(m.planViewCountsQuery())])),
       access: PERMISSIONS.PLAN.READ,
-      menu: { label: 'Kế hoạch kiểm soát', icon: 'plans', group: 'operations' },
+      menu: { label: 'Kế hoạch kiểm soát', short: 'Kế hoạch', icon: 'plans', group: 'operations' },
     },
     lazy: () =>
       import('@/features/inspections/pages/admin/PlanListPage').then((m) => ({ Component: m.PlanListPage })),
@@ -16,8 +18,9 @@ export const inspectionsAdminRoutes: AppRoute[] = [
   {
     path: ROUTES.admin.inspections,
     handle: {
+      preload: (qc) => import('@/features/inspections/hooks/useInspectionData').then((m) => Promise.all([qc.prefetchQuery(m.inspectionsQuery(FIRST_PAGE)), qc.prefetchQuery(m.inspectionCountsQuery())])),
       access: { anyOf: [PERMISSIONS.INSPECTION.READ_ALL, PERMISSIONS.INSPECTION.READ_OWN] },
-      menu: { label: 'Biên bản kiểm tra KSVH', icon: 'inspections', group: 'operations' },
+      menu: { label: 'Phiếu kiểm tra', short: 'Phiếu', icon: 'inspections', group: 'operations' },
     },
     lazy: () =>
       import('@/features/inspections/pages/admin/InspectionListPage').then((m) => ({ Component: m.InspectionListPage })),
@@ -25,8 +28,9 @@ export const inspectionsAdminRoutes: AppRoute[] = [
   {
     path: ROUTES.admin.findings,
     handle: {
+      preload: (qc) => import('@/features/inspections/hooks/useInspectionData').then((m) => qc.prefetchQuery(m.findingsQuery(FIRST_PAGE))),
       access: { anyOf: [PERMISSIONS.FINDING.RESPOND, PERMISSIONS.FINDING.VERIFY, PERMISSIONS.INSPECTION.READ_ALL] },
-      menu: { label: 'Khắc phục vi phạm', icon: 'findings', group: 'operations' },
+      menu: { label: 'Khắc phục vi phạm', short: 'Khắc phục', icon: 'findings', group: 'operations' },
     },
     lazy: () =>
       import('@/features/inspections/pages/admin/FindingListPage').then((m) => ({ Component: m.FindingListPage })),
@@ -35,7 +39,7 @@ export const inspectionsAdminRoutes: AppRoute[] = [
     path: ROUTES.admin.riskProfiles,
     handle: {
       access: { anyOf: [PERMISSIONS.INSPECTION.READ_ALL, PERMISSIONS.INSPECTION.READ_OWN, PERMISSIONS.REPORT.READ] },
-      menu: { label: 'Hồ sơ rủi ro cơ sở', icon: 'riskProfiles', group: 'operations' },
+      menu: { label: 'Hồ sơ rủi ro cơ sở', short: 'Rủi ro', icon: 'riskProfiles', group: 'operations' },
     },
     lazy: () =>
       import('@/features/inspections/pages/admin/RestaurantRiskProfilePage').then((m) => ({

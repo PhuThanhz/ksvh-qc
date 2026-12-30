@@ -9,7 +9,6 @@ import { useNotify } from '@/components/feedback/useNotify'
 import { ConfigStatusTag } from '@/features/criteria/components/ConfigStatusTag'
 import { EscalationFormModal } from '@/features/criteria/components/EscalationFormModal'
 import { EscalationVersionTable } from '@/features/criteria/components/EscalationVersionTable'
-import { ImpactTag } from '@/features/criteria/components/ImpactTag'
 import type { EscalationRule } from '@/features/criteria/criteria.types'
 import { useDeleteEscalation, useEscalationRules } from '@/features/criteria/hooks/useRiskConfig'
 import { getErrorMessage } from '@/lib/http'
@@ -52,7 +51,6 @@ export function EscalationCard({ createOpen = false, onCreateClose, tabs }: Esca
         (r) =>
           `lần ${r.thresholdCount}`.includes(q) ||
           `+${r.stepIncrease}`.includes(q) ||
-          `mức ${r.maxImpact}`.includes(q) ||
           formatDate(r.effectiveFrom).toLowerCase().includes(q) ||
           (r.note && r.note.toLowerCase().includes(q)) ||
           (r.createdByName && r.createdByName.toLowerCase().includes(q)),
@@ -129,7 +127,7 @@ export function EscalationCard({ createOpen = false, onCreateClose, tabs }: Esca
 
       <EscalationVersionTable
         rules={filteredList}
-        loading={rules.isFetching}
+        loading={rules.isLoading}
         onView={(r) => setViewing(r)}
         onEdit={(r) => setEditingSource(r)}
         onDelete={(r) => void onDelete(r)}
@@ -155,7 +153,7 @@ export function EscalationCard({ createOpen = false, onCreateClose, tabs }: Esca
                 status: <ConfigStatusTag status={viewing.status} />,
                 description:
                   viewing.note ||
-                  `Trần tối đa Mức ${viewing.maxImpact} · Hoàn nguyên mức gốc sau ${viewing.resetPeriodMonths} tháng liên tục không lỗi`,
+                  `Hoàn nguyên mức gốc sau ${viewing.resetPeriodMonths} tháng liên tục không lỗi`,
               }
             : undefined
         }
@@ -169,7 +167,6 @@ export function EscalationCard({ createOpen = false, onCreateClose, tabs }: Esca
             ? [
                 { label: 'Ngưỡng kích hoạt tái phạm', value: <b>Từ lần vi phạm thứ {viewing.thresholdCount}</b> },
                 { label: 'Bước nâng mức', value: <Tag color="volcano">+{viewing.stepIncrease} bậc / lần</Tag> },
-                { label: 'Mức trần tối đa', value: <ImpactTag value={viewing.maxImpact} /> },
                 { label: 'Chu kỳ hoàn nguyên', value: <b>{viewing.resetPeriodMonths} tháng liên tục không lỗi</b> },
                 { label: 'Ngày bắt đầu hiệu lực', value: <b>{formatDate(viewing.effectiveFrom)}</b> },
                 { label: 'Trạng thái', value: <ConfigStatusTag status={viewing.status} /> },

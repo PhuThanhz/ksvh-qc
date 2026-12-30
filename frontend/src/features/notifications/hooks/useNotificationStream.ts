@@ -1,8 +1,10 @@
+import { BellFilled } from '@ant-design/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { App } from 'antd'
-import { useEffect, useRef, useState } from 'react'
+import { createElement, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { refreshSession, useSessionStore } from '@/features/auth'
+import { inspectionKeys } from '@/features/inspections/hooks/useInspectionData'
 import { NOTIFICATION_KEYS } from '@/features/notifications/hooks/useNotifications'
 import type { NotificationResponse, NotificationType } from '@/features/notifications/notification.types'
 import { api } from '@/lib/http'
@@ -45,15 +47,20 @@ export function useNotificationStream(): boolean {
 
     const handleNotification = (payload: NotificationResponse) => {
       void queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.all })
+      // Người khác vừa xử lý xong việc liên quan: danh sách và chi tiết đang mở tự lấy dữ liệu mới
+      void queryClient.invalidateQueries({ queryKey: inspectionKeys.all })
       const isUrgent = URGENT_NOTIFICATION_TYPES.has(payload.type)
-      const openToast = isUrgent ? notification.warning : notification.info
-      openToast({
+      notification.open({
+        key: `notif-${payload.id}`,
         title: payload.title,
-        description: payload.body,
+        // Tin gộp: dòng đầu là sự kiện vừa xảy ra
+        description: payload.body.split('\n')[0],
+        icon: createElement('span', { className: `toast-icon toast-icon--${isUrgent ? 'warning' : 'info'}` }, createElement(BellFilled)),
+        className: 'app-toast app-toast--incoming',
         placement: 'topRight',
-        duration: isUrgent ? 7 : 4.5,
-        style: { cursor: payload.link ? 'pointer' : 'default' },
+        duration: isUrgent ? 10 : 6,
         onClick: () => {
+          notification.destroy(`notif-${payload.id}`)
           if (payload.link) void navigate(payload.link)
         },
       })

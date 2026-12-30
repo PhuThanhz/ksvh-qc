@@ -42,7 +42,7 @@ nano .env
 1. `JWT_SECRET`: Chuỗi ngẫu nhiên tối thiểu 32 ký tự (sinh bằng `openssl rand -hex 32`).
 2. `DB_PASSWORD`: Mật khẩu cơ sở dữ liệu mạnh.
 3. `S3_SECRET_KEY`: Mật khẩu kho lưu trữ ảnh MinIO mạnh.
-4. `APP_CLIENT_URL`: Domain chính thức của web (vd: `https://qc.ksvh.vn`).
+4. `APP_CLIENT_URL`: Domain chính thức của web (vd: `https://qc.ksvh.vn`). Cũng dùng cho ảnh xem trước khi gửi link qua Zalo, nên đổi giá trị thì phải build lại frontend. Nếu build không qua Docker: `PUBLIC_SITE_URL=https://<tên-miền> npm run build`.
 5. `CORS_ALLOWED_ORIGINS` & `AUTH_ALLOWED_ORIGINS`: Khớp với tên miền chính thức.
 
 ### Bước 3: Khởi chạy toàn bộ hệ thống bằng Docker Compose

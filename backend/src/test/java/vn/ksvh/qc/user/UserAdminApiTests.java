@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -114,6 +115,31 @@ class UserAdminApiTests extends ApiTestSupport {
                         "password", "matkhau123", "roles", List.of(RoleCodes.OBM), "active", true))
                         .with(as(1L, PermissionCodes.USER_READ)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void adminSetsAndRemovesAvatarOfAnotherUser() throws Exception {
+        long actor = insertUser("actor_" + suffix, RoleCodes.SYSTEM_ADMIN);
+        long target = insertUser("ava_" + suffix, RoleCodes.OBM);
+        String base = "/api/v1/users/" + target + "/avatar";
+
+        mvc.perform(withJson(post(base + "/presign"), Map.of("contentType", "image/jpeg", "sizeBytes", 50_000)).with(as(actor, ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.objectKey").value(org.hamcrest.Matchers.startsWith("avatars/u" + target + "/")));
+
+        String key = "avatars/u%d/%s.jpg".formatted(target, UUID.randomUUID());
+        mvc.perform(withJson(put(base), Map.of("objectKey", key)).with(as(actor, ADMIN)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.avatarKey").value(key));
+        assertThat(jdbc.queryForObject("SELECT updated_by FROM users WHERE id = ?", Long.class, target)).isEqualTo(actor);
+
+        // Ảnh cấp cho người khác không gắn được vào tài khoản này
+        mvc.perform(withJson(put(base), Map.of("objectKey", "avatars/u%d/%s.jpg".formatted(actor, UUID.randomUUID()))).with(as(actor, ADMIN)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("AVATAR_INVALID"));
+        // Chỉ có quyền xem thì không đổi được
+        mvc.perform(withJson(put(base), Map.of("objectKey", key)).with(as(actor, PermissionCodes.USER_READ))).andExpect(status().isForbidden());
+
+        mvc.perform(delete(base).with(as(actor, ADMIN)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.avatarKey").doesNotExist());
     }
 
     private void insertRefreshToken(long userId) {

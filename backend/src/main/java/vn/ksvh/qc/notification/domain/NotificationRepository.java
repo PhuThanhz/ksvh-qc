@@ -18,8 +18,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     Optional<Notification> findByIdAndUserId(Long id, Long userId);
 
-    Optional<Notification> findFirstByUserIdAndTypeAndReadAtIsNullAndCreatedAtAfterOrderByCreatedAtDesc(
-            Long userId, NotificationType type, Instant after);
+    Optional<Notification> findFirstByUserIdAndTypeAndTitleAndLinkAndReadAtIsNullAndCreatedAtAfterOrderByCreatedAtDesc(
+            Long userId, NotificationType type, String title, String link, Instant after);
 
     @Modifying
     @Query("UPDATE Notification n SET n.readAt = :now WHERE n.userId = :userId AND n.readAt IS NULL")

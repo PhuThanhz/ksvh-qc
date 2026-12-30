@@ -1,8 +1,9 @@
 import { FileExcelOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Button, Modal, Result, Space, Spin, Steps, Typography } from 'antd'
+import { Button, Result, Space, Spin, Steps, Typography } from 'antd'
 import { useState } from 'react'
 import { ExcelFilePicker } from '@/components/excel/ExcelFilePicker'
 import { ImportResultPanel } from '@/components/excel/ImportResultPanel'
+import { SheetModal } from '@/components/feedback/SheetModal'
 import { useNotify } from '@/components/feedback/useNotify'
 import type { ImportResult } from '@/types/api.generated'
 
@@ -12,6 +13,8 @@ export interface ExcelImportModalProps {
   title: string
   /** Tên các sheet trong file mẫu, hiển thị cho người dùng. */
   sheets?: readonly string[]
+  /** Câu hướng dẫn cách khớp dòng với dữ liệu cũ; mặc định khớp theo mã. */
+  matchNote?: string
   onDownloadTemplate: () => Promise<unknown>
   /** commit=false: chỉ kiểm tra. */
   onUpload: (file: File, commit: boolean) => Promise<ImportResult>
@@ -97,27 +100,25 @@ export function ExcelImportModal(props: ExcelImportModalProps) {
     )
 
   return (
-    <Modal
+    <SheetModal
       open={open}
       title={title}
-      width={880}
-      centered
+      width={phase === 'review' ? 880 : 640}
       footer={footer}
       onCancel={close}
-      mask={{ closable: false }}
-      destroyOnHidden
       styles={{ body: { maxHeight: 'calc(100vh / var(--app-zoom) - 220px)', overflowY: 'auto', overflowX: 'hidden', paddingTop: 8 } }}
     >
       <Steps
         size="small"
         current={phase === 'pick' ? 0 : phase === 'review' ? 1 : 2}
-        style={{ margin: '8px 0 20px' }}
+        className="excel-steps"
         items={[{ title: 'Chọn file' }, { title: 'Kiểm tra dữ liệu' }, { title: 'Hoàn tất' }]}
       />
       {phase === 'pick' && (
         <Spin spinning={busy === 'validate'} description="Đang kiểm tra file…">
           <ExcelFilePicker
             sheets={sheets}
+            matchNote={props.matchNote}
             downloading={busy === 'template'}
             validating={busy === 'validate'}
             onDownloadTemplate={() => void run('template', onDownloadTemplate)}
@@ -141,6 +142,6 @@ export function ExcelImportModal(props: ExcelImportModalProps) {
           subTitle={`Thêm mới ${result.created} · Cập nhật ${result.updated} bản ghi từ file ${file?.name ?? ''}`}
         />
       )}
-    </Modal>
+    </SheetModal>
   )
 }

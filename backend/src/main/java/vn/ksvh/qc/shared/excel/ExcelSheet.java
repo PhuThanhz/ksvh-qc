@@ -51,6 +51,8 @@ public final class ExcelSheet<T> {
     final String title;
     final List<T> rows;
     final List<Column<T>> columns = new ArrayList<>();
+    T total;
+    boolean logo;
 
     private ExcelSheet(String name, String title, List<T> rows) {
         this.name = name;
@@ -68,6 +70,18 @@ public final class ExcelSheet<T> {
 
     public ExcelSheet<T> column(String header, int width, Function<T, Object> value) {
         columns.add(new Column<>(header, width, value));
+        return this;
+    }
+
+    /** Dòng tổng in đậm cuối bảng: nằm ngoài vùng lọc nên không bị xáo khi sắp xếp, không tính vào số dòng dữ liệu. */
+    public ExcelSheet<T> totalRow(T total) {
+        this.total = total;
+        return this;
+    }
+
+    /** Đặt logo KSVH ở góc trái, tiêu đề lùi sang cột thứ hai (dùng cho báo cáo xuất ra). */
+    public ExcelSheet<T> logo() {
+        this.logo = true;
         return this;
     }
 

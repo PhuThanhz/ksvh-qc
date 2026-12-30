@@ -5,4 +5,7 @@ public interface ObjectStore {
 
     /** Object có tồn tại không. Lỗi kết nối kho → ném ngoại lệ (không coi là "không tồn tại"). */
     boolean exists(String key);
+
+    /** Nội dung object. Không có hoặc lỗi kết nối kho → ném ngoại lệ. */
+    byte[] read(String key);
 }

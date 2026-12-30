@@ -1,13 +1,16 @@
 import { Pagination, Table, type TableProps } from 'antd'
 import type { SorterResult } from 'antd/es/table/interface'
 import { memo, useCallback, useMemo, type ReactNode } from 'react'
+import { COMPACT_TABLE_WIDTH, toCompactColumns, type CompactTable } from '@/components/data-display/compactColumns'
 import { EmptyState } from '@/components/data-display/EmptyState'
 import { TableCard } from '@/components/data-display/TableCard'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { PAGE_SIZE_OPTIONS } from '@/constants/app.constants'
+import { useIsCompactTable } from '@/hooks/useIsCompactTable'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import type { PageParams, PageResponse } from '@/types/common.types'
+import { handleTableRowClick } from '@/utils/table-row-click'
 
 export interface DataTableProps<T extends object> {
   columns: NonNullable<TableProps<T>['columns']>
@@ -21,8 +24,12 @@ export interface DataTableProps<T extends object> {
   /** Render tuỳ chỉnh từng bản ghi dạng thẻ trên màn hình điện thoại (< 768px). */
   mobileRender?: (item: T, index: number) => ReactNode
   scroll?: TableProps<T>['scroll']
+  /** Cách rút gọn cột trên iPad (dưới 1200px). */
+  compact?: CompactTable<T>
   /** Class riêng cho từng dòng (vd tô mép dòng cần chú ý). */
   rowClassName?: TableProps<T>['rowClassName']
+  /** Chạm/bấm vào dòng bảng để mở chi tiết (bỏ qua nút, liên kết, bôi đen chữ). */
+  onRowClick?: (item: T) => void
 }
 
 /**
@@ -32,8 +39,10 @@ export interface DataTableProps<T extends object> {
  * Được memoize để tối ưu hiệu năng render khi trang quản trị cập nhật state khác.
  */
 export const DataTable = memo(function DataTable<T extends object>(props: DataTableProps<T>) {
-  const { columns, rowKey, data, loading, error, onRetry, params, onParamsChange, mobileRender, scroll, rowClassName } = props
+  const { columns, rowKey, data, loading, error, onRetry, params, onParamsChange, mobileRender, scroll, rowClassName, compact, onRowClick } = props
   const isMobile = useIsMobile()
+  const narrow = useIsCompactTable()
+  const compacted = narrow ? compact : undefined
 
   const handleChange: TableProps<T>['onChange'] = useCallback(
     (pagination, _filters, sorter) => {
@@ -109,12 +118,21 @@ export const DataTable = memo(function DataTable<T extends object>(props: DataTa
         <Table<T>
           rowKey={rowKey}
           rowClassName={rowClassName}
-          columns={columns}
+          columns={compacted ? toCompactColumns(columns, compacted) : columns}
+          tableLayout={compacted ? 'fixed' : undefined}
           dataSource={data?.items}
           loading={loading}
           onChange={handleChange}
+          onRow={
+            onRowClick
+              ? (record) => ({
+                  onClick: (e) => handleTableRowClick(e, () => onRowClick(record)),
+                  style: { cursor: 'pointer' },
+                })
+              : undefined
+          }
           locale={tableLocale}
-          scroll={scroll ?? { x: 'max-content' }}
+          scroll={compacted ? { x: COMPACT_TABLE_WIDTH } : (scroll ?? { x: 'max-content' })}
           pagination={paginationConfig}
         />
       )}

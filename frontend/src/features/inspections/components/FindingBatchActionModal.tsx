@@ -76,10 +76,15 @@ export function FindingBatchActionModal({ open, actionType, findings, onClose, o
             <Form.Item name="approved" label="Kết quả nghiệm thu" initialValue={true} rules={[{ required: true }]}>
               <Radio.Group className="sheet-radio">
                 <Radio value={true}>Đạt: đóng lỗi</Radio>
-                <Radio value={false}>Chưa đạt: yêu cầu làm lại</Radio>
+                <Radio value={false}>Chưa đạt: trả về Cửa hàng trưởng xem lại</Radio>
               </Radio.Group>
             </Form.Item>
-            <Form.Item name="note" label="Nhận xét">
+            <Form.Item
+              name="note"
+              label="Nhận xét"
+              dependencies={['approved']}
+              rules={[({ getFieldValue }) => ({ required: getFieldValue('approved') === false, whitespace: true, message: 'Nhập lý do chưa đạt' })]}
+            >
               <Input.TextArea autoSize={{ minRows: 2, maxRows: 8 }} placeholder="Đánh giá thực tế hoặc lý do chưa đạt" />
             </Form.Item>
           </FormSection>

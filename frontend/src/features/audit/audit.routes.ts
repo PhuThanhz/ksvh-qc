@@ -7,7 +7,7 @@ export const auditAdminRoutes: AppRoute[] = [
     path: ROUTES.admin.auditLogs,
     handle: {
       access: PERMISSIONS.SYSTEM.LOG_READ,
-      menu: { label: 'Nhật ký hệ thống', icon: 'auditLogs', group: 'system' },
+      menu: { label: 'Nhật ký hệ thống', short: 'Nhật ký', icon: 'auditLogs', group: 'system' },
     },
     lazy: () => import('@/features/audit/pages/AuditLogPage').then((m) => ({ Component: m.AuditLogPage })),
   },

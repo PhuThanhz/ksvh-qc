@@ -50,7 +50,7 @@ class RestaurantRiskProfileApiTests extends ApiTestSupport {
     @Test
     void riskProfile_whenNoViolations_returnsBaseImpact() throws Exception {
         mvc.perform(get("/api/v1/restaurants/{id}/risk-profile", restaurantId)
-                        .with(as(userId, PERMS)))
+                        .with(asWithClaims(userId, PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.restaurantId").value(restaurantId))
@@ -76,7 +76,7 @@ class RestaurantRiskProfileApiTests extends ApiTestSupport {
         // Xem hồ sơ rủi ro tại thời điểm ngày 15/05/2026 (T5, đang trong kỳ 6 tháng sạch T4..T9, chưa đủ 6 tháng)
         mvc.perform(get("/api/v1/restaurants/{id}/risk-profile", restaurantId)
                         .param("asOfDate", "2026-05-15")
-                        .with(as(userId, PERMS)))
+                        .with(asWithClaims(userId, PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalEscalatedCriteria").value(1))
                 .andExpect(jsonPath("$.criteria[0].criterionId").value(criterionId))
@@ -89,7 +89,7 @@ class RestaurantRiskProfileApiTests extends ApiTestSupport {
         // Kiểm tra API danh sách điểm nóng nâng mức toàn hệ thống
         mvc.perform(get("/api/v1/risk/escalated-criteria")
                         .param("asOfDate", "2026-05-15")
-                        .with(as(userId, PERMS)))
+                        .with(asWithClaims(userId, PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.restaurantId == " + restaurantId + ")].effectiveImpact").value(2))
                 .andExpect(jsonPath("$[?(@.restaurantId == " + restaurantId + ")].expectedResetDate").value("2026-10-01"));
@@ -97,7 +97,7 @@ class RestaurantRiskProfileApiTests extends ApiTestSupport {
         // Tại ngày 05/10/2026 (T10, đã qua 6 tháng sạch T4..T9) -> phải tự động hạ mức về 1
         mvc.perform(get("/api/v1/restaurants/{id}/risk-profile", restaurantId)
                         .param("asOfDate", "2026-10-05")
-                        .with(as(userId, PERMS)))
+                        .with(asWithClaims(userId, PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalEscalatedCriteria").value(0))
                 .andExpect(jsonPath("$.criteria[0].effectiveImpact").value(1))
@@ -115,7 +115,36 @@ class RestaurantRiskProfileApiTests extends ApiTestSupport {
     @Test
     void riskProfile_nonExistentRestaurant_returns404() throws Exception {
         mvc.perform(get("/api/v1/restaurants/{id}/risk-profile", 999999L)
-                        .with(as(userId, PERMS)))
+                        .with(asWithClaims(userId, PERMS)))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void riskProfile_onlyWithinOwnWork() throws Exception {
+        long cht = insertUser("rp_cht_" + suffix, RoleCodes.STORE_MANAGER);
+        long obm = insertUser("rp_obm_" + suffix, RoleCodes.OBM);
+        long inspector = insertUser("rp_qc_" + suffix, RoleCodes.KSVH_INSPECTOR);
+        long outsider = insertUser("rp_other_" + suffix, RoleCodes.STORE_MANAGER);
+        jdbc.update("UPDATE org_units SET store_manager_user_id = ?, obm_user_id = ? WHERE id = ?", cht, obm, restaurantId);
+
+        expectProfile(cht, 200);
+        expectProfile(obm, 200);
+        expectProfile(outsider, 403);
+        expectProfile(inspector, 403);
+
+        long templateId = jdbc.queryForObject("INSERT INTO inspection_templates(code, name) VALUES (?, 'T') RETURNING id",
+                Long.class, "RPT-" + suffix);
+        long inspectionId = jdbc.queryForObject("INSERT INTO inspections(code, restaurant_id, template_id, inspector_id, inspection_type, status) " +
+                "VALUES (?, ?, ?, ?, 'PERIODIC', 'ASSIGNED') RETURNING id", Long.class, "RP-" + suffix, restaurantId, templateId, inspector);
+        expectProfile(inspector, 200);
+
+        jdbc.update("UPDATE inspections SET status = 'CANCELLED' WHERE id = ?", inspectionId);
+        expectProfile(inspector, 403);
+    }
+
+    private void expectProfile(long uid, int expected) throws Exception {
+        mvc.perform(get("/api/v1/restaurants/{id}/risk-profile", restaurantId)
+                        .with(asWithClaims(uid, PermissionCodes.INSPECTION_READ_OWN)))
+                .andExpect(status().is(expected));
     }
 }

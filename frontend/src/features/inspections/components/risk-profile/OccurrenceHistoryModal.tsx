@@ -1,83 +1,38 @@
-import { Modal, Table, Tag, Typography } from 'antd'
-import type { ColumnsType } from 'antd/es/table'
-import type { CriterionRiskProfileItem, OccurrenceSummary } from '@/features/inspections/risk-profile.types'
+import { SheetModal } from '@/components/feedback/SheetModal'
+import type { CriterionRiskProfileItem } from '@/features/inspections/risk-profile.types'
 import { formatDate } from '@/utils/format-date'
 
-const SOURCE_TAG: Record<string, { color: string; label: string }> = {
-  CONFIRMED: { color: 'default', label: 'Xác nhận vi phạm' },
-  APPEAL_UPHELD: { color: 'volcano', label: 'Bác khiếu nại (Giữ lỗi)' },
-  VERIFY_FAILED: { color: 'error', label: 'Nghiệm thu không đạt' },
-  OVERDUE: { color: 'red', label: 'Quá hạn khắc phục (+1)' },
+const SOURCE_LABEL: Record<string, string> = {
+  CONFIRMED: 'Cửa hàng xác nhận lỗi',
+  APPEAL_UPHELD: 'Khiếu nại không được chấp nhận',
+  VERIFY_FAILED: 'Khắc phục chưa đạt',
+  OVERDUE: 'Quá hạn khắc phục',
 }
 
 export interface OccurrenceHistoryModalProps {
-  open: boolean
   criterion?: CriterionRiskProfileItem
   onClose: () => void
 }
 
-export function OccurrenceHistoryModal({ open, criterion, onClose }: OccurrenceHistoryModalProps) {
-  if (!criterion) return null
-
-  const columns: ColumnsType<OccurrenceSummary> = [
-    {
-      title: '#',
-      key: 'idx',
-      width: 50,
-      align: 'center',
-      render: (_, __, i) => i + 1,
-    },
-    {
-      title: 'Ngày phát sinh',
-      dataIndex: 'occurredAt',
-      key: 'occurredAt',
-      width: 140,
-      render: (v: string) => <b>{formatDate(v)}</b>,
-    },
-    {
-      title: 'Nguồn phát sinh',
-      dataIndex: 'source',
-      key: 'source',
-      render: (s: string) => {
-        const meta = SOURCE_TAG[s] || { color: 'default', label: s }
-        return <Tag color={meta.color}>{meta.label}</Tag>
-      },
-    },
-    {
-      title: 'Mã lỗi liên quan',
-      className: 'col-code',
-      dataIndex: 'findingId',
-      key: 'findingId',
-      width: 130,
-      render: (id?: number) => (id ? <span className="code-tag--blue">#{id}</span> : '—'),
-    },
-  ]
-
+/** Từng lần lỗi đã được tính của một tiêu chí. */
+export function OccurrenceHistoryModal({ criterion, onClose }: OccurrenceHistoryModalProps) {
   return (
-    <Modal
-      open={open}
-      title={
-        <div>
-          <div>Lịch sử phát sinh vi phạm tiêu chí</div>
-          <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 400 }}>
-            {criterion.criterionCode} - {criterion.criterionName}
-          </Typography.Text>
+    <SheetModal open={!!criterion} title="Các lần lỗi đã tính" onCancel={onClose} footer={null} width={520}>
+      {criterion && (
+        <div className="risk-history">
+          <h3>{criterion.criterionName}</h3>
+          <p>{criterion.criterionCode} · {criterion.occurrences.length} lần</p>
+          <ol>
+            {criterion.occurrences.map((o, i) => (
+              <li key={`${o.occurredAt}-${o.source}-${i}`}>
+                <b>{formatDate(o.occurredAt)}</b>
+                <span>{SOURCE_LABEL[o.source] ?? o.source}</span>
+                {o.findingId && <small>Lỗi #{o.findingId}</small>}
+              </li>
+            ))}
+          </ol>
         </div>
-      }
-      onCancel={onClose}
-      footer={null}
-      width={600}
-      destroyOnHidden
-    >
-      <div style={{ marginTop: 12 }}>
-        <Table
-          rowKey={(r, i) => `${r.occurredAt}-${r.source}-${i}`}
-          dataSource={criterion.occurrences}
-          columns={columns}
-          pagination={false}
-          size="small"
-        />
-      </div>
-    </Modal>
+      )}
+    </SheetModal>
   )
 }

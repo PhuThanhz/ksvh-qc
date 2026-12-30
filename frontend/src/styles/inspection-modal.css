@@ -25,13 +25,13 @@
   width: 32px !important;
   height: 32px !important;
   border-radius: 50% !important;
-  background: rgba(118, 118, 128, 0.1) !important;
+  background: rgba(96, 116, 156, 0.1) !important;
   color: #6e6e73 !important;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .inspection-create-modal .ant-modal-close:hover {
-  background: rgba(118, 118, 128, 0.18) !important;
+  background: rgba(96, 116, 156, 0.18) !important;
   color: #1d1d1f !important;
 }
 
@@ -174,7 +174,7 @@
 .inspection-create-modal .ant-segmented {
   padding: 3px;
   border-radius: 10px;
-  background: rgba(118, 118, 128, 0.1);
+  background: rgba(96, 116, 156, 0.1);
 }
 
 .inspection-create-modal .ant-segmented-item-selected {

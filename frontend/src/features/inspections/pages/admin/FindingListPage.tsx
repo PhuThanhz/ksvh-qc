@@ -1,4 +1,5 @@
 import { DownloadOutlined } from '@ant-design/icons'
+import { ErrorState } from '@/components/feedback/ErrorState'
 import { Button, Flex } from 'antd'
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -18,21 +19,30 @@ import { useFindings, usePendingReviews } from '@/features/inspections/hooks/use
 import type { FindingResponse, FindingStatus } from '@/features/inspections/inspection.types'
 import { exportFindingsToCsv } from '@/features/inspections/utils/finding-export'
 import { useOrgUnits } from '@/features/organizations/hooks/useOrganizations'
+import { useLinkedDetail } from '@/hooks/useLinkedDetail'
 import { useListParams } from '@/hooks/useListParams'
 import { PERMISSIONS, usePermission } from '@/permissions'
+import type { FindingFocus } from '@/types/finding-focus.types'
 
 interface Filters extends Record<string, unknown> {
   keyword?: string
   restaurantId?: number
+  inspectionId?: number
   status?: FindingStatus | 'PENDING_REVIEW'
+  focus?: FindingFocus
 }
 
 export function FindingListPage() {
   const [searchParams] = useSearchParams()
-  const statusParam = searchParams.get('status') as FindingStatus | null
-  const initialFilters = useMemo(() => (statusParam ? { status: statusParam } : undefined), [statusParam])
+  // Bộ lọc mở sẵn từ link ở Tổng quan và thông báo; chỉ đọc lúc vào trang.
+  const [initialFilters] = useState<Filters>(() => ({
+    status: (searchParams.get('status') as Filters['status']) ?? undefined,
+    focus: (searchParams.get('focus') as FindingFocus) ?? undefined,
+    restaurantId: Number(searchParams.get('restaurantId')) || undefined,
+    inspectionId: Number(searchParams.get('inspectionId')) || undefined,
+  }))
 
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } =
+  const { params, filters, setFilter, setFilters, onTableChange, activeFilterCount } =
     useListParams<Filters>(initialFilters)
 
   const isPendingReviewTab = filters.status === 'PENDING_REVIEW'
@@ -49,7 +59,7 @@ export function FindingListPage() {
   const canVerify = can(PERMISSIONS.FINDING.VERIFY)
 
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([])
-  const [selectedFindingId, setSelectedFindingId] = useState<number | undefined>()
+  const [selectedFindingId, setSelectedFindingId] = useLinkedDetail('finding')
   const [batchAction, setBatchAction] = useState<BatchActionType | undefined>()
   const [actionState, setActionState] = useState<{
     open: boolean
@@ -57,6 +67,7 @@ export function FindingListPage() {
     finding?: FindingResponse
   }>({ open: false })
 
+  const activeQuery = isPendingReviewTab ? pendingReviews : findings
   const currentList = isPendingReviewTab ? pendingReviews.data : findings.data?.items
   const selectedFindings = useMemo(() => {
     const keySet = new Set(selectedRowKeys)
@@ -86,7 +97,6 @@ export function FindingListPage() {
   return (
     <PageContainer
       title="Khắc phục điểm không phù hợp"
-      subtitle="Theo dõi toàn diện chu trình xử lý điểm không phù hợp: phản hồi, biện pháp khắc phục, thẩm tra và đóng hồ sơ"
       headerExtra={
         <Button
           className="btn-tint-excel"
@@ -108,7 +118,9 @@ export function FindingListPage() {
           onSearch={onSearch}
           onFilterStatus={(v) => setFilter('status', v)}
           onFilterRestaurant={(v) => setFilter('restaurantId', v)}
-          onReset={resetFilters}
+          focus={filters.focus}
+          onFilterFocus={(v) => setFilter('focus', v)}
+          onReset={() => setFilters({ keyword: undefined, restaurantId: undefined, inspectionId: undefined, status: undefined, focus: undefined })}
         />
 
         <ViewTabs
@@ -125,18 +137,22 @@ export function FindingListPage() {
           onClear={() => setSelectedRowKeys([])}
         />
 
-        <FindingTable
-          data={currentList}
-          loading={isPendingReviewTab ? pendingReviews.isLoading : findings.isLoading}
-          currentPage={isPendingReviewTab ? 0 : params.page}
-          pageSize={isPendingReviewTab ? (pendingReviews.data?.length || 20) : params.size}
-          totalItems={isPendingReviewTab ? pendingReviews.data?.length : findings.data?.totalItems}
-          selectedRowKeys={selectedRowKeys}
-          onSelectRowKeys={setSelectedRowKeys}
-          onPageChange={(p, s) => onTableChange({ page: p - 1, size: s })}
-          onAction={onTriggerAction}
-          onView={(f) => setSelectedFindingId(f.id)}
-        />
+        {activeQuery.isError && !activeQuery.data ? (
+          <ErrorState onRetry={() => void activeQuery.refetch()} />
+        ) : (
+          <FindingTable
+            data={currentList}
+            loading={isPendingReviewTab ? pendingReviews.isLoading : findings.isLoading}
+            currentPage={isPendingReviewTab ? 0 : params.page}
+            pageSize={isPendingReviewTab ? (pendingReviews.data?.length || 20) : params.size}
+            totalItems={isPendingReviewTab ? pendingReviews.data?.length : findings.data?.totalItems}
+            selectedRowKeys={selectedRowKeys}
+            onSelectRowKeys={setSelectedRowKeys}
+            onPageChange={(p, s, sort) => onTableChange({ page: p - 1, size: s, ...(sort ? { sort } : {}) })}
+            onAction={onTriggerAction}
+            onView={(f) => setSelectedFindingId(f.id)}
+          />
+        )}
       </Flex>
 
       <FindingActionModal

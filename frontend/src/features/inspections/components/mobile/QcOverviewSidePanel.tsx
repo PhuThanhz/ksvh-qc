@@ -2,18 +2,15 @@ import { RightOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router'
 import type { QcTabKey } from '@/app/router/MobileShell'
-import { useSurpriseSuggestions } from '@/features/inspections/hooks/useVerificationAndSurprise'
 import type { MyScheduleItem } from '@/features/inspections/inspection.types'
 
 interface Props {
   schedule: MyScheduleItem[]
-  canPerform: boolean
   onSwitchTab: (tab: QcTabKey) => void
 }
 
-export function QcOverviewSidePanel({ schedule, canPerform, onSwitchTab }: Props) {
+export function QcOverviewSidePanel({ schedule, onSwitchTab }: Props) {
   const navigate = useNavigate()
-  const { data: suggestions = [] } = useSurpriseSuggestions()
 
   const today = dayjs().format('YYYY-MM-DD')
   const upcoming = [...schedule]
@@ -71,28 +68,6 @@ export function QcOverviewSidePanel({ schedule, canPerform, onSwitchTab }: Props
           </div>
         )}
       </div>
-
-      {canPerform && suggestions.length > 0 && (
-        <div className="qc-widget">
-          <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: -0.2 }}>Cơ sở rủi ro cao</div>
-          <div className="qc-list">
-            {suggestions.slice(0, 4).map((s) => (
-              <div key={s.restaurantId} className="qc-list__row">
-                <div className="qc-list__body">
-                  <div className="qc-list__title">{s.restaurantName}</div>
-                  <div className="qc-card__meta" style={{ marginTop: 1 }}>
-                    {s.openFindingCount} lỗi mở · {s.m4Count} M4 · {s.m3Count} M3
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div className="qc-card__score qc-tone--red">{s.totalRiskScore}</div>
-                  <div className="qc-stats__label">điểm rủi ro</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

@@ -16,7 +16,6 @@ import vn.ksvh.qc.inspection.dto.InspectionResponse;
 import vn.ksvh.qc.organization.api.OrgUnitLookupApi;
 import vn.ksvh.qc.organization.api.OrgUnitRef;
 import vn.ksvh.qc.security.CurrentUser;
-import vn.ksvh.qc.security.permission.PermissionCodes;
 import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.error.NotFoundException;
@@ -38,9 +37,7 @@ public class InspectionBatchCreationService {
 
     @Transactional
     public List<InspectionResponse> createBatch(InspectionBatchCreateRequest req, CurrentUser user) {
-        if (!user.has(PermissionCodes.PLAN_CREATE) && !Objects.equals(req.inspectorId(), user.id())) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED, "Bạn chỉ được tạo phiếu chấm cho chính mình");
-        }
+        InspectionAccess.requireCreate(user);
         if (req.inspectionType() == InspectionKind.VERIFICATION) {
             throw new BusinessException(ErrorCode.VALIDATION_FAILED,
                     "Phiếu kiểm tra kết quả khắc phục chỉ được tạo đơn lẻ cho từng nhà hàng");

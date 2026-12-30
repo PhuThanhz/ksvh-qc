@@ -1,5 +1,6 @@
 import { CalendarOutlined, CommentOutlined, FileTextOutlined, ScheduleOutlined, UserOutlined } from '@ant-design/icons'
 import { Tag, Typography } from 'antd'
+import { PersonItem } from '@/components/data-display/PersonItem'
 import { DetailItem, DetailSection } from '@/components/feedback/detail'
 import { FindingAppealReviewsCard } from '@/features/inspections/components/FindingAppealReviewsCard'
 import { FindingEvidenceGallery } from '@/features/inspections/components/FindingEvidenceGallery'
@@ -11,19 +12,22 @@ export function FindingSitePanel({ finding }: { finding: FindingResponse }) {
   return (
     <>
       <DetailSection title="Các bên phụ trách">
-        <DetailItem icon={<UserOutlined />} label="Chuyên viên ghi nhận" value={finding.inspectorName || '—'} />
-        <DetailItem icon={<UserOutlined />} label="Cửa hàng trưởng (CHT)" value={finding.storeManagerName || 'Chưa gán'} />
-        <DetailItem icon={<UserOutlined />} label="OBM phụ trách" value={finding.obmName || 'Chưa gán'} />
-        {finding.verifiedByName && (
-          <DetailItem
-            icon={<UserOutlined />}
-            label="Người nghiệm thu"
-            value={`${finding.verifiedByName}${finding.verifiedAt ? ` · ${formatDateTime(finding.verifiedAt)}` : ''}`}
-          />
-        )}
-        {finding.appealConcludedByName && (
-          <DetailItem icon={<UserOutlined />} label="Người kết luận khiếu nại" value={finding.appealConcludedByName} />
-        )}
+        <div className="person-grid">
+          <PersonItem role="Chuyên viên ghi nhận" name={finding.inspectorName} avatarKey={finding.avatars?.inspector} />
+          <PersonItem role="Cửa hàng trưởng" name={finding.storeManagerName} avatarKey={finding.avatars?.storeManager} />
+          <PersonItem role="OBM phụ trách" name={finding.obmName} avatarKey={finding.avatars?.obm} />
+          {finding.verifiedByName && (
+            <PersonItem
+              role="Người nghiệm thu"
+              name={finding.verifiedByName}
+              avatarKey={finding.avatars?.verifiedBy}
+              note={finding.verifiedAt && formatDateTime(finding.verifiedAt)}
+            />
+          )}
+          {finding.appealConcludedByName && (
+            <PersonItem role="Người kết luận khiếu nại" name={finding.appealConcludedByName} avatarKey={finding.avatars?.appealConcludedBy} />
+          )}
+        </div>
       </DetailSection>
       <div style={{ marginTop: 16 }}>
         <DetailSection title="Hiện trường">
@@ -72,6 +76,8 @@ export function FindingRemediationPanel({ finding }: { finding: FindingResponse 
   return (
     <DetailSection title="Khắc phục & nghiệm thu">
       <DetailItem icon={<FileTextOutlined />} label="Ghi chú khắc phục" value={finding.remediationNote} />
+      {finding.rootCause && <DetailItem icon={<FileTextOutlined />} label="Nguyên nhân" value={finding.rootCause} />}
+      {finding.preventiveAction && <DetailItem icon={<FileTextOutlined />} label="Cách phòng tái diễn" value={finding.preventiveAction} />}
       {/* Dữ liệu cũ: thời còn bước lập kế hoạch khắc phục */}
       {finding.remediationPlan && (
         <DetailItem icon={<FileTextOutlined />} label="Kế hoạch khắc phục (cũ)" value={finding.remediationPlan} />

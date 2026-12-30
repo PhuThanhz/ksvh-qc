@@ -1,6 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useNavigate, type RouteObject } from 'react-router'
-import { prefetchRouteChunks } from '@/app/router/prefetch'
+import { prefetchRoutes } from '@/app/router/prefetch'
 import { AdminLayout } from '@/components/layout/AdminLayout'
 import { ROUTES } from '@/constants/routes'
 import type { MenuEntry } from '@/components/layout/menu.types'
@@ -13,7 +14,8 @@ import { AREA_ACCESS, satisfies } from '@/permissions'
 /** Ghép layout quản trị với dữ liệu phiên + đăng xuất (nạp lười riêng cho khu vực /admin). */
 export function AdminShell({ menu, routes }: { menu: readonly MenuEntry[]; routes: readonly RouteObject[] }) {
   const { user } = useSession()
-  useEffect(() => prefetchRouteChunks(routes), [routes])
+  const queryClient = useQueryClient()
+  useEffect(() => prefetchRoutes(routes, queryClient, (handle) => satisfies(user, handle?.access)), [routes, queryClient, user])
   const logout = useLogout()
   const confirm = useConfirm()
   const notify = useNotify()

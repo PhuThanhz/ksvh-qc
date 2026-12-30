@@ -56,14 +56,14 @@ public class RemediationStatusReportService {
                     COUNT(f.id) as total_findings,
                     COUNT(CASE WHEN f.status = 'CLOSED' AND f.verified_at::date <= f.deadline_date THEN 1 END) as on_time_closed,
                     COUNT(CASE WHEN f.status = 'CLOSED' AND f.verified_at::date > f.deadline_date THEN 1 END) as overdue_closed,
-                    COUNT(CASE WHEN f.status NOT IN ('CLOSED', 'DISMISSED') AND ? > f.deadline_date THEN 1 END) as overdue_open,
-                    COUNT(CASE WHEN f.status NOT IN ('CLOSED', 'DISMISSED') AND ? <= f.deadline_date THEN 1 END) as in_progress
+                    COUNT(CASE WHEN f.status <> 'CLOSED' AND ? > f.deadline_date THEN 1 END) as overdue_open,
+                    COUNT(CASE WHEN f.status <> 'CLOSED' AND ? <= f.deadline_date THEN 1 END) as in_progress
                 FROM org_units r
                 JOIN companies c ON r.company_id = c.id
                 LEFT JOIN users m ON r.store_manager_user_id = m.id
                 JOIN findings f ON f.restaurant_id = r.id
-                WHERE f.created_at >= ?::timestamp AND f.created_at < ?::timestamp
-                """ + extraWhere + """
+                WHERE f.status <> 'DISMISSED' AND f.created_at >= ?::timestamp AND f.created_at < ?::timestamp
+                """ + extraWhere + "\n" + """
                 GROUP BY r.id, r.code, r.name, c.name, m.full_name
                 ORDER BY overdue_open DESC, total_findings DESC
                 """;
@@ -107,10 +107,9 @@ public class RemediationStatusReportService {
 
     public byte[] exportRemediationStatusExcel(ReportFilter filter) {
         RemediationStatusReportResponse res = getRemediationStatus(filter);
-        List<RemediationStatusItem> all = new ArrayList<>(res.items());
-        all.add(res.summary());
-
-        ExcelSheet<RemediationStatusItem> sheet = ExcelSheet.of("Tiến độ khắc phục", "BÁO CÁO TÌNH TRẠNG & TIẾN ĐỘ KHẮC PHỤC LỖI", all)
+        ExcelSheet<RemediationStatusItem> sheet = ExcelSheet.of("Tiến độ khắc phục", "BÁO CÁO TÌNH TRẠNG & TIẾN ĐỘ KHẮC PHỤC LỖI", res.items())
+                .logo()
+                .totalRow(res.summary())
                 .column("Mã nhà hàng", 14, RemediationStatusItem::restaurantCode)
                 .column("Tên nhà hàng", 28, RemediationStatusItem::restaurantName)
                 .column("Công ty", 22, RemediationStatusItem::companyName)

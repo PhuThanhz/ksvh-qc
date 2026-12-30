@@ -38,6 +38,12 @@ class OrgUnitLookupService implements OrgUnitLookupApi {
     }
 
     @Override
+    public List<Long> findIdsByKeyword(String keyword) {
+        return keyword == null || keyword.isBlank() ? List.of()
+                : orgUnitRepository.findIdsByPattern("%" + keyword.trim().toLowerCase(java.util.Locale.ROOT) + "%");
+    }
+
+    @Override
     public Optional<OrgUnitRef> findByCode(String code) {
         return code == null ? Optional.empty() : orgUnitRepository.findByCodeIgnoreCase(code.trim()).map(this::toRef);
     }

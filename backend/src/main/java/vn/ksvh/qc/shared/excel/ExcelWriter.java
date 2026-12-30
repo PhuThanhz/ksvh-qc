@@ -3,11 +3,13 @@ package vn.ksvh.qc.shared.excel;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellRangeAddressList;
+import org.apache.poi.util.Units;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.usermodel.*;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -28,6 +30,7 @@ public final class ExcelWriter {
 
     public static final String GUIDE_SHEET = "Hướng dẫn";
     static final int HEADER_ROW = 3;
+    private static final float LOGO_ROW_POINTS = 38;
     private static final int TEMPLATE_INPUT_ROWS = 500;
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -38,6 +41,7 @@ public final class ExcelWriter {
     private static final byte[] BORDER = rgb(0xC9, 0xD3, 0xE0);
     private static final byte[] MUTED = rgb(0x5B, 0x67, 0x78);
     private static final byte[] REQUIRED = rgb(0xFF, 0xC7, 0xC7);
+    private static final byte[] TOTAL_FILL = rgb(0xE3, 0xEA, 0xF4);
     private static final byte[] NOTE_FILL = rgb(0xFF, 0xF8, 0xE1);
 
     private ExcelWriter() {
@@ -96,24 +100,28 @@ public final class ExcelWriter {
         sh.setDisplayGridlines(false);
 
         Row title = sh.createRow(0);
-        title.setHeightInPoints(26);
-        cell(title, 0, spec.title, st.title);
-        if (cols > 1) {
-            sh.addMergedRegion(new CellRangeAddress(0, 0, 0, cols - 1));
+        title.setHeightInPoints(spec.logo ? LOGO_ROW_POINTS : 26);
+        int textCol = spec.logo && cols > 1 ? 1 : 0;
+        cell(title, textCol, spec.title, st.title);
+        if (cols - 1 > textCol) {
+            sh.addMergedRegion(new CellRangeAddress(0, 0, textCol, cols - 1));
         }
         Row info = sh.createRow(1);
         String infoText = template
                 ? "File mẫu nhập liệu · Cột có dấu * là bắt buộc · Rê chuột vào tiêu đề cột để xem hướng dẫn · Không đổi tên tiêu đề cột"
                 : "Xuất lúc %s · %d dòng".formatted(LocalDateTime.now(ZONE).format(STAMP), spec.rows.size());
-        cell(info, 0, infoText, st.info);
-        if (cols > 1) {
-            sh.addMergedRegion(new CellRangeAddress(1, 1, 0, cols - 1));
+        cell(info, textCol, infoText, st.info);
+        if (cols - 1 > textCol) {
+            sh.addMergedRegion(new CellRangeAddress(1, 1, textCol, cols - 1));
         }
 
         Row header = sh.createRow(HEADER_ROW);
         header.setHeightInPoints(32);
         Drawing<?> drawing = sh.createDrawingPatriarch();
         CreationHelper helper = wb.getCreationHelper();
+        if (textCol == 1) {
+            addLogo(wb, drawing, helper);
+        }
         for (int c = 0; c < cols; c++) {
             ExcelSheet.Column<T> col = spec.columns.get(c);
             Cell h = header.createCell(c);
@@ -152,6 +160,13 @@ public final class ExcelWriter {
                 writeValue(row.createCell(c), col.value.apply(item), st, stripe, col.wrap);
             }
             r++;
+        }
+        if (spec.total != null) {
+            Row row = sh.createRow(r);
+            row.setHeightInPoints(20);
+            for (int c = 0; c < cols; c++) {
+                writeTotal(row.createCell(c), spec.columns.get(c).value.apply(spec.total), st);
+            }
         }
 
         int lastDataRow = template ? HEADER_ROW + Math.max(spec.rows.size(), TEMPLATE_INPUT_ROWS) : r - 1;
@@ -294,6 +309,52 @@ public final class ExcelWriter {
         }
     }
 
+    private static void writeTotal(Cell cell, Object value, Styles st) {
+        switch (value) {
+            case null -> cell.setCellStyle(st.totalText);
+            case Double d -> {
+                cell.setCellValue(d);
+                cell.setCellStyle(st.totalDecimal);
+            }
+            case BigDecimal d -> {
+                cell.setCellValue(d.doubleValue());
+                cell.setCellStyle(st.totalDecimal);
+            }
+            case Number n -> {
+                cell.setCellValue(n.longValue());
+                cell.setCellStyle(st.totalInteger);
+            }
+            default -> {
+                cell.setCellValue(value.toString());
+                cell.setCellStyle(st.totalText);
+            }
+        }
+    }
+
+    /** Logo vuông 44px nằm trọn trong ô đầu của dòng tiêu đề, để phần mềm nào mở cũng không bị cắt. */
+    private static void addLogo(Workbook wb, Drawing<?> drawing, CreationHelper helper) {
+        byte[] png;
+        try (InputStream in = ExcelWriter.class.getResourceAsStream("/report/logo.png")) {
+            if (in == null) {
+                throw new IllegalStateException("Thiếu file logo report/logo.png");
+            }
+            png = in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Không đọc được logo", e);
+        }
+        ClientAnchor anchor = helper.createClientAnchor();
+        anchor.setAnchorType(ClientAnchor.AnchorType.MOVE_DONT_RESIZE);
+        anchor.setCol1(0);
+        anchor.setCol2(0);
+        anchor.setRow1(0);
+        anchor.setRow2(0);
+        anchor.setDx1(Units.pixelToEMU(4));
+        anchor.setDx2(Units.pixelToEMU(48));
+        anchor.setDy1(Units.pixelToEMU(3));
+        anchor.setDy2(Units.pixelToEMU(47));
+        drawing.createPicture(anchor, wb.addPicture(png, Workbook.PICTURE_TYPE_PNG));
+    }
+
     private static CellStyle pick(Styles st, boolean stripe, boolean wrap) {
         if (wrap) {
             return stripe ? st.textWrapStripe : st.textWrap;
@@ -316,6 +377,7 @@ public final class ExcelWriter {
         final XSSFCellStyle title, info, header, section, guideText, requiredTag;
         final XSSFCellStyle text, textStripe, textWrap, textWrapStripe, center, centerStripe;
         final XSSFCellStyle integer, integerStripe, decimal, decimalStripe, date, dateStripe, dateTime, dateTimeStripe;
+        final XSSFCellStyle totalText, totalInteger, totalDecimal;
         final XSSFFont headerFont, requiredMarkFont;
 
         Styles(XSSFWorkbook wb) {
@@ -367,6 +429,10 @@ public final class ExcelWriter {
             dateStripe = numeric(wb, body, STRIPE, dateFmt);
             dateTime = numeric(wb, body, null, dtFmt);
             dateTimeStripe = numeric(wb, body, STRIPE, dtFmt);
+            XSSFFont totalFont = font(wb, 10, true, NAVY);
+            totalText = bordered(wb, totalFont, TOTAL_FILL);
+            totalInteger = numeric(wb, totalFont, TOTAL_FILL, intFmt);
+            totalDecimal = numeric(wb, totalFont, TOTAL_FILL, decFmt);
         }
 
         private static XSSFFont font(XSSFWorkbook wb, int size, boolean bold, byte[] color) {

@@ -6,7 +6,7 @@ import { IMPACT_COLOR, IMPACT_NAME, type BatchItem } from './batchCriterion.type
 const IMPACT_OPTIONS = [1, 2, 3, 4, 5].map((v) => ({
   value: v,
   label: (
-    <span className="impact-pill">
+    <span className="crit-impact">
       <b style={{ color: IMPACT_COLOR[v] }}>Mức {v}</b>
       <em>{IMPACT_NAME[v]}</em>
     </span>
@@ -35,6 +35,13 @@ export function BatchCriterionList({ items, onUpdateItem, onRemoveItem, onEnterN
 
   return (
     <div className="crit-list">
+      <div className="crit-row__main crit-list__head" aria-hidden="true">
+        <span />
+        <span>Nội dung tiêu chí</span>
+        <span>Mức ảnh hưởng</span>
+        <span />
+        <span />
+      </div>
       {items.map((r, i) => {
         const expanded = open.has(r.key)
         const hasDetail = !!(r.checkMethod.trim() || r.evidenceRequired.trim())
@@ -58,21 +65,21 @@ export function BatchCriterionList({ items, onUpdateItem, onRemoveItem, onEnterN
               />
               <Select
                 variant="borderless"
-                size="small"
+                aria-label={`Mức ảnh hưởng của tiêu chí ${i + 1}`}
                 value={r.baseImpact}
                 options={IMPACT_OPTIONS}
                 popupMatchSelectWidth={false}
                 labelRender={({ value }) => (
-                  <span className="impact-pill"><b style={{ color: IMPACT_COLOR[Number(value)] }}>Mức {String(value)}</b></span>
+                  <span className="crit-impact"><b style={{ color: IMPACT_COLOR[Number(value)] }}>Mức {String(value)}</b><em>{IMPACT_NAME[Number(value)]}</em></span>
                 )}
                 onChange={(v) => onUpdateItem(r.key, 'baseImpact', v)}
                 className="crit-row__impact"
               />
-              <button type="button" className={`crit-row__more${expanded || hasDetail ? ' is-on' : ''}`} onClick={() => toggle(r.key)}>
+              <button type="button" className={`crit-row__more${expanded || hasDetail ? ' is-on' : ''}`} aria-expanded={expanded} onClick={() => toggle(r.key)}>
                 Chi tiết <DownOutlined rotate={expanded ? 180 : 0} />
               </button>
               <Tooltip title="Xoá dòng">
-                <Button type="text" size="small" icon={<CloseOutlined />} className="crit-row__remove" onClick={() => onRemoveItem(r.key)} aria-label="Xoá dòng" />
+                <Button type="text" icon={<CloseOutlined />} className="crit-row__remove" onClick={() => onRemoveItem(r.key)} aria-label="Xoá dòng" />
               </Tooltip>
             </div>
             {expanded && (

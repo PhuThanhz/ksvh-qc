@@ -11,13 +11,16 @@ export const companySchema = z.object({
 })
 export type CompanyFormValues = z.infer<typeof companySchema>
 
+/** Ô chọn chưa chọn gì = null. Khai báo boolean để kiểu của form vẫn cho phép null. */
+const isChosen = (v: unknown): boolean => v !== null
+
 /** Khớp kiểm tra ở server (OrgUnitRequest + OrgUnitService): nhà hàng bắt buộc toạ độ và bán kính. */
 export const orgUnitSchema = z
   .object({
-    companyId: z.number({ error: 'Vui lòng chọn công ty' }).nullable(),
-    unitType: z.enum(['RESTAURANT', 'DEPARTMENT']),
-    code: z.string().trim().min(1, 'Vui lòng nhập mã đơn vị').max(30, 'Mã đơn vị tối đa 30 ký tự').regex(CODE_RULE, CODE_MESSAGE),
-    name: z.string().trim().min(1, 'Vui lòng nhập tên đơn vị').max(200, 'Tên đơn vị tối đa 200 ký tự'),
+    companyId: z.number().nullable().refine(isChosen, 'Vui lòng chọn công ty'),
+    unitType: z.enum(['RESTAURANT', 'DEPARTMENT']).nullable().refine(isChosen, 'Vui lòng chọn loại'),
+    code: z.string().trim().min(1, 'Vui lòng nhập mã').max(30, 'Mã tối đa 30 ký tự').regex(CODE_RULE, CODE_MESSAGE),
+    name: z.string().trim().min(1, 'Vui lòng nhập tên').max(200, 'Tên tối đa 200 ký tự'),
     address: z.string().trim().max(500, 'Địa chỉ tối đa 500 ký tự'),
     latitude: z.number().min(-90, 'Vĩ độ phải từ -90 đến 90').max(90, 'Vĩ độ phải từ -90 đến 90').nullable(),
     longitude: z.number().min(-180, 'Kinh độ phải từ -180 đến 180').max(180, 'Kinh độ phải từ -180 đến 180').nullable(),
@@ -28,7 +31,6 @@ export const orgUnitSchema = z
     escalationStep: z.number().int('Số bậc là số nguyên').min(1, 'Số bậc nâng từ 1 đến 4').max(4, 'Số bậc nâng từ 1 đến 4').nullable(),
   })
   .superRefine((v, ctx) => {
-    if (v.companyId === null) ctx.addIssue({ code: 'custom', path: ['companyId'], message: 'Vui lòng chọn công ty' })
     if (v.unitType !== 'RESTAURANT') return
     // Toạ độ chưa bắt buộc; nếu nhập thì phải đủ cả hai.
     if (v.latitude === null && v.longitude !== null) ctx.addIssue({ code: 'custom', path: ['latitude'], message: 'Nhập thêm vĩ độ hoặc xoá kinh độ' })

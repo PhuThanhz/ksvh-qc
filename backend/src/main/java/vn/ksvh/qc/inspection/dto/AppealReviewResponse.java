@@ -11,6 +11,7 @@ public record AppealReviewResponse(
         Long findingId,
         Long reviewerId,
         String reviewerName,
+        @Schema(nullable = true) String reviewerAvatarKey,
         boolean ksvhRep,
         AppealVerdict verdict,
         @Schema(nullable = true) String comment,
@@ -18,12 +19,13 @@ public record AppealReviewResponse(
         int appealRound,
         Instant createdAt
 ) {
-    public static AppealReviewResponse from(AppealReview r, String reviewerName) {
+    public static AppealReviewResponse from(AppealReview r, String reviewerName, String reviewerAvatarKey) {
         return new AppealReviewResponse(
                 r.getId(),
                 r.getFindingId(),
                 r.getReviewerId(),
                 reviewerName,
+                reviewerAvatarKey,
                 r.isKsvhRep(),
                 r.getVerdict(),
                 r.getComment(),

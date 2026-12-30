@@ -35,6 +35,7 @@ public enum Permission {
     INSPECTION_CANCEL(PermissionCodes.INSPECTION_CANCEL, "Huỷ phiếu chấm"),
     FINDING_RESPOND(PermissionCodes.FINDING_RESPOND, "Xác nhận / khiếu nại lỗi"),
     FINDING_REVIEW_APPEAL(PermissionCodes.FINDING_REVIEW_APPEAL, "Thẩm định khiếu nại được chọn"),
+    FINDING_ASSIGN_REVIEWERS(PermissionCodes.FINDING_ASSIGN_REVIEWERS, "Mời thêm người thẩm định khiếu nại"),
     FINDING_CONCLUDE_APPEAL(PermissionCodes.FINDING_CONCLUDE_APPEAL, "Chốt kết luận khiếu nại sau họp"),
     FINDING_REMEDIATE(PermissionCodes.FINDING_REMEDIATE, "Lập kế hoạch khắc phục, gửi bằng chứng"),
     FINDING_VERIFY(PermissionCodes.FINDING_VERIFY, "Nghiệm thu khắc phục"),

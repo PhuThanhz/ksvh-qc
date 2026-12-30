@@ -1,7 +1,9 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { findingsApi } from '@/features/inspections/api/inspection.api'
+import type { FindingFocus } from '@/types/finding-focus.types'
+import { keepPreviousData, queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { findingsApi, inspectionsApi } from '@/features/inspections/api/inspection.api'
 import type {
   AppealReviewRequest,
+  AppealReviewersAddRequest,
   FindingAppealRequest,
   FindingConcludeAppealRequest,
   FindingStatus,
@@ -11,18 +13,40 @@ import type {
 import type { Id } from '@/types/common.types'
 import { inspectionKeys } from './useInspectionData'
 
-export function useFindings(params?: {
+export interface FindingQueryParams {
   keyword?: string
   restaurantId?: number
   inspectionId?: number
   status?: FindingStatus
+  focus?: FindingFocus
   page?: number
   size?: number
-}) {
+}
+
+export const findingsQuery = (params?: FindingQueryParams) => queryOptions({
+  queryKey: inspectionKeys.findingList(params && { ...params }),
+  queryFn: () => findingsApi.list(params),
+})
+
+export function useFindings(params?: FindingQueryParams) {
+  return useQuery({ ...findingsQuery(params), placeholderData: keepPreviousData })
+}
+
+/** Lỗi tồn đọng của nhà hàng từ các phiếu khác, cho người đang mở phiếu này. */
+export function usePriorFindings(inspectionId: Id) {
   return useQuery({
-    queryKey: inspectionKeys.findingList(params),
-    queryFn: () => findingsApi.list(params),
-    placeholderData: keepPreviousData,
+    queryKey: inspectionKeys.priorFindings(inspectionId),
+    queryFn: () => inspectionsApi.priorFindings(inspectionId),
+  })
+}
+
+export function useFindingHistory(enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: [...inspectionKeys.findings(), 'history'],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => findingsApi.list({ page: pageParam, size: 80 }),
+    getNextPageParam: (lastPage, _pages, page) => page + 1 < lastPage.totalPages ? page + 1 : undefined,
+    enabled,
   })
 }
 
@@ -34,10 +58,20 @@ export function useFinding(id?: Id) {
   })
 }
 
-export function usePendingReviews() {
+export function usePendingReviews(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: inspectionKeys.pendingReviews(),
     queryFn: () => findingsApi.pendingReviews(),
+  })
+}
+
+/** Người hệ thống sẽ tự giao xét khiếu nại, cho Cửa hàng trưởng xem trước khi gửi. */
+export function useAppealPanel(id?: Id) {
+  return useQuery({
+    queryKey: inspectionKeys.appealPanel(id ?? 0),
+    queryFn: () => findingsApi.appealPanel(id ?? 0),
+    enabled: !!id && id > 0,
   })
 }
 
@@ -61,6 +95,10 @@ export function useFindingMutations() {
     mutationFn: ({ id, body }: { id: Id; body: FindingAppealRequest }) => findingsApi.appeal(id, body),
     onSuccess: invalidate,
   })
+  const addReviewers = useMutation({
+    mutationFn: ({ id, body }: { id: Id; body: AppealReviewersAddRequest }) => findingsApi.addReviewers(id, body),
+    onSuccess: invalidate,
+  })
   const submitReview = useMutation({
     mutationFn: ({ id, body }: { id: Id; body: AppealReviewRequest }) => findingsApi.submitReview(id, body),
     onSuccess: invalidate,
@@ -78,5 +116,5 @@ export function useFindingMutations() {
     onSuccess: invalidate,
   })
 
-  return { confirm, appeal, submitReview, concludeAppeal, submitRemediation, verify }
+  return { confirm, appeal, addReviewers, submitReview, concludeAppeal, submitRemediation, verify }
 }

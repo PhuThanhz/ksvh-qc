@@ -1,10 +1,10 @@
-import { AppstoreOutlined, BankOutlined, BarcodeOutlined, EditOutlined, FileDoneOutlined, FileTextOutlined, OrderedListOutlined } from '@ant-design/icons'
+import { BarcodeOutlined, EditOutlined, FileDoneOutlined, FileTextOutlined, OrderedListOutlined } from '@ant-design/icons'
 import { Button } from 'antd'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { DetailDrawer } from '@/components/feedback/detail'
 import { TemplateCriteriaPanel } from '@/features/criteria/components/TemplateCriteriaPanel'
 import { TemplateOverviewPanel } from '@/features/criteria/components/TemplateOverviewPanel'
-import { INSPECTION_TYPE_LABEL, type Template } from '@/features/criteria/criteria.types'
+import { type Template } from '@/features/criteria/criteria.types'
 import { useTemplate } from '@/features/criteria/hooks/useTemplates'
 import { formatDateTime } from '@/utils/format-date'
 
@@ -43,10 +43,6 @@ export function TemplateDetailModal({ open, template, onClose, onEdit }: Templat
         status: <StatusBadge status={t.active ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         chips: [
           { icon: <BarcodeOutlined />, label: t.code },
-          { icon: <BankOutlined />, label: t.companyName ?? 'Dùng chung mọi công ty' },
-          ...(t.inspectionType
-            ? [{ icon: <AppstoreOutlined />, label: INSPECTION_TYPE_LABEL[t.inspectionType] ?? t.inspectionType }]
-            : []),
           { icon: <OrderedListOutlined />, label: `${count} tiêu chí · ${groupCount} nhóm` },
         ],
       }}

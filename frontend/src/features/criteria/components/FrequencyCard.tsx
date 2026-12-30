@@ -123,7 +123,7 @@ export function FrequencyCard({ createOpen = false, onCreateClose, tabs }: Frequ
 
       <FrequencyVersionTable
         configs={filteredList}
-        loading={configs.isFetching}
+        loading={configs.isLoading}
         onView={(c) => setViewing(c)}
         onEdit={(c) => setEditingSource(c)}
         onDelete={(c) => void onDelete(c)}

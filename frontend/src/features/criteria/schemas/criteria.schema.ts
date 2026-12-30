@@ -67,11 +67,10 @@ export const frequencySchema = z.object({
 })
 export type FrequencyFormValues = z.infer<typeof frequencySchema>
 
-/** Khớp EscalationRuleRequest. */
+/** Khớp EscalationRuleRequest; mức trần không nhập mà luôn gửi mức cao nhất của thang (IMPACT_SCALE_MAX). */
 export const escalationSchema = z.object({
   thresholdCount: z.number({ error: 'Vui lòng nhập ngưỡng' }).int().min(2, 'Ngưỡng tối thiểu 2 lần').max(50, 'Ngưỡng tối đa 50 lần'),
   stepIncrease: z.number({ error: 'Vui lòng nhập số bậc tăng' }).int().min(1, 'Số bậc tăng từ 1 đến 4').max(4, 'Số bậc tăng từ 1 đến 4'),
-  maxImpact: z.number({ error: 'Vui lòng nhập mức trần' }).int().min(1, 'Mức trần từ 1 đến 5').max(5, 'Mức trần từ 1 đến 5'),
   resetPeriodMonths: z.number({ error: 'Vui lòng nhập kỳ hạ lại' }).int().min(1, 'Kỳ hạ lại từ 1 đến 24 tháng').max(24, 'Kỳ hạ lại từ 1 đến 24 tháng'),
   effectiveFrom: z.string({ error: 'Vui lòng chọn ngày hiệu lực' }).min(1, 'Vui lòng chọn ngày hiệu lực'),
   note: z.string().trim().max(500, 'Ghi chú tối đa 500 ký tự'),

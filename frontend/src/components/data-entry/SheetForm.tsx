@@ -13,7 +13,7 @@ export interface SheetFormProps<T> extends Pick<FormProps<T>, 'form' | 'disabled
 }
 
 /**
- * Form nhập liệu trong SheetModal / DetailDrawer `form`: mỗi trường một hàng, nhãn bên trái, ô nhập không viền bên phải,
+ * Form nhập liệu trong SheetModal / DetailDrawer `form`: mỗi trường một hàng, nhãn bên trái, ô nhập có nền xám bên phải,
  * ngăn nhau bằng vạch mảnh (xem sheet-form.css). Điện thoại: nhãn nằm trên ô nhập. Bên trong dùng FormSection.
  */
 export function SheetForm<T = unknown>({ onSubmit, onFinish, stacked, className, children, ...rest }: SheetFormProps<T>) {

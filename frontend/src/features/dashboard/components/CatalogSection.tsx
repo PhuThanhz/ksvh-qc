@@ -2,7 +2,7 @@ import { ApartmentOutlined, FileTextOutlined, IdcardOutlined, ShopOutlined, Team
 import { Col, Row } from 'antd'
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router'
-import { KpiCard } from '@/components/data-display/KpiCard'
+import { KpiBand, KpiItem } from '@/components/data-display/KpiBand'
 import { ROUTES } from '@/constants/routes'
 import { useCriteriaList, useCriterionGroups, useCriterionOptions } from '@/features/criteria/hooks/useCriteria'
 import { useTemplates } from '@/features/criteria/hooks/useTemplates'
@@ -13,69 +13,55 @@ import { useOrgUnits } from '@/features/organizations/hooks/useOrganizations'
 import { useUsers } from '@/features/users/hooks/useUsers'
 import { PERMISSIONS, usePermission } from '@/permissions'
 
-type StatProps = { span: number }
-
-function OrgStats({ span }: StatProps) {
+function OrgStats() {
   const navigate = useNavigate()
   const restaurants = useOrgUnits({ page: 0, size: 1, unitType: 'RESTAURANT' })
   const departments = useOrgUnits({ page: 0, size: 1, unitType: 'DEPARTMENT' })
   return (
     <>
-      <Col xs={12} md={8} xl={span}>
-        <KpiCard label="Nhà hàng" footnote="Điểm được kiểm tra" icon={<ShopOutlined />} value={restaurants.data?.totalItems ?? 0} loading={restaurants.isLoading}
+        <KpiItem label="Nhà hàng" footnote="Điểm được kiểm tra" icon={<ShopOutlined />} value={restaurants.data?.totalItems ?? 0} loading={restaurants.isLoading}
           onClick={() => navigate(ROUTES.admin.restaurants)} />
-      </Col>
-      <Col xs={12} md={8} xl={span}>
-        <KpiCard label="Phòng ban" footnote="Đơn vị nội bộ" icon={<ApartmentOutlined />} value={departments.data?.totalItems ?? 0} loading={departments.isLoading}
+        <KpiItem label="Phòng ban" footnote="Đơn vị nội bộ" icon={<ApartmentOutlined />} value={departments.data?.totalItems ?? 0} loading={departments.isLoading}
           onClick={() => navigate(ROUTES.admin.departments)} />
-      </Col>
     </>
   )
 }
 
-function CriteriaStats({ span }: StatProps) {
+function CriteriaStats() {
   const navigate = useNavigate()
   const criteria = useCriteriaList({ page: 0, size: 1, active: true })
   const templates = useTemplates({ page: 0, size: 1, active: true })
   return (
     <>
-      <Col xs={12} md={8} xl={span}>
-        <KpiCard label="Tiêu chí" footnote="Đang sử dụng" icon={<UnorderedListOutlined />} value={criteria.data?.totalItems ?? 0}
+        <KpiItem label="Tiêu chí" footnote="Đang sử dụng" icon={<UnorderedListOutlined />} value={criteria.data?.totalItems ?? 0}
           loading={criteria.isLoading} onClick={() => navigate(ROUTES.admin.criteria)} />
-      </Col>
-      <Col xs={12} md={8} xl={span}>
-        <KpiCard label="Mẫu phiếu" footnote="Đang sử dụng" icon={<FileTextOutlined />} value={templates.data?.totalItems ?? 0}
+        <KpiItem label="Mẫu phiếu" footnote="Đang sử dụng" icon={<FileTextOutlined />} value={templates.data?.totalItems ?? 0}
           loading={templates.isLoading} onClick={() => navigate(ROUTES.admin.templates)} />
-      </Col>
     </>
   )
 }
 
-function PeopleStats({ span, showUsers, showEmployees }: StatProps & { showUsers: boolean; showEmployees: boolean }) {
+function PeopleStats({ showUsers, showEmployees }: { showUsers: boolean; showEmployees: boolean }) {
   const navigate = useNavigate()
   return (
     <>
-      {showUsers && <UsersKpi span={span} onClick={() => navigate(ROUTES.admin.users)} />}
-      {showEmployees && <EmployeesKpi span={span} onClick={() => navigate(ROUTES.admin.employees)} />}
+      {showUsers && <UsersKpi onClick={() => navigate(ROUTES.admin.users)} />}
+      {showEmployees && <EmployeesKpi onClick={() => navigate(ROUTES.admin.employees)} />}
     </>
   )
 }
 
-function UsersKpi({ span, onClick }: StatProps & { onClick: () => void }) {
+function UsersKpi({ onClick }: { onClick: () => void }) {
   const users = useUsers({ page: 0, size: 1, active: true })
   return (
-    <Col xs={12} md={8} xl={span}>
-      <KpiCard label="Tài khoản" footnote="Đang hoạt động" icon={<TeamOutlined />} value={users.data?.totalItems ?? 0} loading={users.isLoading} onClick={onClick} />
-    </Col>
+      <KpiItem label="Tài khoản" footnote="Đang hoạt động" icon={<TeamOutlined />} value={users.data?.totalItems ?? 0} loading={users.isLoading} onClick={onClick} />
   )
 }
 
-function EmployeesKpi({ span, onClick }: StatProps & { onClick: () => void }) {
+function EmployeesKpi({ onClick }: { onClick: () => void }) {
   const employees = useEmployees({ page: 0, size: 1 })
   return (
-    <Col xs={12} md={8} xl={span}>
-      <KpiCard label="Nhân viên" footnote="Hồ sơ nhân sự" icon={<IdcardOutlined />} value={employees.data?.totalItems ?? 0} loading={employees.isLoading} onClick={onClick} />
-    </Col>
+      <KpiItem label="Nhân viên" footnote="Hồ sơ nhân sự" icon={<IdcardOutlined />} value={employees.data?.totalItems ?? 0} loading={employees.isLoading} onClick={onClick} />
   )
 }
 
@@ -100,23 +86,22 @@ function CriteriaCharts() {
 }
 
 /** Phần danh mục: số lượng theo quyền của người xem và cơ cấu bộ tiêu chí. */
-export function CatalogSection() {
+export function CatalogSection({ showCharts }: { showCharts: boolean }) {
   const { can } = usePermission()
   const showOrg = can(PERMISSIONS.ORGANIZATION.READ)
   const showCriteria = can(PERMISSIONS.CRITERIA.READ)
   const showUsers = can(PERMISSIONS.USER.READ)
   const showEmployees = can(PERMISSIONS.EMPLOYEE.READ)
   const count = (showOrg ? 2 : 0) + (showCriteria ? 2 : 0) + (showUsers ? 1 : 0) + (showEmployees ? 1 : 0)
-  const span = count >= 6 ? 4 : count === 5 ? 4 : 6
   if (count === 0) return null
   return (
     <>
-      <Row gutter={[16, 16]}>
-        {showOrg && <OrgStats span={span} />}
-        {showCriteria && <CriteriaStats span={span} />}
-        <PeopleStats span={span} showUsers={showUsers} showEmployees={showEmployees} />
-      </Row>
-      {showCriteria && <CriteriaCharts />}
+      <KpiBand columns={count}>
+        {showOrg && <OrgStats />}
+        {showCriteria && <CriteriaStats />}
+        <PeopleStats showUsers={showUsers} showEmployees={showEmployees} />
+      </KpiBand>
+      {showCharts && showCriteria && <CriteriaCharts />}
     </>
   )
 }

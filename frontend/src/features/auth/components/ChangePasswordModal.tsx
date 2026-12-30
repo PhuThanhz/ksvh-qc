@@ -54,7 +54,7 @@ export function ChangePasswordModal({ open, onClose }: ChangePasswordModalProps)
       onOk={() => void submit()}
       onCancel={close}
     >
-      {changePassword.isError && <Alert type="error" showIcon message={getErrorMessage(changePassword.error)} />}
+      {changePassword.isError && <Alert type="error" showIcon title={getErrorMessage(changePassword.error)} />}
       <SheetForm stacked onSubmit={() => void submit()}>
         <FormSection>
           <FormInput control={control} name="currentPassword" label="Mật khẩu hiện tại" type="password" autoComplete="current-password" />

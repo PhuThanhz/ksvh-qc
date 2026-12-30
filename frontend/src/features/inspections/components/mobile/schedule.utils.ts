@@ -27,3 +27,9 @@ export function getScheduleKindMeta(type: MyScheduleItem['inspectionType']): Sch
   if (type === 'VERIFICATION') return { short: 'KP', label: 'Khắc phục', tone: 'verification' }
   return { short: 'ĐK', label: 'Định kỳ', tone: 'periodic' }
 }
+
+/** Đã qua ngày hẹn mà chuyên viên chưa nộp phiếu. Kế hoạch còn chờ duyệt thì chưa chấm được nên không tính. */
+export function isScheduleItemLate(item: MyScheduleItem, today: string): boolean {
+  if (item.date >= today || item.planStatus === 'PENDING_APPROVAL') return false
+  return !item.inspectionStatus || item.inspectionStatus === 'ASSIGNED' || item.inspectionStatus === 'IN_PROGRESS'
+}

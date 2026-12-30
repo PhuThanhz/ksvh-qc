@@ -14,6 +14,7 @@ import vn.ksvh.qc.organization.api.OrgUnitLookupApi;
 import vn.ksvh.qc.organization.api.OrgUnitRef;
 import vn.ksvh.qc.risk.CurrentCriterionRisk;
 import vn.ksvh.qc.risk.RiskRules;
+import vn.ksvh.qc.security.CurrentUser;
 import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.util.BusinessDates;
@@ -37,8 +38,10 @@ public class RestaurantRiskProfileService {
     private final CompanyLookupApi companyLookupApi;
     private final UserAccountApi userAccountApi;
     private final Clock clock;
+    private final InspectionAccess access;
 
-    public RestaurantRiskProfileResponse getRestaurantRiskProfile(Long restaurantId, LocalDate asOfDate) {
+    public RestaurantRiskProfileResponse getRestaurantRiskProfile(Long restaurantId, LocalDate asOfDate, CurrentUser user) {
+        access.requireRestaurantRead(restaurantId, user);
         OrgUnitRef rest = orgUnitLookupApi.findRefs(List.of(restaurantId)).get(restaurantId);
         if (rest == null || !"RESTAURANT".equals(rest.unitType())) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy nhà hàng #" + restaurantId);

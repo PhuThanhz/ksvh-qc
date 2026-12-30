@@ -1,16 +1,18 @@
 import { CheckOutlined, CloseOutlined, DeleteOutlined, EditOutlined, EyeOutlined, SendOutlined } from '@ant-design/icons'
+import { Button, Tooltip } from 'antd'
 import { ActionButton } from '@/components/data-display/TableActions'
+import { blockedAssignments } from '@/features/inspections/components/planReview.utils'
 import type { PlanResponse } from '@/features/inspections/inspection.types'
 
 interface Props {
   plan: PlanResponse
   canCreate: boolean
   canApprove: boolean
-  onView?: (plan: PlanResponse) => void
-  onEdit: (plan: PlanResponse) => void
-  onSubmit: (plan: PlanResponse) => void
   onApprove: (plan: PlanResponse) => void
   onReject: (plan: PlanResponse) => void
+  onView: (plan: PlanResponse) => void
+  onEdit: (plan: PlanResponse) => void
+  onSubmit: (plan: PlanResponse) => void
   onDelete: (plan: PlanResponse) => void
 }
 
@@ -18,26 +20,46 @@ export function PlanActionButtons({
   plan: r,
   canCreate,
   canApprove,
+  onApprove,
+  onReject,
   onView,
   onEdit,
   onSubmit,
-  onApprove,
-  onReject,
   onDelete,
 }: Props) {
   const isDraftOrRejected = (r.status === 'DRAFT' || r.status === 'REJECTED') && canCreate
-  const isPendingApproval = r.status === 'PENDING_APPROVAL' && canApprove
+
+  // Hộp xác nhận khi duyệt đã nhắc lại số nhà hàng và cảnh báo; muốn xem kỹ từng nhà hàng thì mở chi tiết.
+  const canReview = r.status === 'PENDING_APPROVAL' && canApprove
+  const blocked = canReview && blockedAssignments(r).length > 0
+  const viewLabel = 'Xem chi tiết kế hoạch'
 
   return (
     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', width: 'max-content' }}>
-      {onView && (
-        <ActionButton
-          tone="view"
-          icon={<EyeOutlined />}
-          tooltip="Xem chi tiết kế hoạch"
-          ariaLabel={`Xem chi tiết kế hoạch ${r.planCode}`}
-          onClick={() => onView(r)}
-        />
+      <ActionButton
+        tone="view"
+        icon={<EyeOutlined />}
+        tooltip={viewLabel}
+        ariaLabel={`${viewLabel} ${r.planCode}`}
+        onClick={() => onView(r)}
+      />
+
+      {canReview && (
+        <>
+          <Tooltip title={blocked ? 'Có nhà hàng chưa duyệt được, mở chi tiết để xem' : undefined}>
+            <Button type="primary" size="small" icon={<CheckOutlined />} disabled={blocked} className="plan-approve-btn"
+              aria-label={`Phê duyệt kế hoạch ${r.planCode}`} onClick={() => onApprove(r)}>
+              Duyệt
+            </Button>
+          </Tooltip>
+          <ActionButton
+            tone="delete"
+            icon={<CloseOutlined />}
+            tooltip="Từ chối"
+            ariaLabel={`Từ chối kế hoạch ${r.planCode}`}
+            onClick={() => onReject(r)}
+          />
+        </>
       )}
 
       {isDraftOrRejected && (
@@ -62,25 +84,6 @@ export function PlanActionButtons({
             tooltip="Xoá"
             ariaLabel={`Xoá kế hoạch ${r.planCode}`}
             onClick={() => onDelete(r)}
-          />
-        </>
-      )}
-
-      {isPendingApproval && (
-        <>
-          <ActionButton
-            tone="add"
-            icon={<CheckOutlined />}
-            tooltip="Phê duyệt"
-            ariaLabel={`Phê duyệt kế hoạch ${r.planCode}`}
-            onClick={() => onApprove(r)}
-          />
-          <ActionButton
-            tone="delete"
-            icon={<CloseOutlined />}
-            tooltip="Từ chối"
-            ariaLabel={`Từ chối kế hoạch ${r.planCode}`}
-            onClick={() => onReject(r)}
           />
         </>
       )}

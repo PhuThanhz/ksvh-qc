@@ -6,26 +6,17 @@ interface Props {
   isSyncing: boolean
   syncError?: string | null
   onRetry?: () => void
-  status?: string
-  cancelReason?: string
 }
 
-type Tone = 'warning' | 'danger' | 'success'
+type Tone = 'warning' | 'danger'
 
-const TONE_COLOR: Record<Tone, string> = { warning: '#ff9500', danger: '#ff3b30', success: '#34c759' }
-const TONE_ICON: Record<Tone, string> = { warning: '!', danger: '!', success: '✓' }
-
-const STATUS_MESSAGE: Record<string, string> = {
-  SUBMITTED: 'Phiếu chấm đã được nộp. Đang xử lý lỗi.',
-  AWAITING_ACK: 'Phiếu không có lỗi. Chờ CHT xác nhận đã xem.',
-  COMPLETED: 'Phiếu chấm đã hoàn thành.',
-}
+const TONE_COLOR: Record<Tone, string> = { warning: '#ff9500', danger: '#ff3b30' }
 
 function Notice({ tone, title, detail, action }: { tone: Tone; title: string; detail?: string; action?: ReactNode }) {
   return (
     <div role="status" className="ios-card ios-notice">
       <span className="ios-notice__icon" style={{ background: TONE_COLOR[tone] }} aria-hidden>
-        {TONE_ICON[tone]}
+        !
       </span>
       <span className="ios-notice__text">
         {title}
@@ -36,10 +27,8 @@ function Notice({ tone, title, detail, action }: { tone: Tone; title: string; de
   )
 }
 
-/** Thông báo ngoại tuyến / ảnh chờ tải (kèm lỗi + Thử lại) và trạng thái phiếu đã đóng, dạng một dòng gọn kiểu iOS. */
-export function ExecutionStatusBanner({ isOnline, pendingCount, isSyncing, syncError, onRetry, status, cancelReason }: Props) {
-  const closedMessage =
-    status === 'CANCELLED' ? `Phiếu đã bị huỷ${cancelReason ? `: ${cancelReason}` : ''}.` : status ? STATUS_MESSAGE[status] : undefined
+/** Thông báo ngoại tuyến / ảnh chờ tải (kèm lỗi + Thử lại), dạng một dòng gọn kiểu iOS. */
+export function ExecutionStatusBanner({ isOnline, pendingCount, isSyncing, syncError, onRetry }: Props) {
   const failed = isOnline && pendingCount > 0 && !!syncError && !isSyncing
   const showSync = !isOnline || pendingCount > 0
 
@@ -72,7 +61,6 @@ export function ExecutionStatusBanner({ isOnline, pendingCount, isSyncing, syncE
           }
         />
       )}
-      {closedMessage && <Notice tone={status === 'CANCELLED' ? 'danger' : 'success'} title={closedMessage} />}
     </>
   )
 }

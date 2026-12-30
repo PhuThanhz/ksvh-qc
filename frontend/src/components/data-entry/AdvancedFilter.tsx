@@ -42,7 +42,7 @@ export interface AdvancedFilterProps {
 /**
  * Bộ lọc dùng chung toàn hệ thống:
  * - Một thanh liền: ô tìm kiếm và nút "Bộ lọc" nằm chung khung; nút Thêm mới (pageActions) ở góc phải cùng hàng.
- * - Bấm "Bộ lọc": thẻ điều kiện mở ra ngay bên dưới, có nút "Đặt lại".
+ * - Bấm "Bộ lọc": các ô lọc xếp một hàng ngay bên dưới.
  */
 export function AdvancedFilter({
   search,
@@ -79,7 +79,7 @@ export function AdvancedFilter({
                 <SearchInput {...search} maxWidth="none" />
               </div>
             )}
-            {showReset && !open && resetButton}
+            {showReset && resetButton}
             {hasFilters && (
               <button
                 type="button"
@@ -108,19 +108,14 @@ export function AdvancedFilter({
 
       {open && (
         <div className="filter-panel" id={panelId}>
-          <div className="filter-panel__head">
-            <span className="filter-panel__title">Lọc theo</span>
-            {showReset && resetButton}
-          </div>
-          <div className="advanced-filter__panel">
-            {children}
-            {advancedFilters}
-          </div>
+          {children}
+          {advancedFilters}
+          {showReset && resetButton}
         </div>
       )}
 
-      {/* Các điều kiện đang lọc, bấm x để bỏ từng cái */}
-      {activeTags.length > 0 && (
+      {/* Đang thu gọn: nhắc các điều kiện đang lọc, bấm x để bỏ từng cái. Khi mở, giá trị đã hiện ngay trong ô. */}
+      {!open && activeTags.length > 0 && (
         <div className="filter-tags">
           <span className="filter-tags__label">Đang lọc:</span>
           {activeTags.map((tag) => (

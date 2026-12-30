@@ -53,18 +53,36 @@ public class InspectionExecutionService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
+    public InspectionResponse accept(Long id, CurrentUser user) {
+        Inspection inspection = loadForUpdate(id);
+        access.requireAssignedInspector(inspection, user);
+        if (inspection.getAcceptedAt() == null) {
+            if (inspection.getStatus() != InspectionStatus.ASSIGNED) {
+                throw new BusinessException(ErrorCode.INSPECTION_INVALID_STATE, "Phiếu này không còn chờ nhận việc");
+            }
+            inspection.setAcceptedAt(clock.instant());
+            inspectionRepository.saveAndFlush(inspection);
+        }
+        return queryService.toResponse(inspection);
+    }
+
+    @Transactional
     public InspectionResponse checkin(Long id, InspectionCheckinRequest req, CurrentUser user) {
-        Inspection inspection = queryService.load(id);
+        Inspection inspection = loadForUpdate(id);
         access.requireAssignedInspector(inspection, user);
         if (inspection.getStatus() != InspectionStatus.ASSIGNED) {
             throw new BusinessException(ErrorCode.INSPECTION_INVALID_STATE, "Phiếu này đã check-in hoặc đã kết thúc");
+        }
+        if (inspection.getAcceptedAt() == null) {
+            throw new BusinessException(ErrorCode.INSPECTION_INVALID_STATE, "Bạn cần nhận việc trước khi bắt đầu kiểm tra");
         }
 
         OrgUnitRef rest = orgUnitLookupApi.findRefs(List.of(inspection.getRestaurantId())).get(inspection.getRestaurantId());
         if (rest == null) {
             throw new NotFoundException("Không tìm thấy thông tin nhà hàng #" + inspection.getRestaurantId());
         }
-        boolean hasFix = req.latitude() != null && req.longitude() != null;
+        boolean hasFix = inspection.getInspectionMode() == InspectionMode.ON_SITE
+                && req.latitude() != null && req.longitude() != null;
         if (hasFix) {
             inspection.setCheckinLat(req.latitude());
             inspection.setCheckinLng(req.longitude());
@@ -83,6 +101,11 @@ public class InspectionExecutionService {
         inspection.setStatus(InspectionStatus.IN_PROGRESS);
 
         return queryService.toResponse(inspectionRepository.saveAndFlush(inspection));
+    }
+
+    private Inspection loadForUpdate(Long id) {
+        return inspectionRepository.findForUpdate(id)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu kiểm tra #" + id));
     }
 
     @Transactional

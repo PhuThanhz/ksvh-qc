@@ -1,5 +1,6 @@
-import { TextArea, Toast } from 'antd-mobile'
+import { TextArea } from 'antd-mobile'
 import { memo, type ChangeEvent } from 'react'
+import { mobileToast } from '@/components/feedback/mobileFeedback'
 import { CriterionEvidenceSection } from '@/features/inspections/components/CriterionEvidenceSection'
 import { FindingRemediationInfo } from '@/features/inspections/components/FindingRemediationInfo'
 import { usePhotoCapture } from '@/features/media'
@@ -29,10 +30,12 @@ interface Props {
   inspectorName?: string
   restaurantName?: string
   gpsCoords?: string
-  readOnly?: boolean
   /** Tô viền đỏ khi bấm Gửi mà tiêu chí này còn thiếu. */
   highlighted?: boolean
 }
+
+/** Từ mức này thì trên điện thoại vẫn ghi mức ảnh hưởng; mức thấp hơn ẩn đi cho gọn. */
+const HIGH_IMPACT = 4
 
 const splitUrls = (urls?: string) => (urls ? urls.split(',').map((u) => u.trim()).filter(Boolean) : [])
 
@@ -47,7 +50,6 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
   inspectorName,
   restaurantName,
   gpsCoords,
-  readOnly = false,
   highlighted = false,
 }: Props) {
   const photo = usePhotoCapture()
@@ -72,11 +74,8 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
     })
     if (captured) {
       handleSetEvidence([...splitUrls(rating.evidenceUrls), captured.objectKey].join(', '))
-      Toast.show({
-        // antd-mobile Toast không có icon 'warning' (sẽ hiện chữ thô) → để trống khi lưu ngoại tuyến.
-        icon: captured.isOffline ? undefined : 'success',
-        content: captured.isOffline ? 'Đã lưu ngoại tuyến (tự đồng bộ khi có mạng)' : 'Đã tải bằng chứng lên',
-      })
+      if (captured.isOffline) mobileToast.info('Đã lưu trên máy, tự tải lên khi có mạng')
+      else mobileToast.success('Đã tải bằng chứng lên')
     }
   }
 
@@ -84,17 +83,15 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
     handleSetEvidence(splitUrls(rating.evidenceUrls).filter((u) => u !== urlToRemove).join(', '))
   }
 
-  const commentPlaceholder = readOnly
-    ? rating.result === 'NA' ? 'Không có lý do' : 'Không có mô tả'
-    : rating.result === 'NA'
-      ? 'Lý do chọn N/A (bắt buộc: thiết bị cũ, ngoại cảnh...)'
+  const commentPlaceholder = rating.result === 'NA'
+      ? 'Vì sao không áp dụng?'
       : item.findingId
-        ? 'Lý do nghiệm thu chưa đạt (bắt buộc)...'
-        : 'Mô tả lỗi vi phạm phát hiện (bắt buộc)...'
+        ? 'Vì sao nghiệm thu chưa đạt?'
+        : 'Mô tả lỗi'
 
   const evidenceList = splitUrls(rating.evidenceUrls)
 
-  const missing = readOnly ? null : getMissingRequirement(rating)
+  const missing = getMissingRequirement(rating)
   const showError = highlighted && missing !== null
   // Nhắc bắt buộc luôn hiện khi đã chọn Không đạt / N/A mà còn thiếu; "chưa chấm" chỉ hiện khi bị tô lỗi.
   const showHint = missing !== null && (missing !== 'UNRATED' || showError)
@@ -104,14 +101,17 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
       id={criterionAnchorId(item.criterionId)}
       className={`ios-criterion${showError ? ' ios-criterion--error' : ''}`}
     >
-      <div className="ios-criterion__head">
-        <span className="ios-criterion__index">{index}</span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="ios-criterion__title">{item.criterionName}</div>
-          <div className="ios-criterion__meta">
-            {item.criterionCode} · Ảnh hưởng {item.baseImpact}/5
+      <div className="ios-criterion__main">
+        <div className="ios-criterion__head">
+          <span className="ios-criterion__index">{index}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="ios-criterion__title">{item.criterionName}</div>
+            <div className={`ios-criterion__meta${item.baseImpact >= HIGH_IMPACT ? ' ios-criterion__meta--high' : ''}`}>
+              <span className="ios-criterion__code">{item.criterionCode} · </span>Ảnh hưởng {item.baseImpact}/5
+            </div>
           </div>
         </div>
+        <ExecutionResultSegmented value={rating.result} onChange={handleSetResult} />
       </div>
 
       <FindingRemediationInfo
@@ -121,9 +121,9 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
         remediationPlan={item.remediationPlan}
         remediationEvidenceUrls={item.remediationEvidenceUrls}
         remediationNote={item.remediationNote}
+        rootCause={item.rootCause}
+        preventiveAction={item.preventiveAction}
       />
-
-      <ExecutionResultSegmented value={rating.result} disabled={readOnly} onChange={handleSetResult} />
 
       {showHint && missing && (
         <div role="alert" className={`ios-criterion__hint${showError ? ' ios-criterion__hint--error' : ''}`}>
@@ -138,7 +138,6 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
             placeholder={commentPlaceholder}
             rows={2}
             autoSize={{ minRows: 2, maxRows: 6 }}
-            readOnly={readOnly}
             value={rating.comment ?? ''}
             onChange={handleSetComment}
           />
@@ -146,7 +145,6 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
           {rating.result === 'FAIL' && (
             <CriterionEvidenceSection
               evidenceList={evidenceList}
-              readOnly={readOnly}
               isBusy={isBusy}
               photoStep={photo.step}
               photoProgress={photo.progress}
@@ -162,7 +160,6 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
 }, (prev, next) =>
   prev.index === next.index &&
   prev.item === next.item &&
-  prev.readOnly === next.readOnly &&
   prev.highlighted === next.highlighted &&
   prev.inspectionId === next.inspectionId &&
   prev.inspectorName === next.inspectorName &&

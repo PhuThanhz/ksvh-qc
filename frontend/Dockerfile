@@ -12,7 +12,9 @@ RUN npm ci
 
 # Sao chép mã nguồn và đóng gói bản build production
 COPY . .
-RUN npm run build
+# Địa chỉ web công khai, dùng cho ảnh xem trước khi gửi link (trống = mặc định trong vite.config.ts)
+ARG PUBLIC_SITE_URL=""
+RUN PUBLIC_SITE_URL="$PUBLIC_SITE_URL" npm run build
 
 # Stage 2: Web Server Nginx
 FROM nginx:1.27-alpine AS runner

@@ -68,6 +68,9 @@ public class Inspection extends BaseEntity {
     @Column(name = "cancel_reason", length = 500)
     private String cancelReason;
 
+    @Column(name = "accepted_at")
+    private Instant acceptedAt;
+
     @Column(name = "checkin_lat")
     private Double checkinLat;
 

@@ -1,13 +1,5 @@
-import { BarChart, LineChart, PieChart } from 'echarts/charts'
-import { GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components'
-import * as echarts from 'echarts/core'
 import type { EChartsCoreOption } from 'echarts/core'
-import { CanvasRenderer } from 'echarts/renderers'
-import { useEffect, useRef } from 'react'
-import { CHART_FONT } from '@/components/charts/chart-theme'
-
-// Chỉ nạp phần ECharts cần dùng để bundle nhỏ.
-echarts.use([BarChart, LineChart, PieChart, GridComponent, LegendComponent, TitleComponent, TooltipComponent, CanvasRenderer])
+import { lazy, Suspense } from 'react'
 
 export interface EChartProps {
   option: EChartsCoreOption
@@ -18,39 +10,28 @@ export interface EChartProps {
   onEvents?: Record<string, (params: unknown) => void>
 }
 
-/** Khung vẽ ECharts: tự co giãn theo khung chứa, hỗ trợ tương tác và tự huỷ khi unmount. */
-export function EChart({ option, height, ariaLabel, onEvents }: EChartProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  const chart = useRef<echarts.ECharts | null>(null)
+/** Mất mạng lúc tải thư viện biểu đồ: chỉ báo trong khung này, phần còn lại của trang vẫn dùng được. */
+function ChartUnavailable({ height }: EChartProps) {
+  return (
+    <div style={{ height, display: 'grid', placeItems: 'center', color: 'var(--app-text-secondary)' }}>
+      Chưa tải được biểu đồ. Vui lòng tải lại trang.
+    </div>
+  )
+}
 
-  const onEventsRef = useRef(onEvents)
-  useEffect(() => {
-    onEventsRef.current = onEvents
-  }, [onEvents])
+// Thư viện vẽ nặng ~170 KB: tải riêng để số liệu và bảng của trang hiện trước
+const EChartCanvas = lazy(() =>
+  import('@/components/charts/EChartCanvas').then(
+    (m) => ({ default: m.EChartCanvas }),
+    () => ({ default: ChartUnavailable }),
+  ),
+)
 
-  useEffect(() => {
-    if (!ref.current) return
-    const instance = echarts.init(ref.current, undefined, { renderer: 'canvas' })
-    chart.current = instance
-
-    const handleClick = (p: unknown) => {
-      onEventsRef.current?.click?.(p)
-    }
-    instance.on('click', handleClick)
-
-    const observer = new ResizeObserver(() => instance.resize())
-    observer.observe(ref.current)
-    return () => {
-      observer.disconnect()
-      instance.off('click', handleClick)
-      instance.dispose()
-      chart.current = null
-    }
-  }, [])
-
-  useEffect(() => {
-    chart.current?.setOption({ textStyle: { fontFamily: CHART_FONT }, ...option })
-  }, [option])
-
-  return <div ref={ref} role="img" aria-label={ariaLabel} style={{ width: '100%', height }} />
+/** Biểu đồ ECharts. Trong lúc tải thư viện vẫn giữ nguyên chiều cao nên trang không bị giật. */
+export function EChart(props: EChartProps) {
+  return (
+    <Suspense fallback={<div style={{ width: '100%', height: props.height }} />}>
+      <EChartCanvas {...props} />
+    </Suspense>
+  )
 }

@@ -1,39 +1,30 @@
-import { Typography } from 'antd'
 import { useEffect, type ReactNode } from 'react'
 import { AppLogo } from '@/components/layout/AppLogo'
 
 export interface AuthLayoutProps {
   title: string
-  subtitle?: string
+  /** Một câu hướng dẫn ngắn dưới tiêu đề. */
+  hint?: string
+  /** Phần phụ ở đáy trang, nằm ngoài khung kính. */
+  footer?: ReactNode
   children: ReactNode
 }
 
-/** Khung trang đăng nhập phong cách Apple Liquid Glass dịu mắt */
-export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
+/** Khung trang đăng nhập: ảnh nền sáng, khung kính trắng chứa logo, tiêu đề và form. */
+export function AuthLayout({ title, hint, footer, children }: AuthLayoutProps) {
   useEffect(() => {
-    document.title = `Đăng nhập · ${title}`
-  }, [title])
+    document.title = 'Đăng nhập · KSVH QC'
+  }, [])
 
   return (
-    <div className="auth-apple-page">
-      <div className="auth-apple-card">
-        {/* Brand Header */}
-        <div className="auth-apple-header">
-          <div className="auth-apple-logo-wrap">
-            <AppLogo size={56} />
-          </div>
-          <Typography.Title level={3} className="auth-apple-title">
-            {title}
-          </Typography.Title>
-          {subtitle && (
-            <Typography.Text className="auth-apple-subtitle">
-              {subtitle}
-            </Typography.Text>
-          )}
-        </div>
-
+    <main className="auth-page">
+      <div className="auth-card">
+        <AppLogo size={76} tile />
+        <h1 className="auth-card__title">{title}</h1>
+        {hint && <p className="auth-card__hint">{hint}</p>}
         {children}
       </div>
-    </div>
+      {footer}
+    </main>
   )
 }

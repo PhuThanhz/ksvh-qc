@@ -25,7 +25,7 @@ import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.error.NotFoundException;
 import vn.ksvh.qc.shared.web.PageResponse;
-import vn.ksvh.qc.shared.web.Pageables;
+import vn.ksvh.qc.shared.web.SortKeys;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -43,14 +43,16 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class TemplateService {
 
-    public static final Set<String> SORTABLE = Set.of("code", "name", "createdAt");
+    private static final SortKeys<InspectionTemplate> SORT_KEYS = new SortKeys<InspectionTemplate>()
+            .fields("code", "name", "inspectionType", "active", "createdAt", "updatedAt")
+            .sql("companyName", String.class, "(select c.name from companies c where c.id = ?)", "companyId")
+            .key("criterionCount", (root, cb) -> cb.size(root.get("items")));
 
     private final InspectionTemplateRepository templateRepository;
     private final CriterionRepository criterionRepository;
     private final CompanyLookupApi companyLookupApi;
 
     public PageResponse<TemplateResponse> search(String keyword, Long companyId, String inspectionType, Boolean active, Pageable pageable) {
-        Pageable safe = Pageables.restrictSort(pageable, SORTABLE);
         Specification<InspectionTemplate> spec = Specification.unrestricted();
         if (StringUtils.hasText(keyword)) {
             String kw = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
@@ -68,7 +70,7 @@ public class TemplateService {
         if (active != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("active"), active));
         }
-        var page = templateRepository.findAll(spec, safe);
+        var page = SORT_KEYS.search(spec, pageable, templateRepository::findAll);
         var companyIds = page.getContent().stream().map(InspectionTemplate::getCompanyId).filter(Objects::nonNull).toList();
         var companyRefs = companyLookupApi.findRefs(companyIds);
         var templateIds = page.getContent().stream().map(InspectionTemplate::getId).toList();

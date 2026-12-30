@@ -6,7 +6,9 @@ import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { TableActions } from '@/components/data-display/TableActions'
 import { ImpactTag } from '@/features/criteria/components/ImpactTag'
 import type { Criterion } from '@/features/criteria/criteria.types'
+import { useIsCompactTable } from '@/hooks/useIsCompactTable'
 import { PERMISSIONS } from '@/permissions'
+import { formatDateTime } from '@/utils/format-date'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
 
 const ACTIVE_META = {
@@ -23,11 +25,19 @@ type Props = Omit<DataTableProps<Criterion>, 'columns' | 'rowKey'> & {
 }
 
 export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilterTemplate: _onFilterTemplate, ...props }: Props) {
+  const compact = useIsCompactTable()
   return (
     <DataTable<Criterion>
       {...props}
       rowKey="id"
-      scroll={{ x: 1200 }}
+      scroll={{ x: 1500 }}
+      onRowClick={onView}
+      compact={{
+        main: 'name',
+        hide: ['index', 'code', 'groupName', 'updatedAt'],
+        sub: (c) => `${c.code} · ${c.groupName}`,
+        widths: { baseImpact: 124, active: 118 },
+      }}
       mobileRender={(c) => (
         <MobileRecordCard
           code={<span className="code-tag--blue">{c.code}</span>}
@@ -38,6 +48,7 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           meta={[
             { label: 'Nhóm tiêu chí', value: c.groupName },
             { label: 'Mức độ ảnh hưởng', value: <ImpactTag value={c.baseImpact} /> },
+            { label: 'Cập nhật lần cuối', value: formatDateTime(c.updatedAt) },
           ]}
           actions={
             <TableActions
@@ -66,7 +77,7 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'code',
           key: 'code',
           sorter: true,
-          width: 120,
+          width: 160,
           render: (code: string) => <span className="code-tag--blue">{code}</span>,
         },
         {
@@ -74,11 +85,11 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'groupName',
           key: 'groupName',
           sorter: true,
-          width: 220,
+          width: 300,
           render: (groupName: string, c: Criterion) => (
             <ClampText
               className={onFilterGroup ? 'cell-filter-link' : undefined}
-              minWidth={190}
+              minWidth={160}
               text={groupName}
               onClick={onFilterGroup ? () => onFilterGroup(c.groupId) : undefined}
             />
@@ -89,13 +100,27 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'name',
           key: 'name',
           sorter: true,
-          width: 380,
+          width: 400,
           render: (name: string, c: Criterion) => (
-            <Flex vertical style={{ minWidth: 0 }}>
-              <span className="cell-title-link" onClick={() => onView(c)}>
+            // width 0 + minWidth 100%: dòng phụ dài không kéo giãn cột, chừa chỗ cho Ảnh hưởng và Trạng thái.
+            <Flex vertical style={{ width: 0, minWidth: '100%' }}>
+              <span
+                className="cell-title-link"
+                onClick={() => onView(c)}
+                style={
+                  compact
+                    ? {
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                      }
+                    : undefined
+                }
+              >
                 {name}
               </span>
-              {c.checkMethod && (
+              {!compact && c.checkMethod && (
                 <Typography.Text type="secondary" ellipsis={{ tooltip: c.checkMethod }}>
                   {c.checkMethod}
                 </Typography.Text>
@@ -103,13 +128,16 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
             </Flex>
           ),
         },
-        { title: 'Mức độ ảnh hưởng', dataIndex: 'baseImpact', key: 'baseImpact', sorter: true, width: 150, render: (v: number) => <ImpactTag value={v} /> },
+        { title: 'Ảnh hưởng', dataIndex: 'baseImpact', key: 'baseImpact', sorter: true, width: 130, render: (v: number) => <ImpactTag value={v} /> },
         {
           title: 'Trạng thái',
           dataIndex: 'active',
-          width: 140,
+          key: 'active',
+          sorter: true,
+          width: 135,
           render: (a: boolean) => <StatusBadge status={a ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         },
+        { title: 'Cập nhật lần cuối', dataIndex: 'updatedAt', key: 'updatedAt', sorter: true, width: 185, render: formatDateTime },
         {
           title: 'Thao tác',
           key: 'actions',

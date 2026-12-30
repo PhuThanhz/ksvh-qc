@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { STALE_CATALOG_MS } from '@/constants/app.constants'
 import { companiesApi, orgUnitsApi, restaurantAssignmentsApi } from '@/features/organizations/api/organizations.api'
 import { organizationKeys } from '@/features/organizations/api/organizations.keys'
@@ -11,22 +11,24 @@ import type {
 } from '@/features/organizations/organizations.types'
 import type { Id } from '@/types/common.types'
 
-export function useCompanies(params: CompanyListParams) {
-  return useQuery({
-    queryKey: organizationKeys.companies(params),
-    queryFn: () => companiesApi.list(params),
-    placeholderData: keepPreviousData,
-    staleTime: STALE_CATALOG_MS,
-  })
+export const companiesQuery = (params: CompanyListParams) => queryOptions({
+  queryKey: organizationKeys.companies(params),
+  queryFn: () => companiesApi.list(params),
+  staleTime: STALE_CATALOG_MS,
+})
+
+export function useCompanies(params: CompanyListParams, enabled = true) {
+  return useQuery({ ...companiesQuery(params), enabled, placeholderData: keepPreviousData })
 }
 
-export function useOrgUnits(params: OrgUnitListParams) {
-  return useQuery({
-    queryKey: organizationKeys.orgUnits(params),
-    queryFn: () => orgUnitsApi.list(params),
-    placeholderData: keepPreviousData,
-    staleTime: STALE_CATALOG_MS,
-  })
+export const orgUnitsQuery = (params: OrgUnitListParams) => queryOptions({
+  queryKey: organizationKeys.orgUnits(params),
+  queryFn: () => orgUnitsApi.list(params),
+  staleTime: STALE_CATALOG_MS,
+})
+
+export function useOrgUnits(params: OrgUnitListParams, enabled = true) {
+  return useQuery({ ...orgUnitsQuery(params), enabled, placeholderData: keepPreviousData })
 }
 
 /** Tạo mới (id = undefined) hoặc cập nhật công ty. Đổi công ty ảnh hưởng tên hiển thị ở đơn vị nên làm mới cả module. */

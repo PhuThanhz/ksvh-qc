@@ -54,14 +54,14 @@ public class CriteriaViolationReportService {
                     COUNT(f.id) as violation_count,
                     COUNT(DISTINCT f.restaurant_id) as rest_count,
                     COUNT(CASE WHEN f.violation_count > 1 THEN 1 END) as repeat_count,
-                    COUNT(CASE WHEN f.status NOT IN ('CLOSED', 'DISMISSED') THEN 1 END) as open_count,
+                    COUNT(CASE WHEN f.status <> 'CLOSED' THEN 1 END) as open_count,
                     COUNT(CASE WHEN f.status = 'CLOSED' THEN 1 END) as closed_count
                 FROM criteria c
                 JOIN criterion_groups cg ON c.group_id = cg.id
                 JOIN findings f ON f.criterion_id = c.id
                 JOIN org_units r ON f.restaurant_id = r.id
-                WHERE f.created_at >= ?::timestamp AND f.created_at < ?::timestamp
-                """ + extraWhere + """
+                WHERE f.status <> 'DISMISSED' AND f.created_at >= ?::timestamp AND f.created_at < ?::timestamp
+                """ + extraWhere + "\n" + """
                 GROUP BY c.id, c.code, c.name, cg.name, c.base_impact
                 ORDER BY violation_count DESC, repeat_count DESC
                 """;
@@ -99,13 +99,23 @@ public class CriteriaViolationReportService {
 
     public byte[] exportCriteriaViolationsExcel(ReportFilter filter) {
         CriteriaViolationReportResponse res = getCriteriaViolations(filter);
-        ExcelSheet<CriteriaViolationItem> sheet = ExcelSheet.of("Lỗi theo tiêu chí", "BÁO CÁO PHÂN TÍCH LỖI VI PHẠM THEO TIÊU CHÍ (PARETO)", res.items())
+        List<CriteriaViolationItem> items = res.items();
+        // Số nhà hàng và mức gốc không cộng dồn được giữa các tiêu chí nên để trống ở dòng tổng.
+        CriteriaViolationItem total = new CriteriaViolationItem(0L, "TỔNG CỘNG", null, null, (short) 0,
+                res.totalViolations(), 0L,
+                items.stream().mapToLong(CriteriaViolationItem::repeatCount).sum(),
+                items.stream().mapToLong(CriteriaViolationItem::openCount).sum(),
+                items.stream().mapToLong(CriteriaViolationItem::closedCount).sum(),
+                items.isEmpty() ? 0.0 : 100.0);
+        ExcelSheet<CriteriaViolationItem> sheet = ExcelSheet.of("Lỗi theo tiêu chí", "BÁO CÁO PHÂN TÍCH LỖI VI PHẠM THEO TIÊU CHÍ (PARETO)", items)
+                .logo()
+                .totalRow(total)
                 .column("Mã tiêu chí", 14, CriteriaViolationItem::criterionCode)
                 .column("Tên tiêu chí", 32, CriteriaViolationItem::criterionName)
                 .column("Nhóm tiêu chí", 22, CriteriaViolationItem::groupName)
-                .column("Mức gốc", 10, CriteriaViolationItem::baseImpact)
+                .column("Mức gốc", 10, it -> it == total ? null : it.baseImpact())
                 .column("Số lần vi phạm", 14, CriteriaViolationItem::violationCount)
-                .column("Số NH vi phạm", 14, CriteriaViolationItem::restaurantCount)
+                .column("Số NH vi phạm", 14, it -> it == total ? null : it.restaurantCount())
                 .column("Lần tái phạm", 12, CriteriaViolationItem::repeatCount)
                 .column("Đang mở", 10, CriteriaViolationItem::openCount)
                 .column("Đã khắc phục", 12, CriteriaViolationItem::closedCount)

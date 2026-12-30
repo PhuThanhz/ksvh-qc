@@ -1,5 +1,8 @@
 import { api } from '@/lib/http'
 import type {
+  AvatarPresignRequest,
+  AvatarPresignResponse,
+  AvatarUpdateRequest,
   EmailChangeConfirmRequest,
   EmailChangeRequest,
   EmailChangeResponse,
@@ -14,6 +17,8 @@ const PATH = {
   emailRequest: '/account/email/request',
   emailConfirm: '/account/email/confirm',
   phone: '/account/phone',
+  avatar: '/account/avatar',
+  avatarPresign: '/account/avatar/presign',
   // Nằm dưới /auth để trình duyệt gửi kèm cookie phiên → server nhận ra "thiết bị này".
   sessions: '/auth/sessions',
   revokeOthers: '/auth/sessions/revoke-others',
@@ -29,6 +34,12 @@ export const profileApi = {
   confirmEmailChange: (body: EmailChangeConfirmRequest) => api.post<ProfileResponse>(PATH.emailConfirm, body).then(data),
 
   updatePhone: (body: PhoneUpdateRequest) => api.put<ProfileResponse>(PATH.phone, body).then(data),
+
+  presignAvatar: (body: AvatarPresignRequest) => api.post<AvatarPresignResponse>(PATH.avatarPresign, body).then(data),
+
+  updateAvatar: (body: AvatarUpdateRequest) => api.put<ProfileResponse>(PATH.avatar, body).then(data),
+
+  removeAvatar: () => api.delete<ProfileResponse>(PATH.avatar).then(data),
 
   sessions: () => api.get<SessionInfo[]>(PATH.sessions).then(data),
 

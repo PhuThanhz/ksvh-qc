@@ -9,7 +9,7 @@ export interface ClampTextProps {
 }
 
 /**
- * Chữ dài trong bảng: tối đa 2 dòng, rê chuột (hoặc chạm trên máy tính bảng) hiện đủ nội dung.
+ * Chữ dài trong bảng: một dòng (ngoài bảng: tối đa 2 dòng), rê chuột (hoặc chạm trên máy tính bảng) hiện đủ nội dung.
  * Tooltip chỉ bật khi chữ thật sự bị cắt, tránh hiện thừa.
  */
 export function ClampText({ text, className, minWidth, onClick }: ClampTextProps) {
@@ -18,7 +18,7 @@ export function ClampText({ text, className, minWidth, onClick }: ClampTextProps
 
   const handleOpenChange = (next: boolean) => {
     const el = ref.current
-    setOpen(next && el !== null && el.scrollHeight > el.clientHeight + 1)
+    setOpen(next && el !== null && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1))
   }
 
   return (

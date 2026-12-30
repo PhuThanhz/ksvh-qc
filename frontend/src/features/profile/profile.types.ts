@@ -1,4 +1,7 @@
 export type {
+  AvatarPresignRequest,
+  AvatarPresignResponse,
+  AvatarUpdateRequest,
   EmailChangeConfirmRequest,
   EmailChangeRequest,
   EmailChangeResponse,

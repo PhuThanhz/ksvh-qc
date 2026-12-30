@@ -1,5 +1,4 @@
-import { CheckCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons'
-import { Image, Space, Tag } from 'antd-mobile'
+import { Image } from 'antd-mobile'
 import { toMediaUrl } from '@/utils/media-url'
 
 interface Props {
@@ -9,6 +8,8 @@ interface Props {
   remediationPlan?: string
   remediationEvidenceUrls?: string
   remediationNote?: string
+  rootCause?: string
+  preventiveAction?: string
 }
 
 export function FindingRemediationInfo({
@@ -18,6 +19,8 @@ export function FindingRemediationInfo({
   remediationPlan,
   remediationEvidenceUrls,
   remediationNote,
+  rootCause,
+  preventiveAction,
 }: Props) {
   if (!findingId) return null
 
@@ -30,49 +33,28 @@ export function FindingRemediationInfo({
   const remediationText = remediationNote || remediationPlan
 
   return (
-    <div
-      style={{
-        marginTop: 10,
-        padding: 10,
-        borderRadius: 8,
-        background: 'var(--app-surface-sunken)',
-        border: '1px solid var(--app-border)',
-        fontSize: 12,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-        <Tag color="warning">Nghiệm thu lỗi #{findingId}</Tag>
-      </div>
-
-      {findingDescription && (
-        <div style={{ marginBottom: 6 }}>
-          <div style={{ color: 'var(--app-danger)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-            <ExclamationCircleOutlined /> Lỗi phát hiện ban đầu:
-          </div>
-          <div style={{ marginTop: 2, color: 'var(--app-text-primary)' }}>{findingDescription}</div>
-          {findingImages.length > 0 && (
-            <Space wrap style={{ marginTop: 4 }}>
-              {findingImages.map((u) => (
-                <Image key={u} lazy src={toMediaUrl(u)} width={48} height={48} fit="cover" style={{ borderRadius: 4 }} />
-              ))}
-            </Space>
-          )}
-        </div>
-      )}
-
+    <div className="ios-remedy">
+      <div className="ios-remedy__title">Nghiệm thu lỗi #{findingId}</div>
+      {findingDescription && <RemedyBlock label="Lỗi ban đầu" text={findingDescription} images={findingImages} />}
       {(remediationText || remediationImages.length > 0) && (
-        <div style={{ marginTop: 6, borderTop: '1px dashed var(--app-border)', paddingTop: 6 }}>
-          <div style={{ color: 'var(--app-success)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-            <CheckCircleOutlined /> Kết quả khắc phục từ nhà hàng:
-          </div>
-          {remediationText && <div style={{ marginTop: 2, color: 'var(--app-text-primary)' }}>{remediationText}</div>}
-          {remediationImages.length > 0 && (
-            <Space wrap style={{ marginTop: 4 }}>
-              {remediationImages.map((u) => (
-                <Image key={u} lazy src={toMediaUrl(u)} width={48} height={48} fit="cover" style={{ borderRadius: 4 }} />
-              ))}
-            </Space>
-          )}
+        <RemedyBlock label="Nhà hàng đã khắc phục" text={remediationText} images={remediationImages} />
+      )}
+      {rootCause && <RemedyBlock label="Nguyên nhân" text={rootCause} images={[]} />}
+      {preventiveAction && <RemedyBlock label="Cách phòng tái diễn" text={preventiveAction} images={[]} />}
+    </div>
+  )
+}
+
+function RemedyBlock({ label, text, images }: { label: string; text?: string | null; images: string[] }) {
+  return (
+    <div className="ios-remedy__block">
+      <div className="ios-remedy__label">{label}</div>
+      {text && <div>{text}</div>}
+      {images.length > 0 && (
+        <div className="ios-remedy__images">
+          {images.map((u) => (
+            <Image key={u} lazy src={toMediaUrl(u)} width={56} height={56} fit="cover" style={{ borderRadius: 8 }} />
+          ))}
         </div>
       )}
     </div>

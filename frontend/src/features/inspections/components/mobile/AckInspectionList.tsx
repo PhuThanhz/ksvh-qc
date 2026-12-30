@@ -1,36 +1,20 @@
 import { CheckCircleFilled, DownOutlined, UpOutlined } from '@ant-design/icons'
 import { useState } from 'react'
-import { confirmMobile, mobileToast } from '@/components/feedback/mobileFeedback'
-import { useInspectionMutations, useInspections } from '@/features/inspections/hooks/useInspectionData'
-import type { InspectionResponse } from '@/features/inspections/inspection.types'
-import { getErrorMessage } from '@/lib/http'
+import { useAcknowledgeInspection } from '@/features/inspections/hooks/useAcknowledgeInspection'
+import { useInspections } from '@/features/inspections/hooks/useInspectionData'
 import { formatDate } from '@/utils/format-date'
 
 /**
- * Phiếu không có lỗi đang chờ CHT xác nhận "đã xem" (DOMAIN_SPEC §4 bước 3).
+ * Biên bản không còn lỗi cần xử lý, đang chờ CHT xác nhận "đã xem" (DOMAIN_SPEC §4 bước 3).
  * Mặc định thu gọn thành 1 thanh nhỏ gọn kiểu Apple để không che mất danh sách lỗi vi phạm bên dưới.
  */
 export function AckInspectionList() {
   const [expanded, setExpanded] = useState(false)
-  const { data } = useInspections({ status: 'AWAITING_ACK', page: 0, size: 50 })
-  const { acknowledge } = useInspectionMutations()
+  const { data } = useInspections({ status: 'AWAITING_ACK', page: 0, size: 100 })
+  const { confirmRead, isPending } = useAcknowledgeInspection()
   const items = data?.items ?? []
 
   if (items.length === 0) return null
-
-  const onAck = async (ins: InspectionResponse) => {
-    const ok = await confirmMobile({
-      title: 'Xác nhận đã xem phiếu?',
-      content: `${ins.code} · ${ins.restaurantName ?? ''}: không có lỗi. Sau khi xác nhận, phiếu hoàn thành.`,
-    })
-    if (!ok) return
-    try {
-      await acknowledge.mutateAsync(ins.id)
-      mobileToast.success('Đã xác nhận, phiếu hoàn thành')
-    } catch (err) {
-      mobileToast.fail(getErrorMessage(err))
-    }
-  }
 
   return (
     <div className="qc-ack-banner">
@@ -44,7 +28,7 @@ export function AckInspectionList() {
           <CheckCircleFilled />
         </span>
         <span className="qc-ack-banner__text">
-          <strong>{items.length} phiếu đạt chuẩn</strong> chờ bạn xác nhận đã xem
+          <strong>{data?.totalItems ?? items.length} biên bản</strong> chờ bạn xác nhận
         </span>
         <span className="qc-ack-banner__toggle">
           {expanded ? 'Thu gọn' : 'Mở xem'}
@@ -66,8 +50,8 @@ export function AckInspectionList() {
               <button
                 type="button"
                 className="qc-ack-row__btn"
-                disabled={acknowledge.isPending}
-                onClick={() => void onAck(ins)}
+                disabled={isPending}
+                onClick={() => void confirmRead(ins)}
               >
                 Xác nhận
               </button>

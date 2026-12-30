@@ -1,5 +1,6 @@
 package vn.ksvh.qc.inspection.service;
 
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -12,7 +13,9 @@ import vn.ksvh.qc.criteria.api.TemplateRef;
 import vn.ksvh.qc.inspection.domain.*;
 import vn.ksvh.qc.inspection.dto.PlanAssignmentRequest;
 import vn.ksvh.qc.inspection.dto.PlanAssignmentResponse;
+import vn.ksvh.qc.inspection.dto.PlanProgress;
 import vn.ksvh.qc.inspection.dto.PlanResponse;
+import vn.ksvh.qc.inspection.dto.PlanRestaurantMatch;
 import vn.ksvh.qc.inspection.dto.PriorFindingsWarning;
 import vn.ksvh.qc.organization.api.OrgUnitLookupApi;
 import vn.ksvh.qc.organization.api.OrgUnitRef;
@@ -21,8 +24,14 @@ import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.error.NotFoundException;
 import vn.ksvh.qc.shared.util.BusinessDates;
 import vn.ksvh.qc.shared.web.PageResponse;
+import vn.ksvh.qc.shared.web.SortKeys;
 import vn.ksvh.qc.user.api.UserAccountApi;
 import vn.ksvh.qc.user.api.UserSummary;
+
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -48,20 +57,52 @@ public class InspectionPlanQueryService {
     private final CriteriaLookupApi criteriaLookupApi;
     private final InspectionRepository inspectionRepository;
     private final FindingRepository findingRepository;
+    private final PlanProgressService planProgressService;
+    private final PlanAssignmentChecker assignmentChecker;
 
-    public PageResponse<PlanResponse> search(String keyword, PlanStatus status, Pageable pageable) {
+    private static final SortKeys<InspectionPlan> SORT_KEYS = new SortKeys<InspectionPlan>()
+            .fields("createdAt", "title", "planCode", "endDate")
+            .rank("inspectionKind", InspectionKind.class)
+            .sql("createdByName", String.class, "(select u.full_name from users u where u.id = ?)", "createdBy")
+            // Cùng thứ tự với PlanStage: nháp, chờ duyệt, từ chối, đã duyệt, đang thực hiện, hoàn thành
+            .sql("stage", Integer.class, """
+                    case ? when 'DRAFT' then 0 when 'PENDING_APPROVAL' then 1 when 'REJECTED' then 2
+                    else (select case when count(*) filter (where i.id is null or i.status in ('ASSIGNED', 'IN_PROGRESS', 'SUBMITTED')) = 0 then 5
+                                      when count(*) filter (where i.status in ('IN_PROGRESS', 'SUBMITTED', 'AWAITING_ACK', 'COMPLETED')) > 0 then 4
+                                      else 3 end
+                            from inspection_plan_assignments a left join inspections i on i.id = a.inspection_id where a.plan_id = ?) end""",
+                    "status", "id")
+            // Tỷ lệ nhà hàng đã nộp, không tính phiếu huỷ; kế hoạch chưa duyệt nằm cuối
+            .sql("progress", BigDecimal.class, """
+                    case when ? <> 'APPROVED' then null
+                    else (select count(*) filter (where i.status in ('SUBMITTED', 'AWAITING_ACK', 'COMPLETED')) * 1.0
+                                 / nullif(count(*) filter (where i.status is distinct from 'CANCELLED'), 0)
+                            from inspection_plan_assignments a left join inspections i on i.id = a.inspection_id where a.plan_id = ?) end""",
+                    "status", "id");
+
+    public PageResponse<PlanResponse> search(String keyword, PlanStatus status, PlanView view, LocalDate month, Pageable pageable) {
         Specification<InspectionPlan> spec = Specification.unrestricted();
+        List<Long> matchedRestaurantIds = orgUnitLookupApi.findIdsByKeyword(keyword);
         if (StringUtils.hasText(keyword)) {
             String kw = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
             spec = spec.and((root, q, cb) -> cb.or(
                     cb.like(cb.lower(root.get("planCode")), kw),
-                    cb.like(cb.lower(root.get("title")), kw)
+                    cb.like(cb.lower(root.get("title")), kw),
+                    hasRestaurant(root, q, cb, matchedRestaurantIds)
             ));
         }
         if (status != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), status));
         }
-        var page = planRepository.findAll(spec, pageable);
+        if (view != null) {
+            spec = spec.and(planProgressService.viewSpec(view));
+        }
+        if (month != null) {
+            // Kế hoạch thuộc tháng của hạn hoàn thành (giống cách sinh mã KH-yyyyMM)
+            LocalDate first = month.withDayOfMonth(1);
+            spec = spec.and((root, q, cb) -> cb.between(root.get("endDate"), first, first.plusMonths(1).minusDays(1)));
+        }
+        var page = SORT_KEYS.search(spec, pageable, planRepository::findAll);
 
         var userIds = page.getContent().stream()
                 .flatMap(p -> Stream.of(p.getCreatedBy(), p.getApprovedBy()))
@@ -76,6 +117,8 @@ public class InspectionPlanQueryService {
                         row -> ((Number) row[0]).longValue(),
                         row -> ((Number) row[1]).longValue()
                 ));
+        Map<Long, PlanProgress> progress = planProgressService.progressOf(planIds);
+        Map<Long, List<PlanRestaurantMatch>> matches = restaurantMatches(planIds, matchedRestaurantIds);
 
         return PageResponse.of(page, p -> {
             String createdByName = p.getCreatedBy() != null && users.containsKey(p.getCreatedBy())
@@ -83,8 +126,38 @@ public class InspectionPlanQueryService {
             String approvedByName = p.getApprovedBy() != null && users.containsKey(p.getApprovedBy())
                     ? users.get(p.getApprovedBy()).fullName() : null;
             int count = counts.getOrDefault(p.getId(), 0L).intValue();
-            return PlanResponse.from(p, createdByName, approvedByName, count, List.of());
+            return PlanResponse.from(p, createdByName, approvedByName, count, progress.getOrDefault(p.getId(), PlanProgress.EMPTY), List.of(),
+                    matches.getOrDefault(p.getId(), List.of()));
         });
+    }
+
+    private static Predicate hasRestaurant(Root<InspectionPlan> plan, CriteriaQuery<?> q, CriteriaBuilder cb, List<Long> restaurantIds) {
+        if (restaurantIds.isEmpty()) {
+            return cb.disjunction();
+        }
+        var sub = q.subquery(Long.class);
+        var a = sub.from(PlanAssignment.class);
+        sub.select(a.get("id")).where(cb.equal(a.get("planId"), plan.get("id")), a.get("restaurantId").in(restaurantIds));
+        return cb.exists(sub);
+    }
+
+    /** Nhà hàng khớp từ khoá của từng kế hoạch trên trang, kèm trạng thái phiếu để xem ngay đang tới bước nào. */
+    private Map<Long, List<PlanRestaurantMatch>> restaurantMatches(List<Long> planIds, List<Long> restaurantIds) {
+        if (planIds.isEmpty() || restaurantIds.isEmpty()) {
+            return Map.of();
+        }
+        List<PlanAssignment> rows = planAssignmentRepository
+                .findByPlanIdInAndRestaurantIdInOrderBySortOrderAscIdAsc(planIds, restaurantIds);
+        Map<Long, OrgUnitRef> restaurants = orgUnitLookupApi.findRefs(
+                rows.stream().map(PlanAssignment::getRestaurantId).distinct().toList());
+        Map<Long, InspectionStatus> statuses = inspectionRepository.findAllById(
+                        rows.stream().map(PlanAssignment::getInspectionId).filter(Objects::nonNull).toList()).stream()
+                .collect(Collectors.toMap(Inspection::getId, Inspection::getStatus));
+        return rows.stream().collect(Collectors.groupingBy(PlanAssignment::getPlanId, Collectors.mapping(a -> {
+            OrgUnitRef r = restaurants.get(a.getRestaurantId());
+            return new PlanRestaurantMatch(a.getId(), r != null ? r.name() : "#" + a.getRestaurantId(), a.getInspectionId(),
+                    a.getInspectionId() == null ? null : statuses.get(a.getInspectionId()));
+        }, Collectors.toList())));
     }
 
     public PlanResponse get(Long id) {
@@ -96,7 +169,7 @@ public class InspectionPlanQueryService {
 
         List<PlanAssignment> assignments = planAssignmentRepository.findByPlanIdOrderBySortOrderAscIdAsc(p.getId());
         if (assignments.isEmpty()) {
-            return PlanResponse.from(p, createdByName, approvedByName, 0, List.of());
+            return PlanResponse.from(p, createdByName, approvedByName, 0, PlanProgress.EMPTY, List.of());
         }
 
         var restIds = assignments.stream().map(PlanAssignment::getRestaurantId).distinct().toList();
@@ -121,6 +194,9 @@ public class InspectionPlanQueryService {
         Map<Long, Long> priorUnresolvedCountByRest = activeFindings.stream()
                 .filter(f -> f.getCreatedAt() != null && f.getCreatedAt().isBefore(planStartInstant))
                 .collect(Collectors.groupingBy(Finding::getRestaurantId, Collectors.counting()));
+
+        Map<Long, String> issues = p.getStatus() == PlanStatus.APPROVED
+                ? Map.of() : assignmentChecker.issues(p.getInspectionKind(), assignments);
 
         List<PlanAssignmentResponse> list = assignments.stream().map(a -> {
             OrgUnitRef r = rests.get(a.getRestaurantId());
@@ -148,11 +224,13 @@ public class InspectionPlanQueryService {
                     topicIds,
                     topicNames,
                     List.copyOf(a.getCriterionIds()),
-                    a.getDeadline()
+                    a.getDeadline(),
+                    issues.get(a.getId())
             );
         }).toList();
 
-        return PlanResponse.from(p, createdByName, approvedByName, list.size(), list);
+        return PlanResponse.from(p, createdByName, approvedByName, list.size(),
+                planProgressService.progressOf(List.of(id)).getOrDefault(id, PlanProgress.EMPTY), list);
     }
 
     public PriorFindingsWarning getRestaurantWarning(Long restaurantId, LocalDate beforeDate) {

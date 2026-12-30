@@ -65,6 +65,16 @@ Hiện thông báo trên màn hình khoá cả khi đã đóng app (Chrome/Edge/
 - Giữ nguyên khoá giữa các lần triển khai; đổi khoá thì mọi thiết bị phải bật lại.
 - Cần HTTPS với **chứng chỉ hợp lệ** (service worker không chạy với chứng chỉ tự ký của `npm run dev`). Thử trên máy dev: `npm run dev:http` rồi mở `http://localhost:5273` bằng Chrome.
 
+### Thông báo Telegram
+
+Để nhận tin riêng, vào **Cài đặt thông báo → Telegram → Kết nối** rồi bấm **Start** trong Telegram. Ngừng nhận tin riêng bằng lệnh `/stop` hoặc nút **Ngắt kết nối** trong app.
+
+1. Tạo bot một lần bằng lệnh `/newbot` với **@BotFather**. Với Docker Compose, lưu tên và token bot vào file `.env.telegram` ở thư mục gốc, bằng hai biến `TELEGRAM_BOT_USERNAME` và `TELEGRAM_BOT_TOKEN`. Giữ token trong file cấu hình riêng.
+2. Triển khai với `docker compose --env-file .env.telegram up -d --build`. Nếu hệ thống đã dùng file `.env`, thêm `--env-file .env` trước `--env-file .env.telegram` để giữ cấu hình triển khai hiện có. Khi chạy backend trực tiếp, đặt `APP_TELEGRAM_BOT_USERNAME` và `APP_TELEGRAM_BOT_TOKEN`.
+3. Tạo ba nhóm theo [sổ tay sử dụng](docs/USER_MANUAL.md#3-nhóm-telegram). Người có quyền `system:config` mở **Quản trị hệ thống → Nhóm Telegram**, bấm **Kết nối** ở từng thẻ và chọn đúng nhóm trong Telegram. Mã có hiệu lực 10 phút và dùng một lần. Bấm **Gửi thử** để kiểm tra từng nhóm.
+
+Máy chủ cần gọi ra được `api.telegram.org`. Mỗi bot chỉ có một backend đọc tin. Khi chạy nhiều bản backend, đặt `APP_TELEGRAM_POLLING=false` ở các bản còn lại. Nút trong tin mở thẳng chức năng liên quan (kế hoạch, lỗi, lịch) theo địa chỉ `APP_CLIENT_URL`. Máy dev mặc định dùng `http://127.0.0.1:5273`, chỉ mở được trên chính máy đó; Telegram không nhận `localhost`.
+
 ### 2. Thiết lập sau lần triển khai đầu tiên
 - **Đổi mật khẩu tài khoản Quản trị (`admin`) ngay lập tức**: Đăng nhập tài khoản `admin` và đổi mật khẩu từ `Admin@123` sang mật khẩu mạnh mới.
 - **Bật sao lưu tự động (Cron job)**: Thiết lập cron chạy `./scripts/backup.sh` hàng ngày vào 02:00 sáng.
@@ -123,9 +133,16 @@ Mật khẩu mặc định: `<TênVaiTrò>@123` (ví dụ `Admin@123`, `Lead@123
 
 ## Kiểm tra Chất lượng Mã nguồn (CI/CD)
 ```bash
-# 1. Kiểm tra Backend (100 tests pass + Spring Modulith compliant)
-cd backend && ./mvnw test
+# 1. Tạo database riêng cho test (chỉ cần chạy một lần, Flyway tự tạo bảng)
+psql -h localhost -U postgres -d postgres -c "CREATE DATABASE ksvh_qc_test;"
 
-# 2. Kiểm tra Frontend (TypeScript typecheck + Oxlint + Vite build)
+# 2. Kiểm tra Backend (toàn bộ test + Spring Modulith)
+cd backend && ./mvnw verify
+
+# 3. Kiểm tra Frontend (TypeScript typecheck + Oxlint + Vite build)
 cd frontend && npm run typecheck && npm run lint && npm run build
 ```
+
+Test backend chỉ dùng database `ksvh_qc_test`, không đụng dữ liệu dev trong `ksvh_qc` và không đọc biến `DB_URL`. Muốn dùng database khác, đặt `TEST_DB_URL` (kèm `TEST_DB_USERNAME`, `TEST_DB_PASSWORD` nếu tài khoản khác); không trỏ vào database có dữ liệu cần giữ. Khi chạy test song song ở nhiều thư mục, đặt cho mỗi nơi một `TEST_DB_URL` riêng.
+
+Nếu test bị ngắt giữa chừng để lại dữ liệu làm lần sau lỗi, xoá `ksvh_qc_test` rồi tạo lại.

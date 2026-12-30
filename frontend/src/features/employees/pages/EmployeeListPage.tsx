@@ -6,11 +6,12 @@ import { PageContainer } from '@/components/layout/PageContainer'
 import { EmployeeDetailModal } from '@/features/employees/components/EmployeeDetailModal'
 import { EmployeeFormModal } from '@/features/employees/components/EmployeeFormModal'
 import { EmployeeTable } from '@/features/employees/components/EmployeeTable'
+import { JobTitlePicker } from '@/features/employees/components/JobTitlePicker'
 import type { Employee } from '@/features/employees/employees.types'
 import { useDeleteEmployee, useEmployees } from '@/features/employees/hooks/useEmployees'
 import { OrgUnitPicker } from '@/features/organizations'
 import { useConfirm } from '@/hooks/useConfirm'
-import { useListParams } from '@/hooks/useListParams'
+import { NEWEST_FIRST, useListParams } from '@/hooks/useListParams'
 import { useNotify } from '@/hooks/useNotify'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
 import { EmployeeExcelActions } from '@/features/employees/components/EmployeeExcelActions'
@@ -18,11 +19,12 @@ import { EmployeeExcelActions } from '@/features/employees/components/EmployeeEx
 interface EmployeeFilters extends Record<string, unknown> {
   keyword?: string
   orgUnitId?: number
+  jobTitleId?: number
   active?: boolean
 }
 
 export function EmployeeListPage() {
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<EmployeeFilters>()
+  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<EmployeeFilters>(undefined, NEWEST_FIRST)
   const employees = useEmployees(params)
   const remove = useDeleteEmployee()
   const confirm = useConfirm()
@@ -60,7 +62,10 @@ export function EmployeeListPage() {
       tags.push({ key: 'keyword', label: `Từ khoá: ${filters.keyword}`, onClose: () => setFilter('keyword', undefined) })
     }
     if (filters.orgUnitId) {
-      tags.push({ key: 'orgUnitId', label: `Đơn vị ID: ${filters.orgUnitId}`, onClose: () => setFilter('orgUnitId', undefined) })
+      tags.push({ key: 'orgUnitId', label: 'Đang lọc theo đơn vị', onClose: () => setFilter('orgUnitId', undefined) })
+    }
+    if (filters.jobTitleId) {
+      tags.push({ key: 'jobTitleId', label: 'Đang lọc theo chức danh', onClose: () => setFilter('jobTitleId', undefined) })
     }
     if (filters.active !== undefined) {
       tags.push({
@@ -75,7 +80,6 @@ export function EmployeeListPage() {
   return (
     <PageContainer
       title="Hồ sơ nhân sự"
-      subtitle="Quản lý danh sách nhân sự, chức danh chuyên môn, đơn vị công tác và liên kết tài khoản hệ thống"
       headerExtra={<EmployeeExcelActions />}
       extra={
         <ProtectedAction access={PERMISSIONS.EMPLOYEE.MANAGE}>
@@ -98,6 +102,13 @@ export function EmployeeListPage() {
             onChange={(v) => setFilter('orgUnitId', v ?? undefined)}
             includeInactive
           />
+          <JobTitlePicker
+            style={{ minWidth: 200 }}
+            placeholder="Chức danh"
+            value={filters.jobTitleId}
+            onChange={(v) => setFilter('jobTitleId', v ?? undefined)}
+            includeInactive
+          />
           <ActiveFilter
             value={filters.active}
             onChange={(v) => setFilter('active', v)}
@@ -107,7 +118,7 @@ export function EmployeeListPage() {
         </AdvancedFilter>
         <EmployeeTable
           data={employees.data}
-          loading={employees.isFetching}
+          loading={employees.isLoading || employees.isPlaceholderData}
           error={employees.error}
           onRetry={() => void employees.refetch()}
           params={params}

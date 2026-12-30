@@ -5,6 +5,7 @@ import type {
   UserListParams,
   UserUpdatePayload,
 } from '@/features/users/users.types'
+import type { AvatarUpload, AvatarUploadPayload } from '@/features/media'
 import { api, downloadFile, uploadExcel } from '@/lib/http'
 import type { Id, PageResponse } from '@/types/common.types'
 
@@ -14,6 +15,8 @@ const PATH = {
   excelImport: '/users/import',
   list: '/users',
   user: (id: Id) => `/users/${id}`,
+  avatar: (id: Id) => `/users/${id}/avatar`,
+  avatarPresign: (id: Id) => `/users/${id}/avatar/presign`,
   resetPassword: (id: Id) => `/users/${id}/reset-password`,
 } as const
 
@@ -28,6 +31,10 @@ export const usersApi = {
   update: (id: Id, body: UserUpdatePayload) => api.put<User>(PATH.user(id), body).then((r) => r.data),
   resetPassword: (id: Id, body: PasswordResetPayload) =>
     api.post<void>(PATH.resetPassword(id), body).then(() => undefined),
+  presignAvatar: (id: Id, body: AvatarUploadPayload) =>
+    api.post<AvatarUpload>(PATH.avatarPresign(id), body).then((r) => r.data),
+  updateAvatar: (id: Id, objectKey: string) => api.put<User>(PATH.avatar(id), { objectKey }).then((r) => r.data),
+  removeAvatar: (id: Id) => api.delete<User>(PATH.avatar(id)).then((r) => r.data),
   delete: (id: Id) => api.delete(PATH.user(id)).then(() => undefined),
 }
 

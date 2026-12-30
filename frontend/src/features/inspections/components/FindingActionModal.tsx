@@ -8,10 +8,8 @@ import { SheetForm } from '@/components/data-entry/SheetForm'
 import { FormSection } from '@/components/data-entry/FormSection'
 import { SheetModal } from '@/components/feedback/SheetModal'
 import { FindingAppealFormSection } from '@/features/inspections/components/FindingAppealFormSection'
-import {
-  FindingRemediationSubmitSection,
-  FindingVerifySection,
-} from '@/features/inspections/components/FindingRemediationFormSections'
+import { FindingRemediationSubmitSection } from '@/features/inspections/components/FindingRemediationFormSections'
+import { FindingVerifySection } from '@/features/inspections/components/FindingVerifySection'
 import {
   FINDING_ACTION_TITLES,
   type FindingActionType,
@@ -22,6 +20,15 @@ import { usePhotoCapture } from '@/features/media'
 import { useNotify } from '@/hooks/useNotify'
 
 export type { FindingActionType }
+
+const OK_TEXT: Record<FindingActionType, string> = {
+  CONFIRM: 'Xác nhận',
+  APPEAL: 'Gửi khiếu nại',
+  SUBMIT_REVIEW: 'Gửi ý kiến',
+  CONCLUDE_APPEAL: 'Kết luận',
+  SUBMIT_REMEDIATION: 'Gửi nghiệm thu',
+  VERIFY: 'Lưu kết quả',
+}
 
 interface Props {
   open: boolean
@@ -44,7 +51,6 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
       form.resetFields()
       if (action === 'CONCLUDE_APPEAL') form.setFieldValue('conclusion', 'UPHELD')
       else if (action === 'SUBMIT_REVIEW') form.setFieldValue('verdict', 'FINDING_VALID')
-      else if (action === 'VERIFY') form.setFieldValue('passed', true)
     }
   }, [open, action, finding, form])
 
@@ -66,27 +72,39 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
         const current = form.getFieldValue(fieldName) as string | undefined
         const next = current ? `${current}, ${captured.objectKey}` : captured.objectKey
         form.setFieldValue(fieldName, next)
-        notify.success('Đã tải ảnh lên kho lưu trữ thành công')
+        notify.success('Đã tải ảnh lên')
       }
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
   }
 
+  // Lỗi quay lại sau nghiệm thu chưa đạt: cho Cửa hàng trưởng thấy lý do trước khi xác nhận hoặc khiếu nại
+  const returnedReason = finding?.status === 'OPEN' ? finding.verificationComment : null
+
   return (
     <SheetModal
+      className="finding-action"
+      width={action === 'VERIFY' ? 780 : 520}
       open={open}
       title={action ? FINDING_ACTION_TITLES[action] : ''}
-      okText={action === 'CONFIRM' ? 'Xác nhận' : 'Gửi'}
+      okText={action ? OK_TEXT[action] : ''}
       onCancel={onClose}
       onOk={onSubmit}
       confirmLoading={isPending}
     >
+      {finding && (
+        <p className="finding-action__subject">
+          <strong>{finding.criterionName}</strong>
+          <span>{finding.restaurantName}</span>
+        </p>
+      )}
+      {returnedReason && <p className="sheet-note"><b>Khắc phục chưa đạt:</b> {returnedReason}</p>}
       <SheetForm form={form} stacked>
         {action === 'CONFIRM' && (
           <FormSection>
             <p className="sheet-note">
-              Cửa hàng đồng ý với lỗi <b>{finding?.criterionName}</b> và sẽ khắc phục, gửi bằng chứng trong vòng{' '}
+              Cửa hàng đồng ý với lỗi này và sẽ khắc phục, gửi bằng chứng trong vòng{' '}
               <b>{finding?.remediationDays} ngày</b>.
             </p>
           </FormSection>
@@ -106,12 +124,13 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
 
         {action === 'SUBMIT_REMEDIATION' && (
           <FindingRemediationSubmitSection
+            rootCauseRequired={finding?.rootCauseRequired}
             isPhotoProcessing={photo.step === 'processing' || photo.step === 'uploading'}
             onSelectPhoto={() => onSelectFile('remediationEvidenceUrls')}
           />
         )}
 
-        {action === 'VERIFY' && <FindingVerifySection />}
+        {action === 'VERIFY' && <FindingVerifySection finding={finding} />}
       </SheetForm>
       <input type="file" ref={fileInputRef} onChange={onFileChange} style={{ display: 'none' }} accept="image/*" />
     </SheetModal>

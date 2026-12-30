@@ -10,7 +10,7 @@ import type { Template } from '@/features/criteria/criteria.types'
 import { useDeleteTemplate, useTemplates } from '@/features/criteria/hooks/useTemplates'
 import { useCompanies } from '@/features/organizations/hooks/useOrganizations'
 import { useConfirm } from '@/hooks/useConfirm'
-import { useListParams } from '@/hooks/useListParams'
+import { NEWEST_FIRST, useListParams } from '@/hooks/useListParams'
 import { useNotify } from '@/hooks/useNotify'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
 import { TemplateExcelActions } from '@/features/criteria/components/TemplateExcelActions'
@@ -23,7 +23,7 @@ interface Filters extends Record<string, unknown> {
 
 /** Danh mục 6: mẫu phiếu chấm theo loại nhà hàng / loại kiểm tra. */
 export function TemplateListPage() {
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<Filters>()
+  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<Filters>(undefined, NEWEST_FIRST)
   const templates = useTemplates(params)
   const companies = useCompanies({ page: 0, size: 100, active: true })
   const remove = useDeleteTemplate()
@@ -88,7 +88,6 @@ export function TemplateListPage() {
   return (
     <PageContainer
       title="Mẫu phiếu kiểm tra"
-      subtitle="Bộ tiêu chí đánh giá áp dụng theo từng hình thức kiểm soát và mô hình vận hành"
       headerExtra={<TemplateExcelActions />}
       extra={
         <ProtectedAction access={PERMISSIONS.CRITERIA.MANAGE}>
@@ -140,7 +139,7 @@ export function TemplateListPage() {
         </AdvancedFilter>
         <TemplateTable
           data={templates.data}
-          loading={templates.isFetching}
+          loading={templates.isLoading || templates.isPlaceholderData}
           error={templates.error}
           onRetry={() => void templates.refetch()}
           params={params}

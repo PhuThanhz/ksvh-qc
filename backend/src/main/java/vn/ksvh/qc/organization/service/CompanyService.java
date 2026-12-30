@@ -14,10 +14,9 @@ import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.error.NotFoundException;
 import vn.ksvh.qc.shared.web.PageResponse;
-import vn.ksvh.qc.shared.web.Pageables;
+import vn.ksvh.qc.shared.web.SortKeys;
 
 import java.util.Locale;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -25,13 +24,13 @@ import java.util.Set;
 public class CompanyService {
 
     /** Trường được phép sắp xếp ở danh sách công ty. */
-    public static final Set<String> SORTABLE = Set.of("code", "name", "englishName", "createdAt");
+    private static final SortKeys<Company> SORT_KEYS = new SortKeys<Company>()
+            .fields("code", "name", "englishName", "active", "createdAt", "updatedAt");
 
     private final CompanyRepository companyRepository;
     private final vn.ksvh.qc.organization.domain.OrgUnitRepository orgUnitRepository;
 
     public PageResponse<CompanyResponse> search(String keyword, Boolean active, Pageable pageable) {
-        Pageable safe = Pageables.restrictSort(pageable, SORTABLE);
         Specification<Company> spec = Specification.unrestricted();
         if (StringUtils.hasText(keyword)) {
             String kw = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
@@ -43,7 +42,7 @@ public class CompanyService {
         if (active != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("active"), active));
         }
-        return PageResponse.of(companyRepository.findAll(spec, safe), CompanyResponse::from);
+        return PageResponse.of(SORT_KEYS.search(spec, pageable, companyRepository::findAll), CompanyResponse::from);
     }
 
     public CompanyResponse get(Long id) {

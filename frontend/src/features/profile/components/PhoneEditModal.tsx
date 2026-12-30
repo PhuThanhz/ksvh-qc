@@ -46,7 +46,7 @@ export function PhoneEditModal({ open, onClose, currentPhone }: PhoneEditModalPr
 
   return (
     <SheetModal open={open} title="Số điện thoại" width={460} okText="Lưu" confirmLoading={update.isPending} onOk={() => void submit()} onCancel={close}>
-      {update.isError && <Alert type="error" showIcon message={getErrorMessage(update.error)} />}
+      {update.isError && <Alert type="error" showIcon title={getErrorMessage(update.error)} />}
       <SheetForm stacked onSubmit={() => void submit()}>
         <FormSection hint="Để trống nếu muốn xoá số.">
           <FormInput control={form.control} name="phone" label="Số điện thoại liên hệ" type="tel" inputMode="tel" autoComplete="tel" placeholder="VD: 0901 234 567" />

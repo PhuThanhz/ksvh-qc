@@ -5,13 +5,13 @@ import {
   FINDING_STATUS_META,
   findingStatusTabs,
   INSPECTION_STATUS_META,
-  INSPECTION_STATUS_TABS,
-  PLAN_STATUS_META,
+  inspectionTabs,
+  PLAN_STAGE_META,
 } from '@/features/inspections/constants/status'
 
 describe('inspections/constants/status & ViewTabs', () => {
   it('định nghĩa đầy đủ metadata trạng thái kế hoạch, biên bản và lỗi', () => {
-    expect(Object.keys(PLAN_STATUS_META)).toEqual(['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'])
+    expect(Object.keys(PLAN_STAGE_META)).toEqual(['DRAFT', 'PENDING_APPROVAL', 'REJECTED', 'APPROVED', 'IN_PROGRESS', 'COMPLETED'])
     expect(Object.keys(INSPECTION_STATUS_META)).toContain('AWAITING_ACK')
     expect(Object.keys(FINDING_STATUS_META)).toContain('APPEAL_MEETING')
   })
@@ -20,7 +20,13 @@ describe('inspections/constants/status & ViewTabs', () => {
     const tabs = findingStatusTabs(4)
     expect(tabs[0]).toMatchObject({ key: 'ALL', label: 'Tất cả' })
     expect(tabs[1]).toMatchObject({ key: 'PENDING_REVIEW', count: 4 })
-    expect(INSPECTION_STATUS_TABS[0]).toMatchObject({ value: 'ALL' })
+  })
+
+  it('inspectionTabs chỉ gắn huy hiệu đỏ cho phiếu trễ hạn', () => {
+    const tabs = inspectionTabs({ late: 12, assigned: 27, inProgress: 9, submitted: 0, awaitingAck: 13 })
+    expect(tabs.filter((t) => t.count)).toEqual([{ key: 'LATE', label: 'Trễ hạn', count: 12 }])
+    expect(tabs.find((t) => t.key === 'ASSIGNED')?.label).toBe('Đã phân công (27)')
+    expect(tabs.find((t) => t.key === 'SUBMITTED')?.label).toBe('Đã nộp')
   })
 
   it('ViewTabs hiển thị bộ đếm và gọi onChange khi chuyển tab', () => {

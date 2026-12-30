@@ -33,6 +33,10 @@ public record FindingResponse(
         LocalDate remediationTargetDate,
         String remediationEvidenceUrls,
         String remediationNote,
+        String rootCause,
+        String preventiveAction,
+        /** true = mức M3, M4: phải ghi nguyên nhân và cách phòng tái diễn khi đánh dấu đã khắc phục. */
+        boolean rootCauseRequired,
         Instant remediationSubmittedAt,
         String verificationComment,
         Long verifiedBy,
@@ -50,19 +54,20 @@ public record FindingResponse(
         List<FindingEventResponse> history,
         String inspectorName,
         String storeManagerName,
-        String obmName
+        String obmName,
+        FindingAvatars avatars
 ) {
     public static FindingResponse from(Finding f, String inspectionCode, String restaurantName,
                                        String criterionCode, String criterionName,
                                        String verifiedByName, String appealConcludedByName) {
-        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, List.of(), List.of(), null, null, null);
+        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, List.of(), List.of(), null, null, null, FindingAvatars.EMPTY);
     }
 
     public static FindingResponse from(Finding f, String inspectionCode, String restaurantName,
                                        String criterionCode, String criterionName,
                                        String verifiedByName, String appealConcludedByName,
                                        List<FindingEventResponse> history) {
-        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, history, List.of(), null, null, null);
+        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, history, List.of(), null, null, null, FindingAvatars.EMPTY);
     }
 
     public static FindingResponse from(Finding f, String inspectionCode, String restaurantName,
@@ -70,7 +75,7 @@ public record FindingResponse(
                                        String verifiedByName, String appealConcludedByName,
                                        List<FindingEventResponse> history,
                                        List<AppealReviewResponse> appealReviews) {
-        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, history, appealReviews, null, null, null);
+        return from(f, inspectionCode, restaurantName, criterionCode, criterionName, verifiedByName, appealConcludedByName, history, appealReviews, null, null, null, FindingAvatars.EMPTY);
     }
 
     public static FindingResponse from(Finding f, String inspectionCode, String restaurantName,
@@ -78,7 +83,8 @@ public record FindingResponse(
                                        String verifiedByName, String appealConcludedByName,
                                        List<FindingEventResponse> history,
                                        List<AppealReviewResponse> appealReviews,
-                                       String inspectorName, String storeManagerName, String obmName) {
+                                       String inspectorName, String storeManagerName, String obmName,
+                                       FindingAvatars avatars) {
         return new FindingResponse(
                 f.getId(),
                 f.getInspectionId(),
@@ -104,6 +110,9 @@ public record FindingResponse(
                 f.getRemediationTargetDate(),
                 f.getRemediationEvidenceUrls(),
                 f.getRemediationNote(),
+                f.getRootCause(),
+                f.getPreventiveAction(),
+                f.isRootCauseRequired(),
                 f.getRemediationSubmittedAt(),
                 f.getVerificationComment(),
                 f.getVerifiedBy(),
@@ -121,7 +130,8 @@ public record FindingResponse(
                 history != null ? history : List.of(),
                 inspectorName,
                 storeManagerName,
-                obmName
+                obmName,
+                avatars
         );
     }
 }

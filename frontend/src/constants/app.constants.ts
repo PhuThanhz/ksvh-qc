@@ -27,3 +27,5 @@ export const QUERY_MAX_RETRIES = 2
 
 /** Thời gian giữ dữ liệu danh mục ít thay đổi (công ty, nhà hàng, mẫu phiếu, cấu hình rủi ro, vai trò). */
 export const STALE_CATALOG_MS = 5 * 60_000
+/** Giữ dữ liệu đã xem trong bộ nhớ: quay lại trang thì hiện ngay, làm mới ngầm phía sau. */
+export const CACHE_KEEP_MS = 30 * 60_000

@@ -24,39 +24,38 @@ export function NotificationBell({ isMobile, open: controlledOpen, onOpenChange 
   }
   // Điện thoại: luôn mở dạng bảng trượt từ dưới lên (popover bị tràn khỏi màn hình hẹp).
   const isPhone = useIsMobile()
-  const isLive = useNotificationStream()
+  useNotificationStream()
   const { data } = useUnreadCount()
   const unreadCount = data?.unreadCount ?? 0
 
   const bellButton = (
-    <CountBadge count={unreadCount}>
-      <Button
-        type="text"
-        shape="circle"
-        className={isMobile ? undefined : 'topbar-bell'}
-        icon={
-          <BellOutlined
-            style={{
-              fontSize: isMobile ? 18 : 17,
-              color: isMobile ? 'var(--app-text, #1f1f1f)' : 'inherit',
-            }}
-          />
-        }
-        onClick={() => setOpen(!open)}
-        aria-label="Thông báo"
-        style={
-          isMobile
-            ? { width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none' }
-            : undefined
-        }
-      />
-    </CountBadge>
+    <Button
+      type="text"
+      shape="circle"
+      className={isMobile ? undefined : 'topbar-bell'}
+      icon={
+        <BellOutlined
+          style={{
+            fontSize: isMobile ? 18 : 17,
+            color: isMobile ? 'var(--app-text, #1f1f1f)' : 'inherit',
+          }}
+        />
+      }
+      // Máy tính: Popover tự lo việc đóng/mở.
+      onClick={isPhone ? () => setOpen(!open) : undefined}
+      aria-label="Thông báo"
+      style={
+        isMobile
+          ? { width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none' }
+          : undefined
+      }
+    />
   )
 
   if (isPhone) {
     return (
       <>
-        {bellButton}
+        <CountBadge count={unreadCount}>{bellButton}</CountBadge>
         <Drawer
           placement="bottom"
           open={open}
@@ -67,22 +66,27 @@ export function NotificationBell({ isMobile, open: controlledOpen, onOpenChange 
           styles={{ wrapper: { height: 'auto', maxHeight: 'calc(80vh / var(--app-zoom, 1))' }, body: { padding: 0 } }}
         >
           <div className="notif-sheet__handle" aria-hidden />
-          {open ? <NotificationList fullWidth isLive={isLive} onItemClick={() => setOpen(false)} /> : null}
+          {open ? <NotificationList fullWidth onItemClick={() => setOpen(false)} /> : null}
         </Drawer>
       </>
     )
   }
 
+  // Popover phải bọc thẳng nút: CountBadge không chuyển ref nên nếu nằm giữa, bảng mất điểm neo và văng khỏi màn hình.
   return (
-    <Popover
-      content={open ? <NotificationList isLive={isLive} onItemClick={() => setOpen(false)} /> : null}
-      trigger="click"
-      open={open}
-      onOpenChange={setOpen}
-      placement="bottomRight"
-      styles={{ container: { padding: 0 } }}
-    >
-      {bellButton}
-    </Popover>
+    <CountBadge count={unreadCount}>
+      <Popover
+        content={<NotificationList onItemClick={() => setOpen(false)} />}
+        destroyOnHidden
+        trigger="click"
+        open={open}
+        onOpenChange={setOpen}
+        placement="bottomRight"
+        arrow={false}
+        styles={{ container: { padding: 0, borderRadius: 18, overflow: 'hidden' } }}
+      >
+        {bellButton}
+      </Popover>
+    </CountBadge>
   )
 }

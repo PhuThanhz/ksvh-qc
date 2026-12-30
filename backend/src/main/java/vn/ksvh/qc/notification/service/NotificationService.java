@@ -35,17 +35,17 @@ public class NotificationService {
         if (userId == null) {
             return null;
         }
-        // Gộp vào thông báo chưa đọc trong 1 giờ qua chỉ khi CÙNG loại và CÙNG tiêu đề (để chuông gọn),
-        // khác tiêu đề (vd "đạt chuẩn" rồi "ghi nhận 2 lỗi") thì tạo thông báo riêng để không che mất nội dung quan trọng.
+        // Chỉ gộp vào thông báo chưa đọc trong 1 giờ qua khi CÙNG loại, CÙNG tiêu đề và CÙNG đường dẫn (bấm vào ra đúng
+        // một chỗ, vd nhiều phiếu được giao liên tiếp). Hai kế hoạch hay hai lỗi khác nhau là hai việc riêng: gộp lại thì
+        // số trên chuông không tăng và chỉ mở được việc cuối cùng.
         Instant oneHourAgo = Instant.now().minus(java.time.Duration.ofHours(1));
-        var existing = repository.findFirstByUserIdAndTypeAndReadAtIsNullAndCreatedAtAfterOrderByCreatedAtDesc(
-                userId, type, oneHourAgo).filter(n -> java.util.Objects.equals(n.getTitle(), title));
+        var existing = repository.findFirstByUserIdAndTypeAndTitleAndLinkAndReadAtIsNullAndCreatedAtAfterOrderByCreatedAtDesc(
+                userId, type, title, link, oneHourAgo);
         if (existing.isPresent()) {
             Notification n = existing.get();
-            n.setBody(n.getBody() + "\n• " + body);
-            if (link != null) {
-                n.setLink(link);
-            }
+            // Tin mới nhất đứng trước và thông báo nổi lên đầu danh sách
+            n.setBody(body + "\n• " + n.getBody());
+            n.setCreatedAt(Instant.now());
             n = repository.save(n);
             // Mỗi sự kiện mới vẫn gửi push/email/SSE riêng, kể cả khi trong app đã gộp.
             dispatchAfterCommit(userId, NotificationResponse.from(n), title, body, link);

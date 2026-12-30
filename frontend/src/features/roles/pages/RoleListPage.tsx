@@ -1,5 +1,7 @@
-import { Button, Flex, Table, Typography } from 'antd'
+import { withClientSort } from '@/utils/table-sort'
+import { Button, Flex, Table, Typography, type TableProps } from 'antd'
 import { useMemo, useState } from 'react'
+import { COMPACT_TABLE_WIDTH, toCompactColumns, type CompactTable } from '@/components/data-display/compactColumns'
 import { TableActions } from '@/components/data-display/TableActions'
 import { TableCard } from '@/components/data-display/TableCard'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
@@ -11,12 +13,22 @@ import { RoleFormModal } from '@/features/roles/components/RoleFormModal'
 import { useDeleteRole, useRoles } from '@/features/roles/hooks/useRoles'
 import type { Role } from '@/features/roles/roles.types'
 import { useConfirm } from '@/hooks/useConfirm'
+import { useIsCompactTable } from '@/hooks/useIsCompactTable'
 import { useNotify } from '@/hooks/useNotify'
 import { getErrorMessage } from '@/lib/http'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
 import { formatDateTime } from '@/utils/format-date'
 
+const COMPACT: CompactTable<Role> = {
+  main: 'name',
+  hide: ['index', 'description'],
+  sub: (r) => r.description,
+  widths: { updated: 165 },
+}
+
 export function RoleListPage() {
+  const compact = useIsCompactTable()
+  const shrink = (columns: NonNullable<TableProps<Role>['columns']>) => (compact ? toCompactColumns(columns, COMPACT) : columns)
   const roles = useRoles()
   const remove = useDeleteRole()
   const confirm = useConfirm()
@@ -56,7 +68,6 @@ export function RoleListPage() {
   return (
     <PageContainer
       title="Vai trò người dùng"
-      subtitle="Quản lý các nhóm vai trò và thiết lập tập quyền hạn tương ứng cho từng vị trí chức danh"
       extra={
         <ProtectedAction access={PERMISSIONS.ROLE.MANAGE}>
           <Button type="primary" onClick={() => setEditing({ open: true })}>
@@ -84,11 +95,12 @@ export function RoleListPage() {
           ) : (
             <Table<Role>
               rowKey="id"
-              loading={roles.isFetching}
+              loading={roles.isLoading}
               dataSource={filteredRoles}
               pagination={false}
-              scroll={{ x: 1050 }}
-            columns={[
+              scroll={{ x: compact ? COMPACT_TABLE_WIDTH : 1380 }}
+              tableLayout={compact ? 'fixed' : undefined}
+            columns={withClientSort<Role>(shrink([
               {
                 title: '#',
                 key: 'index',
@@ -99,12 +111,13 @@ export function RoleListPage() {
               {
                 title: 'Vai trò',
                 dataIndex: 'name',
-                width: 200,
+                key: 'name',
+                width: 230,
                 render: (name: string) => <Typography.Text strong>{name}</Typography.Text>,
               },
-              { title: 'Mô tả', dataIndex: 'description', width: 280, render: (d: string | null) => d ?? '—' },
-              { title: 'Số quyền', dataIndex: 'permissions', width: 100, align: 'right', render: (p: string[]) => p.length },
-              { title: 'Người dùng', dataIndex: 'userCount', width: 110, align: 'right' },
+              { title: 'Mô tả', dataIndex: 'description', key: 'description', width: 520, render: (d: string | null) => d ?? '—' },
+              { title: 'Số quyền', dataIndex: 'permissions', width: 120, align: 'right', render: (p: string[]) => p.length },
+              { title: 'Người dùng', dataIndex: 'userCount', width: 135, align: 'right' },
               {
                 title: 'Cập nhật',
                 key: 'updated',
@@ -141,7 +154,7 @@ export function RoleListPage() {
                   />
                 ),
               },
-            ]}
+            ]), { updated: (r) => r.updatedAt })}
           />
         )}
         </TableCard>

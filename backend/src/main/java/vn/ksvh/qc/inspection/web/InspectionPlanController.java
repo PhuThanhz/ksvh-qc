@@ -1,5 +1,9 @@
 package vn.ksvh.qc.inspection.web;
 
+import io.swagger.v3.oas.annotations.Parameter;
+import vn.ksvh.qc.inspection.domain.PlanView;
+import vn.ksvh.qc.inspection.dto.PlanViewCounts;
+import vn.ksvh.qc.inspection.service.PlanProgressService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -35,6 +39,7 @@ public class InspectionPlanController {
 
     private final InspectionPlanService service;
     private final MyScheduleQueryService myScheduleQueryService;
+    private final PlanProgressService planProgressService;
 
     /** Lịch công tác cá nhân của Chuyên viên KSVH (hoặc lịch kiểm tra nhà hàng của CHT). */
     @GetMapping("/my-schedule")
@@ -51,8 +56,18 @@ public class InspectionPlanController {
     public PageResponse<PlanResponse> search(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) PlanStatus status,
+            @RequestParam(required = false) PlanView view,
+            @Parameter(description = "Một ngày bất kỳ trong tháng cần xem (theo hạn hoàn thành)")
+            @RequestParam(required = false) java.time.LocalDate month,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return service.search(keyword, status, pageable);
+        return service.search(keyword, status, view, month, pageable);
+    }
+
+    /** Số kế hoạch từng tab của trang Kế hoạch. */
+    @GetMapping("/view-counts")
+    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.PLAN_READ + "')")
+    public PlanViewCounts viewCounts() {
+        return planProgressService.counts();
     }
 
     @GetMapping("/{id}")

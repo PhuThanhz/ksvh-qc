@@ -12,12 +12,12 @@ export type FindingActionType =
   | 'VERIFY'
 
 export const FINDING_ACTION_TITLES: Record<FindingActionType, string> = {
-  CONFIRM: 'Xác nhận điểm không phù hợp',
-  APPEAL: 'Gửi khiếu nại điểm không phù hợp',
+  CONFIRM: 'Xác nhận lỗi',
+  APPEAL: 'Khiếu nại lỗi',
   SUBMIT_REVIEW: 'Thẩm định khiếu nại',
-  CONCLUDE_APPEAL: 'Kết luận khiếu nại (Quản lý KSVH)',
-  SUBMIT_REMEDIATION: 'Đánh dấu đã khắc phục',
-  VERIFY: 'Thẩm tra & Nghiệm thu khắc phục',
+  CONCLUDE_APPEAL: 'Kết luận khiếu nại',
+  SUBMIT_REMEDIATION: 'Đã khắc phục',
+  VERIFY: 'Nghiệm thu khắc phục',
 }
 
 export function useFindingActionSubmit(
@@ -40,8 +40,13 @@ export function useFindingActionSubmit(
 
   const onSubmit = async () => {
     if (!finding || !action) return
-    const vals = await form.validateFields().catch(() => null)
-    if (!vals) return // Lỗi đã hiện ngay tại ô còn thiếu
+    const vals = await form.validateFields().catch((err: { errorFields?: { name: (string | number)[] }[] }) => {
+      // Lỗi hiện ngay tại ô còn thiếu; cuộn tới ô đầu tiên vì khung dài hơn màn hình điện thoại.
+      const first = err.errorFields?.[0]?.name
+      if (first) form.scrollToField(first, { behavior: 'smooth', block: 'center' })
+      return null
+    })
+    if (!vals) return
     try {
       if (action === 'CONFIRM') {
         await confirm.mutateAsync(finding.id)
@@ -52,10 +57,9 @@ export function useFindingActionSubmit(
           body: {
             appealReason: vals.appealReason,
             appealEvidenceUrls: vals.appealEvidenceUrls,
-            reviewerIds: vals.reviewerIds,
           },
         })
-        notify.success('Đã gửi khiếu nại tới hội đồng thẩm định')
+        notify.success('Đã gửi khiếu nại')
       } else if (action === 'SUBMIT_REVIEW') {
         await submitReview.mutateAsync({
           id: finding.id,
@@ -74,6 +78,8 @@ export function useFindingActionSubmit(
           body: {
             remediationEvidenceUrls: vals.remediationEvidenceUrls,
             remediationNote: vals.remediationNote?.trim() || undefined,
+            rootCause: vals.rootCause?.trim() || undefined,
+            preventiveAction: vals.preventiveAction?.trim() || undefined,
           },
         })
         notify.success('Đã đánh dấu khắc phục, chờ nghiệm thu')

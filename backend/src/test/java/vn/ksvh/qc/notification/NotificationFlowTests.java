@@ -28,6 +28,9 @@ class NotificationFlowTests extends ApiTestSupport {
     @Autowired
     private NotificationService notificationService;
 
+    @Autowired
+    private jakarta.persistence.EntityManager em;
+
     private static final String[] NOTIF_PERMS = new String[]{};
 
     @Test
@@ -101,7 +104,7 @@ class NotificationFlowTests extends ApiTestSupport {
         assertThat(managerNotifs).isNotEmpty();
         assertThat(managerNotifs.get(0).getType()).isEqualTo(NotificationType.PLAN_SUBMITTED);
         assertThat(managerNotifs.get(0).getTitle()).contains("chờ duyệt");
-        assertThat(managerNotifs.get(0).getLink()).isEqualTo("/admin/inspections/plans");
+        assertThat(managerNotifs.get(0).getLink()).isEqualTo("/admin/plans?plan=100");
 
         // Test event InspectionAssignedEvent
         context.publishEvent(new InspectionAssignedEvent(200L, "PER-2611-TEST-01", 1L, "Nhà hàng Test", inspectorId, "PERIODIC"));
@@ -110,7 +113,7 @@ class NotificationFlowTests extends ApiTestSupport {
         assertThat(inspectorNotifs).isNotEmpty();
         assertThat(inspectorNotifs.get(0).getType()).isEqualTo(NotificationType.INSPECTION_ASSIGNED);
         assertThat(inspectorNotifs.get(0).getTitle()).contains("phân công");
-        assertThat(inspectorNotifs.get(0).getLink()).isEqualTo("/qc?tab=tasks");
+        assertThat(inspectorNotifs.get(0).getLink()).isEqualTo("/qc?tab=tasks&task=receive");
         assertThat(inspectorNotifs.get(0).getBody()).contains("(định kỳ)").doesNotContain("PERIODIC");
     }
 
@@ -119,15 +122,42 @@ class NotificationFlowTests extends ApiTestSupport {
         long user = insertUser("notif_agg", RoleCodes.STORE_MANAGER);
         int before = pendingDispatches();
         notificationService.create(user, NotificationType.INSPECTION_SUBMITTED,
-                "Lỗi vi phạm mới", "Lỗi vi phạm #101 tại Nhà hàng A", "/qc/findings/101");
+                "Lỗi vi phạm mới", "Lỗi vi phạm #101 tại Nhà hàng A", "/qc?tab=findings");
+        jdbc.update("UPDATE notifications SET created_at = now() - interval '30 minutes' WHERE user_id = ?", user);
+        em.clear();
         notificationService.create(user, NotificationType.INSPECTION_SUBMITTED,
-                "Lỗi vi phạm mới", "Lỗi vi phạm #102 tại Nhà hàng A", "/qc/findings/102");
+                "Lỗi vi phạm mới", "Lỗi vi phạm #102 tại Nhà hàng A", "/qc?tab=findings");
 
         List<Notification> list = notificationRepository.findByUserIdOrderByCreatedAtDesc(user, org.springframework.data.domain.Pageable.unpaged()).getContent();
         assertThat(list).hasSize(1);
-        assertThat(list.get(0).getBody()).contains("101").contains("102");
+        // Tin mới nhất đứng trước, giờ được cập nhật để nổi lên đầu chuông
+        assertThat(list.get(0).getBody()).startsWith("Lỗi vi phạm #102").contains("101");
+        assertThat(list.get(0).getCreatedAt()).isAfter(java.time.Instant.now().minusSeconds(60));
         // Trong app gộp 1 dòng, nhưng mỗi sự kiện vẫn gửi push/email riêng (sau commit)
         assertThat(pendingDispatches() - before).isEqualTo(2);
+    }
+
+    /** Hai lỗi khác nhau là hai việc: mỗi việc một dòng, mở đúng lỗi của nó. */
+    @Test
+    void differentLinksAreNotMerged() {
+        long user = insertUser("notif_links", RoleCodes.KSVH_INSPECTOR);
+        for (int finding : new int[]{101, 102}) {
+            notificationService.create(user, NotificationType.REMEDIATION_SUBMITTED,
+                    "Nhà hàng đã nộp bằng chứng khắc phục", "Lỗi #" + finding, "/qc?tab=findings&finding=" + finding);
+        }
+
+        assertThat(notificationRepository.countByUserIdAndReadAtIsNull(user)).isEqualTo(2);
+    }
+
+    /** Người gửi kế hoạch và người không có quyền duyệt không nhận tin "chờ duyệt". */
+    @Test
+    void planSubmittedOnlyReachesApprovers() {
+        long lead = insertUser("pl_lead", RoleCodes.KSVH_LEAD);
+        long manager = insertUser("pl_mgr", RoleCodes.KSVH_MANAGER);
+        context.publishEvent(new PlanSubmittedEvent(101L, "PL-TEST-002", "Kế hoạch tuần 2", lead, "Trưởng nhóm"));
+
+        assertThat(notificationRepository.countByUserIdAndReadAtIsNull(lead)).isZero();
+        assertThat(notificationRepository.countByUserIdAndReadAtIsNull(manager)).isEqualTo(1);
     }
 
     /** Khác tiêu đề (đạt chuẩn rồi có lỗi) thì không gộp, để không che mất thông báo có lỗi. */

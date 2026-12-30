@@ -11,6 +11,7 @@ import vn.ksvh.qc.report.dto.DashboardResponse.Kpis;
 import vn.ksvh.qc.report.dto.DashboardResponse.MonthPoint;
 import vn.ksvh.qc.report.dto.DashboardResponse.RestaurantCompliance;
 import vn.ksvh.qc.report.dto.DashboardResponse.RestaurantRisk;
+import vn.ksvh.qc.report.service.query.ComplianceSql;
 import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.util.BusinessDates;
@@ -26,26 +27,27 @@ import java.util.stream.Collectors;
 /**
  * Thống kê cho trang Tổng quan chuẩn PDF KSVH.
  * Chỉ đọc, tổng hợp bằng SQL (không tải từng bản ghi).
- * Lỗi "đang mở" = chưa đóng và chưa bị bỏ (OPEN, CONFIRMED, APPEALED, REMEDIATING, PENDING_VERIFICATION).
+ * Lỗi "đang mở" = chưa đóng và chưa bị bỏ (OPEN, CONFIRMED, APPEALED, APPEAL_MEETING, REMEDIATING, PENDING_VERIFICATION).
  */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class DashboardService {
 
-    private static final String OPEN = "('OPEN','CONFIRMED','APPEALED','REMEDIATING','PENDING_VERIFICATION')";
+    private static final String OPEN = "('OPEN','CONFIRMED','APPEALED','APPEAL_MEETING','REMEDIATING','PENDING_VERIFICATION')";
     private static final Map<String, String> STATUS_LABELS = Map.of(
-            "OPEN", "Chờ xác nhận", "CONFIRMED", "Chờ khắc phục", "APPEALED", "Đang khiếu nại",
+            "OPEN", "Chờ xác nhận", "APPEAL_MEETING", "Chờ họp khiếu nại", "CONFIRMED", "Chờ khắc phục", "APPEALED", "Đang khiếu nại",
             "REMEDIATING", "Đang khắc phục", "PENDING_VERIFICATION", "Chờ nghiệm thu",
             "CLOSED", "Đã đóng", "DISMISSED", "Đã bỏ");
     private static final List<String> STATUS_ORDER = List.of(
-            "OPEN", "CONFIRMED", "APPEALED", "REMEDIATING", "PENDING_VERIFICATION", "CLOSED", "DISMISSED");
+            "OPEN", "CONFIRMED", "APPEALED", "APPEAL_MEETING", "REMEDIATING", "PENDING_VERIFICATION", "CLOSED", "DISMISSED");
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
     /** Kỳ dài nhất cho phép (khoảng 3 năm) để truy vấn và biểu đồ xu hướng theo tháng không quá nặng. */
     private static final int MAX_PERIOD_DAYS = 1100;
+    private static final int DAILY_TREND_DAYS = 31;
     /** Kỳ mặc định khi không chọn: 6 tháng gần nhất. */
     private static final int DEFAULT_MONTHS = 6;
 
@@ -99,7 +101,9 @@ public class DashboardService {
                 SELECT
                     COUNT(*) AS open_cnt,
                     SUM(CASE WHEN risk_level_code IN ('M3', 'M4') THEN 1 ELSE 0 END) AS high_risk_cnt,
-                    SUM(CASE WHEN deadline_date < ? THEN 1 ELSE 0 END) AS overdue_cnt
+                    SUM(CASE WHEN deadline_date < ? OR EXISTS (
+                        SELECT 1 FROM finding_events e WHERE e.finding_id = findings.id AND e.action = 'OVERDUE'
+                    ) THEN 1 ELSE 0 END) AS overdue_cnt
                 FROM findings WHERE status IN """ + OPEN, Date.valueOf(today));
         long open = findKpis.get("open_cnt") != null ? ((Number) findKpis.get("open_cnt")).longValue() : 0L;
         long highRisk = findKpis.get("high_risk_cnt") != null ? ((Number) findKpis.get("high_risk_cnt")).longValue() : 0L;
@@ -123,39 +127,44 @@ public class DashboardService {
                         avg -> avg.isNaN() ? null : BigDecimal.valueOf(avg).setScale(1, RoundingMode.HALF_UP)
                 ));
 
-        return new Kpis(complianceAvg, open, highRisk, thisMonth, lastMonth, restaurants, overdue, rate);
+        Map<String, Object> inPeriod = jdbc.queryForMap("""
+                SELECT COUNT(*) AS inspections, COUNT(DISTINCT restaurant_id) AS restaurants,
+                       (SELECT COUNT(*) FROM findings WHERE status <> 'DISMISSED'
+                           AND created_at >= ?::timestamp AND created_at < ?::timestamp) AS findings
+                FROM inspections WHERE submitted_at >= ?::timestamp AND submitted_at < ?::timestamp
+                """, period.startSql(), period.endSql(), period.startSql(), period.endSql());
+
+        return new Kpis(complianceAvg, open, highRisk, thisMonth, lastMonth, restaurants, overdue, rate,
+                ((Number) inPeriod.get("inspections")).longValue(), ((Number) inPeriod.get("restaurants")).longValue(),
+                ((Number) inPeriod.get("findings")).longValue(), total);
     }
 
+    /** Kỳ từ 31 ngày trở xuống gom theo ngày, dài hơn gom theo tháng; mốc không có dữ liệu vẫn trả 0. */
     private List<MonthPoint> trend(Period period) {
-        Map<String, Long> inspMap = new HashMap<>();
-        jdbc.query("""
-                SELECT to_char(submitted_at, 'YYYY-MM') AS ym, COUNT(*) AS cnt
-                FROM inspections
-                WHERE submitted_at >= ?::timestamp AND submitted_at < ?::timestamp
-                GROUP BY to_char(submitted_at, 'YYYY-MM')
-                """, rs -> {
-            inspMap.put(rs.getString("ym"), rs.getLong("cnt"));
-        }, period.startSql(), period.endSql());
-
-        Map<String, Long> findMap = new HashMap<>();
-        jdbc.query("""
-                SELECT to_char(created_at, 'YYYY-MM') AS ym, COUNT(*) AS cnt
-                FROM findings
-                WHERE created_at >= ?::timestamp AND created_at < ?::timestamp
-                GROUP BY to_char(created_at, 'YYYY-MM')
-                """, rs -> {
-            findMap.put(rs.getString("ym"), rs.getLong("cnt"));
-        }, period.startSql(), period.endSql());
+        boolean daily = !period.start().plusDays(DAILY_TREND_DAYS).isBefore(period.endExclusive());
+        String pattern = daily ? "YYYY-MM-DD" : "YYYY-MM";
+        Map<String, Long> inspections = countByBucket("inspections", "submitted_at", "", pattern, period);
+        Map<String, Long> findings = countByBucket("findings", "created_at", " AND status <> 'DISMISSED'", pattern, period);
 
         List<MonthPoint> points = new ArrayList<>();
-        LocalDate cur = period.start().withDayOfMonth(1);
-        LocalDate lastMonth = period.endExclusive().minusDays(1).withDayOfMonth(1);
-        while (!cur.isAfter(lastMonth)) {
-            String ym = String.format("%04d-%02d", cur.getYear(), cur.getMonthValue());
-            points.add(new MonthPoint(ym, inspMap.getOrDefault(ym, 0L), findMap.getOrDefault(ym, 0L)));
-            cur = cur.plusMonths(1);
+        LocalDate cur = daily ? period.start() : period.start().withDayOfMonth(1);
+        while (cur.isBefore(period.endExclusive())) {
+            String key = daily ? cur.toString() : cur.toString().substring(0, 7);
+            points.add(new MonthPoint(key, inspections.getOrDefault(key, 0L), findings.getOrDefault(key, 0L)));
+            cur = daily ? cur.plusDays(1) : cur.plusMonths(1);
         }
         return points;
+    }
+
+    /** table, column, extraWhere là hằng số trong lớp này, không nhận từ client. */
+    private Map<String, Long> countByBucket(String table, String column, String extraWhere, String pattern, Period period) {
+        Map<String, Long> counts = new HashMap<>();
+        jdbc.query("SELECT to_char(" + column + ", '" + pattern + "') AS bucket, COUNT(*) AS cnt FROM " + table
+                        + " WHERE " + column + " >= ?::timestamp AND " + column + " < ?::timestamp" + extraWhere + " GROUP BY 1",
+                rs -> {
+                    counts.put(rs.getString("bucket"), rs.getLong("cnt"));
+                }, period.startSql(), period.endSql());
+        return counts;
     }
 
     private List<CountItem> openByRiskLevel() {
@@ -205,18 +214,18 @@ public class DashboardService {
         return jdbc.query("""
                 SELECT
                     u.id, u.code, u.name,
-                    COALESCE(SUM(CASE WHEN ii.result = 'PASS' THEN ii.base_impact ELSE 0 END), 0) AS pass_weight,
-                    COALESCE(SUM(CASE WHEN ii.result = 'FAIL' THEN ii.base_impact ELSE 0 END), 0) AS fail_weight
+                    COALESCE(SUM(s.pass_weight), 0) AS pass_weight,
+                    COALESCE(SUM(s.total_weight), 0) AS total_weight
                 FROM org_units u
                 LEFT JOIN inspections i ON i.restaurant_id = u.id AND i.status IN ('COMPLETED', 'AWAITING_ACK') AND i.submitted_at >= ?::timestamp AND i.submitted_at < ?::timestamp
-                LEFT JOIN inspection_items ii ON ii.inspection_id = i.id
+                LEFT JOIN """ + ComplianceSql.SCORES_BY_INSPECTION + """
+                s ON s.inspection_id = i.id
                 WHERE u.unit_type = 'RESTAURANT' AND u.active = true
                 GROUP BY u.id, u.code, u.name
                 ORDER BY u.code
                 """, (rs, i) -> {
             long passW = rs.getLong("pass_weight");
-            long failW = rs.getLong("fail_weight");
-            long totalW = passW + failW;
+            long totalW = rs.getLong("total_weight");
             BigDecimal score = totalW == 0 ? null
                     : BigDecimal.valueOf(passW * 100.0 / totalW).setScale(1, RoundingMode.HALF_UP);
             boolean attention = score != null && score.compareTo(BigDecimal.valueOf(85)) < 0;

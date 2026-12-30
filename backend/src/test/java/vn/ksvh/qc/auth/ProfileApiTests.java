@@ -145,6 +145,37 @@ class ProfileApiTests extends ApiTestSupport {
         putPhone("").andExpect(status().isOk()).andExpect(jsonPath("$.employee.phone").doesNotExist());
     }
 
+    // ---------- Ảnh đại diện ----------
+
+    @Test
+    void avatarPresignGivesOwnKeyAndChecksTypeAndSize() throws Exception {
+        presignAvatar("image/jpeg", 50_000).andExpect(status().isOk())
+                .andExpect(jsonPath("$.objectKey").value(org.hamcrest.Matchers.startsWith("avatars/u" + userId + "/")))
+                .andExpect(jsonPath("$.uploadUrl").isNotEmpty());
+        presignAvatar("image/svg+xml", 50_000).andExpect(status().isBadRequest());
+        presignAvatar("image/jpeg", 3 * 1024 * 1024).andExpect(jsonPath("$.code").value("PAYLOAD_TOO_LARGE"));
+    }
+
+    @Test
+    void avatarCanBeSetShownInProfileAndRemoved() throws Exception {
+        String key = avatarKey(userId);
+        putAvatar(key).andExpect(status().isOk()).andExpect(jsonPath("$.avatarKey").value(key));
+        mvc.perform(get("/api/v1/account/profile").with(as(userId))).andExpect(jsonPath("$.avatarKey").value(key));
+
+        mvc.perform(delete("/api/v1/account/avatar").with(as(userId)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.avatarKey").doesNotExist());
+    }
+
+    @Test
+    void avatarRejectsForeignExternalOrMissingImage() throws Exception {
+        for (String bad : new String[]{avatarKey(userId + 1), "https://evil.example/a.jpg", "photos/2026/11/u" + userId + "/a.jpg"}) {
+            putAvatar(bad).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("AVATAR_INVALID"));
+        }
+        String missing = avatarKey(userId);
+        org.mockito.Mockito.when(objectStore.exists(missing)).thenReturn(false);
+        putAvatar(missing).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("AVATAR_INVALID"));
+    }
+
     // ---------- Thiết bị đang đăng nhập ----------
 
     @Test
@@ -211,6 +242,19 @@ class ProfileApiTests extends ApiTestSupport {
 
     private ResultActions putPhone(String phone) throws Exception {
         return mvc.perform(withJson(put("/api/v1/account/phone"), Map.of("phone", phone)).with(as(userId)));
+    }
+
+    private ResultActions presignAvatar(String contentType, long sizeBytes) throws Exception {
+        return mvc.perform(withJson(post("/api/v1/account/avatar/presign"),
+                Map.of("contentType", contentType, "sizeBytes", sizeBytes)).with(as(userId)));
+    }
+
+    private ResultActions putAvatar(String key) throws Exception {
+        return mvc.perform(withJson(put("/api/v1/account/avatar"), Map.of("objectKey", key)).with(as(userId)));
+    }
+
+    private static String avatarKey(long uid) {
+        return "avatars/u%d/%s.jpg".formatted(uid, UUID.randomUUID());
     }
 
     private void linkEmployee(String phone) {

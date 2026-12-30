@@ -1,10 +1,10 @@
 import { RightOutlined } from '@ant-design/icons'
-import { Tooltip } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { TableActions } from '@/components/data-display/TableActions'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import type { CriterionGroup } from '@/features/criteria/criteria.types'
 import { PERMISSIONS } from '@/permissions'
+import { formatDateTime } from '@/utils/format-date'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
 
 const ACTIVE_META = {
@@ -38,36 +38,33 @@ export function useGroupTableColumns({
       className: 'col-code',
       dataIndex: 'code',
       key: 'code',
-      sorter: true,
-      width: 140,
+      width: 175,
       render: (code: string) => <span className="code-tag--blue">{code}</span>,
     },
     {
       title: 'Tên nhóm tiêu chí',
       dataIndex: 'name',
       key: 'name',
-      sorter: true,
-      width: 280,
+      width: 340,
       render: (name: string, g: CriterionGroup) => (
-        <Tooltip title="Xem chi tiết nhóm và danh sách tiêu chí kiểm soát">
-          <span
-            className="cell-title-link"
-            onClick={() => onViewCriteria(g)}
-            style={{
-              fontSize: 13.5,
-              textDecoration: g.active ? 'none' : 'line-through',
-            }}
-          >
-            {name}
-          </span>
-        </Tooltip>
+        <span
+          className="cell-title-link"
+          title="Xem chi tiết nhóm và danh sách tiêu chí kiểm soát"
+          onClick={() => onViewCriteria(g)}
+          style={{
+            fontSize: 13.5,
+            textDecoration: g.active ? 'none' : 'line-through',
+          }}
+        >
+          {name}
+        </span>
       ),
     },
     {
       title: 'Công ty áp dụng',
       dataIndex: 'companyName',
       key: 'companyName',
-      width: 180,
+      width: 230,
       render: (comp?: string | null) => comp ?? 'Dùng chung toàn hệ thống',
     },
     {
@@ -85,9 +82,11 @@ export function useGroupTableColumns({
     {
       title: 'Trạng thái',
       dataIndex: 'active',
-      width: 160,
+      key: 'active',
+      width: 135,
       render: (a: boolean) => <StatusBadge status={a ? 'active' : 'inactive'} meta={ACTIVE_META} />,
     },
+    { title: 'Cập nhật lần cuối', dataIndex: 'updatedAt', key: 'updatedAt', width: 185, render: formatDateTime },
     {
       title: 'Thao tác',
       key: 'actions',

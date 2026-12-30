@@ -5,7 +5,7 @@ import type { OrgUnitFormValues } from '@/features/organizations/schemas/organiz
 /** Chuyển đổi dữ liệu giữa form Thêm/Sửa đơn vị và API. */
 export const EMPTY_ORG_UNIT: OrgUnitFormValues = {
   companyId: null,
-  unitType: 'RESTAURANT',
+  unitType: null,
   code: '',
   name: '',
   address: '',
@@ -35,11 +35,11 @@ export function toOrgUnitFormValues(u: OrgUnit): OrgUnitFormValues {
   }
 }
 
-/** companyId đã được schema bảo đảm khác null. Trường trống gửi undefined; phòng ban: server tự bỏ trường của nhà hàng. */
+/** companyId và unitType đã được schema bảo đảm khác null. Trường trống gửi undefined; phòng ban: server tự bỏ trường của nhà hàng. */
 export function toOrgUnitPayload(v: OrgUnitFormValues): OrgUnitPayload {
   return {
     companyId: v.companyId ?? 0,
-    unitType: v.unitType,
+    unitType: v.unitType ?? 'RESTAURANT',
     code: v.code,
     name: v.name,
     address: v.address || undefined,

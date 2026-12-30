@@ -1,6 +1,9 @@
-import { Table, Tag } from 'antd'
+import { toSortParam } from '@/utils/table-sort'
+import { Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
+import { COMPACT_TABLE_WIDTH, toCompactColumns, type CompactTable } from '@/components/data-display/compactColumns'
+import { handleTableRowClick } from '@/utils/table-row-click'
 import { ClampText } from '@/components/data-display/ClampText'
 import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
 import { RiskLevelTag } from '@/components/data-display/RiskLevelTag'
@@ -10,10 +13,18 @@ import { FindingActionButtons } from '@/features/inspections/components/FindingA
 import type { FindingActionType } from '@/features/inspections/components/FindingActionModal'
 import { FindingTableMobileCard } from '@/features/inspections/components/FindingTableMobileCard'
 import type { FindingResponse, FindingStatus } from '@/features/inspections/inspection.types'
+import { useIsCompactTable } from '@/hooks/useIsCompactTable'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { formatDate } from '@/utils/format-date'
 import { PERMISSIONS, usePermission } from '@/permissions'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
+
+const COMPACT: CompactTable<FindingResponse> = {
+  main: 'criterionName',
+  hide: ['idx', 'inspectorName', 'calculatedScore', 'deadlineDate'],
+  sub: (f) => [f.riskLevelCode, f.deadlineDate && `Hạn ${formatDate(f.deadlineDate)}`].filter(Boolean).join(' · '),
+  widths: { restaurantName: 200, status: 150 },
+}
 
 interface Props {
   data?: FindingResponse[]
@@ -23,7 +34,7 @@ interface Props {
   totalItems?: number
   selectedRowKeys?: React.Key[]
   onSelectRowKeys?: (keys: React.Key[]) => void
-  onPageChange?: (page: number, pageSize: number) => void
+  onPageChange?: (page: number, pageSize: number, sort?: string) => void
   onAction: (finding: FindingResponse, action: FindingActionType) => void
   onView?: (finding: FindingResponse) => void
 }
@@ -42,6 +53,7 @@ export function FindingTable({
 }: Props) {
   const { can } = usePermission()
   const isMobile = useIsMobile()
+  const compact = useIsCompactTable()
   const canRespond = can(PERMISSIONS.FINDING.RESPOND)
   const canConclude = can(PERMISSIONS.FINDING.CONCLUDE_APPEAL)
   const canRemediate = can(PERMISSIONS.FINDING.REMEDIATE)
@@ -81,9 +93,10 @@ export function FindingTable({
       render: (_, __, i) => currentPage * pageSize + i + 1,
     },
     {
-      title: 'Cơ sở & Biên bản',
-      key: 'res',
-      width: 250,
+      title: 'Nhà hàng & phiếu kiểm tra',
+      key: 'restaurantName',
+      sorter: true,
+      width: 345,
       render: (_, r) => (
         <div>
           <div style={{ fontWeight: 550 }}>{r.restaurantName}</div>
@@ -96,13 +109,15 @@ export function FindingTable({
       title: 'Trạng thái',
       dataIndex: 'status',
       key: 'status',
+      sorter: true,
       width: 160,
       render: (st: FindingStatus) => <StatusBadge status={st} meta={FINDING_STATUS_META} />,
     },
     {
       title: 'Tiêu chí vi phạm',
-      key: 'crit',
-      width: 340,
+      key: 'criterionName',
+      sorter: true,
+      width: 400,
       render: (_, r) => (
         // Chỉ tên tiêu chí cho dễ đọc; mô tả lỗi, khiếu nại, biện pháp khắc phục xem ở trang chi tiết
         <ClampText text={r.criterionName} />
@@ -110,8 +125,9 @@ export function FindingTable({
     },
     {
       title: 'Phụ trách',
-      key: 'people',
-      width: 210,
+      key: 'inspectorName',
+      sorter: true,
+      width: 345,
       render: (_, r) => (
         <div style={{ fontSize: 12.5, lineHeight: 1.5 }}>
           <div>
@@ -121,31 +137,24 @@ export function FindingTable({
           <div>
             <span style={{ color: 'var(--app-text-secondary)' }}>CHT: </span>
             <span>{r.storeManagerName || '—'}</span>
+            {r.obmName && <span style={{ color: 'var(--app-text-secondary)' }}> · OBM: {r.obmName}</span>}
           </div>
-          {r.obmName && (
-            <div style={{ color: 'var(--app-text-secondary)', fontSize: 12 }}>
-              OBM: {r.obmName}
-            </div>
-          )}
         </div>
       ),
     },
     {
       title: 'Mức rủi ro',
-      key: 'risk',
-      width: 150,
+      key: 'calculatedScore',
+      sorter: true,
+      width: 230,
       render: (_, r) => (
         <div>
           <RiskLevelTag code={r.riskLevelCode} name={r.riskLevelName} showName />
-          {r.effectiveImpact != null && r.effectiveImpact > r.baseImpact && (
-            <div>
-              <Tag color="warning" style={{ margin: '2px 0 0', fontSize: 11 }}>
-                ▲ Nâng mức {r.baseImpact}→{r.effectiveImpact}
-              </Tag>
-            </div>
-          )}
           <div style={{ fontSize: 12, color: 'var(--app-text-secondary)', marginTop: 2 }}>
-            Điểm: {r.calculatedScore} (lặp lại {r.violationCount} lần)
+            {r.calculatedScore} điểm · {r.violationCount} lần
+            {r.effectiveImpact != null && r.effectiveImpact > r.baseImpact && (
+              <span className="plan-progress__warn"> · Nâng mức {r.baseImpact}→{r.effectiveImpact}</span>
+            )}
           </div>
         </div>
       ),
@@ -153,8 +162,9 @@ export function FindingTable({
     {
       title: 'Hạn khắc phục',
       dataIndex: 'deadlineDate',
-      key: 'deadline',
-      width: 125,
+      key: 'deadlineDate',
+      sorter: true,
+      width: 155,
       render: (v, r) => {
         if (!v) return '—'
         const isOverdue =
@@ -164,9 +174,7 @@ export function FindingTable({
           <div>
             <div>{formatDate(v)}</div>
             {isOverdue && (
-              <Tag color="error" style={{ margin: '2px 0 0', fontSize: 10 }}>
-                Quá hạn
-              </Tag>
+              <div className="plan-progress__late">Quá hạn</div>
             )}
           </div>
         )
@@ -175,7 +183,7 @@ export function FindingTable({
     {
       title: 'Thao tác',
       key: 'actions',
-      width: actionColumnWidth(4),
+      width: actionColumnWidth(3),
       // Ghim mép phải bằng CSS sticky (.col-actions), không làm đổi bố cục các cột khác.
       className: 'col-actions',
       align: 'center' as const,
@@ -195,11 +203,14 @@ export function FindingTable({
 
   return (
     <Table
-      columns={columns}
+      // Độ rộng cột cố định theo khai báo, không tính lại theo dữ liệu khi chuyển tab
+      tableLayout="fixed"
+      columns={compact ? toCompactColumns(columns, COMPACT) : columns}
       dataSource={data}
       rowKey="id"
       loading={loading}
-      scroll={{ x: 1580 }}
+      onChange={(pagination, _filters, sorter) => onPageChange?.(pagination.current ?? 1, pagination.pageSize ?? pageSize, toSortParam(sorter))}
+      scroll={{ x: compact ? COMPACT_TABLE_WIDTH : 1875 }}
       rowSelection={
         onSelectRowKeys
           ? {
@@ -208,10 +219,14 @@ export function FindingTable({
             }
           : undefined
       }
-      onRow={(record) => ({
-        onDoubleClick: () => onView?.(record),
-        style: { cursor: 'pointer' },
-      })}
+      onRow={
+        onView
+          ? (record) => ({
+              onClick: (e) => handleTableRowClick(e, () => onView(record)),
+              style: { cursor: 'pointer' },
+            })
+          : undefined
+      }
       pagination={
         totalItems !== undefined
           ? {
@@ -219,7 +234,6 @@ export function FindingTable({
               pageSize,
               total: totalItems,
               showSizeChanger: true,
-              onChange: (p, s) => onPageChange?.(p, s),
               showTotal: (total) => `Tổng ${total} lỗi`,
             }
           : false

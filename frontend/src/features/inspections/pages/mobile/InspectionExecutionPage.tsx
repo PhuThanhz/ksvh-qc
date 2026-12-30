@@ -1,65 +1,52 @@
-import { Dialog, NavBar } from 'antd-mobile'
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { LeftOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
+import { useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router'
+import { ErrorState } from '@/components/feedback/ErrorState'
 import { confirmMobile, mobileToast } from '@/components/feedback/mobileFeedback'
 import { useSession } from '@/features/auth'
-import { useGeolocation } from '@/hooks/useGeolocation'
 import { useInspection, useInspectionItems, useInspectionMutations } from '@/features/inspections/hooks/useInspectionData'
-import type { InspectionSubmitItemRequest } from '@/features/inspections/inspection.types'
-import { LOCATION_STATUS_META } from '@/features/inspections/inspection.types'
+import { INSPECTION_KIND_LABEL, type InspectionKind, type InspectionSubmitItemRequest } from '@/features/inspections/inspection.types'
 import { useInspectionDraft } from '@/features/inspections/hooks/useInspectionDraft'
-import { ExecutionCheckinCard } from '@/features/inspections/components/mobile/ExecutionCheckinCard'
 import {
   ExecutionCriteriaList,
   type CriterionFocusRequest,
 } from '@/features/inspections/components/mobile/ExecutionCriteriaList'
 import { ExecutionHeaderCard } from '@/features/inspections/components/mobile/ExecutionHeaderCard'
 import { ExecutionPriorFindingsBanner } from '@/features/inspections/components/mobile/ExecutionPriorFindingsBanner'
+import { ExecutionStartPanel } from '@/features/inspections/components/mobile/ExecutionStartPanel'
 import { ExecutionStatusBanner } from '@/features/inspections/components/mobile/ExecutionStatusBanner'
 import { ExecutionStickyProgress } from '@/features/inspections/components/mobile/ExecutionStickyProgress'
 import { ExecutionSubmitBar } from '@/features/inspections/components/mobile/ExecutionSubmitBar'
+import { InspectionReport } from '@/features/inspections/components/mobile/InspectionReport'
 import { getMissingRequirement, MISSING_MESSAGE } from '@/features/inspections/components/mobile/ExecutionValidation'
 import { clearQueuedMedia, OFFLINE_KEY_PREFIX } from '@/features/media'
+import { PERMISSIONS, satisfies, usesStoreView } from '@/permissions'
 
 export function InspectionExecutionPage() {
   const { id } = useParams<{ id: string }>()
   const insId = Number(id)
+  return <InspectionExecution key={insId} insId={insId} />
+}
+
+function InspectionExecution({ insId }: { insId: number }) {
   const navigate = useNavigate()
+  const { state } = useLocation() as { state?: { returnTo?: string } }
   const { user } = useSession()
 
-  const { data: ins, isLoading, refetch } = useInspection(insId)
-  const { data: items } = useInspectionItems(insId)
-  const { checkin, submit } = useInspectionMutations()
-  const { status: geoStatus, fix: geoFix, locate } = useGeolocation()
-  const draft = useInspectionDraft(insId, ins?.status)
+  const queryId = Number.isSafeInteger(insId) && insId > 0 ? insId : undefined
+  const { data: ins, isLoading, refetch } = useInspection(queryId)
+  const { data: items, isLoading: isLoadingItems, refetch: refetchItems } = useInspectionItems(queryId)
+  const { submit } = useInspectionMutations()
+  const canExecute = Boolean(user && ins?.inspectorId === user.id && satisfies(user, PERMISSIONS.INSPECTION.PERFORM))
+  const backTo = typeof state?.returnTo === 'string' && (state.returnTo === '/qc' || state.returnTo.startsWith('/qc?'))
+    ? state.returnTo : canExecute ? '/qc?tab=tasks' : '/qc'
+  const goBack = () => void navigate(backTo, { replace: true })
+  const inProgress = canExecute && ins?.status === 'IN_PROGRESS'
+  const draft = useInspectionDraft(insId, canExecute ? ins?.status : undefined)
   const { setOverrides, pendingCount, clearDraft, getRating } = draft
   // Tiêu chí đầu tiên còn thiếu khi bấm Gửi: tô viền đỏ + cuộn tới.
   const [focusRequest, setFocusRequest] = useState<CriterionFocusRequest | null>(null)
-
-  const needsLocation = ins?.status === 'ASSIGNED' && ins.inspectionMode === 'ON_SITE'
-  useEffect(() => {
-    if (needsLocation && geoStatus === 'idle') locate()
-  }, [needsLocation, geoStatus, locate])
-
-  const onPerformCheckin = async () => {
-    const onSite = ins?.inspectionMode === 'ON_SITE'
-    try {
-      const res = await checkin.mutateAsync({
-        id: insId,
-        body: onSite && geoFix ? { latitude: geoFix.lat, longitude: geoFix.lng } : {},
-      })
-      const status = res.locationStatus ? LOCATION_STATUS_META[res.locationStatus].label : 'Đã bắt đầu'
-      if (res.locationStatus === 'OUTSIDE_RADIUS') mobileToast.info(`Bắt đầu kiểm tra · ${status}`)
-      else mobileToast.success(`Bắt đầu kiểm tra · ${status}`)
-      void refetch()
-    } catch (err: unknown) {
-      void Dialog.alert({
-        title: 'Không bắt đầu được phiếu',
-        content: (err as { message?: string })?.message ?? 'Đã xảy ra lỗi',
-        confirmText: 'Đã hiểu',
-      })
-    }
-  }
 
   const onQuickPassRemaining = async () => {
     if (!items) return
@@ -106,15 +93,16 @@ export function InspectionExecutionPage() {
       const r = getRating(it)
       const missing = getMissingRequirement(r)
       if (missing) {
-        setFocusRequest({ criterionId: it.criterionId, groupName: it.groupName || 'Khác', result: r.result, nonce: Date.now() })
-        mobileToast.fail(`${MISSING_MESSAGE[missing]}: ${it.criterionName}`)
+        setFocusRequest({ criterionId: it.criterionId, groupName: it.groupName || 'Khác', nonce: Date.now() })
+        // Thẻ thiếu đã được tô viền và cuộn tới; chỉ báo ngắn để không che nội dung.
+        mobileToast.info(`Câu ${items.indexOf(it) + 1}: ${MISSING_MESSAGE[missing].toLowerCase().replace('n/a', 'N/A')}`)
         return
       }
       if (r.result === 'UNRATED') return // đã chặn ở trên, chỉ để thu hẹp kiểu
       // Ảnh chỉ thuộc về tiêu chí Không đạt; tiêu chí đổi sang Đạt/N/A không gửi kèm ảnh cũ.
       const evidenceUrls = r.result === 'FAIL' ? r.evidenceUrls?.trim() || undefined : undefined
       if (evidenceUrls?.includes(OFFLINE_KEY_PREFIX)) {
-        setFocusRequest({ criterionId: it.criterionId, groupName: it.groupName || 'Khác', result: r.result, nonce: Date.now() })
+        setFocusRequest({ criterionId: it.criterionId, groupName: it.groupName || 'Khác', nonce: Date.now() })
         mobileToast.fail(`Ảnh chưa tải lên được, vui lòng xoá và chụp lại: ${it.criterionName}`)
         return
       }
@@ -127,41 +115,67 @@ export function InspectionExecutionPage() {
     }
     setFocusRequest(null)
 
+    const count = (result: string) => submitItems.filter((it) => it.result === result).length
+    const confirmed = await confirmMobile({
+      title: 'Gửi kết quả kiểm tra?',
+      content: `${count('PASS')} Đạt · ${count('FAIL')} Không đạt · ${count('NA')} N/A. Gửi xong không sửa lại được.`,
+      confirmText: 'Gửi',
+      cancelText: 'Xem lại',
+    })
+    if (!confirmed) return
+
     try {
       await submit.mutateAsync({ id: insId, body: { items: submitItems } })
       clearDraft()
       void clearQueuedMedia(insId).catch(() => undefined)
-      mobileToast.success('Nộp biên bản kiểm tra thành công!')
-      navigate('/qc')
+      mobileToast.success('Đã gửi kết quả kiểm tra')
+      navigate(backTo, { replace: true })
     } catch (err: unknown) {
       mobileToast.fail((err as { message?: string })?.message ?? 'Lỗi khi nộp biên bản')
     }
   }
 
-  if (isLoading || !ins) {
+  if (isLoading) {
     return <div style={{ padding: 24, textAlign: 'center', color: 'var(--app-text-secondary)' }}>Đang tải phiếu chấm...</div>
+  }
+
+  if (!ins) {
+    return (
+      <div className="ios-exec">
+        <ExecutionTitle label="Phiếu kiểm tra" onBack={goBack} />
+        <ErrorState
+          kind={queryId ? 'error' : 404}
+          title={queryId ? 'Không tải được phiếu kiểm tra' : undefined}
+          onRetry={queryId ? () => void refetch() : undefined}
+        />
+      </div>
+    )
+  }
+
+  // Phiếu đã chấm xong hoặc của người khác: trang đọc biên bản, không dùng khung chấm điểm.
+  if (!inProgress && ins.status !== 'ASSIGNED') {
+    return <InspectionReport inspection={ins} items={items} loading={isLoadingItems} storeView={usesStoreView(user)}
+      onBack={goBack} onRetry={() => void refetchItems()} />
   }
 
   const ratings = (items ?? []).map((it) => getRating(it).result)
   const totalCriteria = ratings.length
   const ratedCount = ratings.filter((r) => r !== 'UNRATED').length
-  const canExecute = Boolean(user && ins.inspectorId === user.id)
-  const inProgress = ins.status === 'IN_PROGRESS' && canExecute
 
   return (
     <div className="ios-exec">
       <div className="ios-exec__chrome">
         <div className="ios-exec__chrome-inner">
-          <NavBar onBack={() => navigate('/qc')}>{ins.code}</NavBar>
-          {inProgress && (
-            <ExecutionStickyProgress
-              ratedCount={ratedCount}
-              totalCriteria={totalCriteria}
-              passCount={ratings.filter((r) => r === 'PASS').length}
-              failCount={ratings.filter((r) => r === 'FAIL').length}
-              naCount={ratings.filter((r) => r === 'NA').length}
-              lastSavedAt={draft.lastSavedAt}
-            />
+          <ExecutionTitle
+            label={(inProgress && ins.restaurantName) || ins.code}
+            sub={inProgress && items ? [
+              `Đã chấm ${ratedCount}/${totalCriteria}`,
+              draft.lastSavedAt && `đã lưu ${dayjs(draft.lastSavedAt).format('HH:mm')}`,
+            ].filter(Boolean).join(', ') : undefined}
+            onBack={goBack}
+          />
+          {inProgress && items && (
+            <ExecutionStickyProgress ratedCount={ratedCount} totalCriteria={totalCriteria} />
           )}
         </div>
       </div>
@@ -174,39 +188,23 @@ export function InspectionExecutionPage() {
           isSyncing={draft.isSyncing}
           syncError={draft.syncError}
           onRetry={() => void draft.syncPending()}
-          status={ins.status}
-          cancelReason={ins.cancelReason}
         />
-        <ExecutionHeaderCard
-          inspection={ins}
-          remainingCount={totalCriteria - ratedCount}
-          onQuickPassRemaining={onQuickPassRemaining}
-        />
-        <ExecutionPriorFindingsBanner restaurantId={ins.restaurantId} currentInspectionId={ins.id} />
+        {!inProgress && <ExecutionHeaderCard inspection={ins} />}
+        <ExecutionPriorFindingsBanner inspectionId={ins.id} />
 
         {ins.status === 'ASSIGNED' ? (
-          <ExecutionCheckinCard
-            isRemote={ins.inspectionMode === 'REMOTE'}
-            canExecute={canExecute}
-            inspectorName={ins.inspectorName}
-            restaurantName={ins.restaurantName}
-            restaurantLat={ins.restaurantLat}
-            restaurantLng={ins.restaurantLng}
-            checkinRadiusM={ins.restaurantCheckinRadiusM}
-            geoFix={geoFix}
-            geoStatus={geoStatus}
-            isPending={checkin.isPending}
-            onCheckin={onPerformCheckin}
-            onRetryGeo={locate}
-          />
-        ) : (
+          <ExecutionStartPanel inspection={ins} canExecute={canExecute} />
+        ) : items ? (
           <ExecutionCriteriaList
             items={items}
+            intro={(ins.topicNames?.length ? ins.topicNames.join(', ') : ins.templateName)
+              || INSPECTION_KIND_LABEL[ins.inspectionType as InspectionKind] || ''}
             insId={insId}
             inspectorName={ins.inspectorName}
             restaurantName={ins.restaurantName}
-            gpsCoords={geoFix ? `GPS ${geoFix.lat.toFixed(6)}, ${geoFix.lng.toFixed(6)}` : undefined}
-            readOnly={!inProgress}
+            gpsCoords={ins.checkinLat != null && ins.checkinLng != null
+              ? `GPS check-in ${ins.checkinLat.toFixed(6)}, ${ins.checkinLng.toFixed(6)}`
+              : undefined}
             highlightId={focusRequest?.criterionId}
             focusRequest={focusRequest}
             getRating={getRating}
@@ -214,11 +212,16 @@ export function InspectionExecutionPage() {
             onSetComment={draft.setCriterionComment}
             onSetEvidence={draft.setCriterionEvidence}
             onQuickPassGroup={onQuickPassGroup}
+            onQuickPassRemaining={() => void onQuickPassRemaining()}
           />
+        ) : isLoadingItems ? (
+          <p role="status">Đang tải tiêu chí kiểm tra...</p>
+        ) : (
+          <ErrorState title="Không tải được tiêu chí kiểm tra" onRetry={() => void refetchItems()} />
         )}
       </div>
 
-      {inProgress && (
+      {inProgress && items && (
         <ExecutionSubmitBar
           pendingCount={pendingCount}
           isPending={submit.isPending}
@@ -228,5 +231,19 @@ export function InspectionExecutionPage() {
         />
       )}
     </div>
+  )
+}
+
+function ExecutionTitle({ label, sub, onBack }: { label: string; sub?: string; onBack: () => void }) {
+  return (
+    <header className="qc-exec-navline">
+      <button type="button" className="qc-exec-back" aria-label="Quay lại danh sách" onClick={onBack}>
+        <LeftOutlined aria-hidden="true" />
+      </button>
+      <div className="qc-exec-navline__text">
+        <h1>{label}</h1>
+        {sub && <p role="status">{sub}</p>}
+      </div>
+    </header>
   )
 }

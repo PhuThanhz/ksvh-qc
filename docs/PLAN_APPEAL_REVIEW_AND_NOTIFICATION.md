@@ -1,5 +1,7 @@
 # Kế hoạch: Khiếu nại nhiều người thẩm định + Thông báo nhắc việc
 
+> **Cập nhật 20/12/2026:** CHT không còn chọn người thẩm định. Cách lập hội đồng hiện hành: [DOMAIN_SPEC §5.3](DOMAIN_SPEC.md).
+
 Trạng thái: **chờ trả lời câu hỏi rồi mới code** (lập 17/11/2026). Nguồn: DOMAIN_SPEC §4 bước 4, §8 Q6/Q9; PDF s.6, s.9–13.
 
 ---

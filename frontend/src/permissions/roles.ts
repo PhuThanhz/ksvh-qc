@@ -25,3 +25,9 @@ export const ROLE_LABELS: Record<string, string> = {
 export function roleLabel(code: string): string {
   return ROLE_LABELS[code] ?? code
 }
+
+/** Vai trò hiện trong lời chào và góc tài khoản: ưu tiên Cửa hàng trưởng, Quản trị hệ thống, rồi vai trò đầu tiên. */
+export function primaryRoleLabel(roles: readonly string[] = []): string {
+  const code = [ROLES.STORE_MANAGER, ROLES.SYSTEM_ADMIN].find((role) => roles.includes(role)) ?? roles[0]
+  return code ? roleLabel(code) : 'Người dùng'
+}

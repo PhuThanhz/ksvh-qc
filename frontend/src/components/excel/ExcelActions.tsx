@@ -10,6 +10,8 @@ export interface ExcelActionsProps {
   /** Tiêu đề hộp thoại nhập, vd "Nhập danh mục tiêu chí". */
   importTitle: string
   sheets?: readonly string[]
+  /** Câu hướng dẫn cách khớp dòng với dữ liệu cũ; mặc định khớp theo mã. */
+  matchNote?: string
   /** Trả về tên file đã tải. */
   onExport: () => Promise<string>
   onDownloadTemplate: () => Promise<unknown>
@@ -152,6 +154,7 @@ export function ExcelActions(props: ExcelActionsProps) {
           open={importOpen}
           title={importTitle}
           sheets={sheets}
+          matchNote={props.matchNote}
           onDownloadTemplate={onDownloadTemplate}
           onUpload={onUpload}
           onImported={onImported}

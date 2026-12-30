@@ -1,6 +1,7 @@
-/** "2026-11" → "T11/26" cho nhãn trục tháng. */
+/** Nhãn trục thời gian: "2026-11" → "T11/26" (tháng), "2026-12-19" → "19/12" (ngày). */
 export const monthLabel = (ym: string) => {
-  const [y, m] = ym.split('-')
+  const [y, m, d] = ym.split('-')
+  if (d) return `${d}/${m}`
   return `T${Number(m)}/${(y ?? '').slice(2)}`
 }
 

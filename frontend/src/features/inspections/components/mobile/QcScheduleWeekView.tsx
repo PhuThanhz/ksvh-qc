@@ -1,5 +1,5 @@
 import type { Dayjs } from 'dayjs'
-import { getScheduleItemTone, getScheduleKindMeta } from './schedule.utils'
+import { getScheduleItemTone, isScheduleItemLate, getScheduleKindMeta } from './schedule.utils'
 import type { MyScheduleItem } from '@/features/inspections/inspection.types'
 
 const WEEKDAY_NAMES = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
@@ -10,10 +10,12 @@ interface Props {
   selectedDate: string | null
   byDate: Map<string, MyScheduleItem[]>
   onSelectDate: (date: string | null) => void
+  /** Cửa hàng trưởng: không hiện nhãn trễ lịch của chuyên viên. */
+  storeView?: boolean
 }
 
 /** Chế độ xem Tuần kiểu Apple Calendar: hiện thẳng tên nhà hàng từng ngày trong tuần. */
-export function QcScheduleWeekView({ weekDays, todayStr, selectedDate, byDate, onSelectDate }: Props) {
+export function QcScheduleWeekView({ weekDays, todayStr, selectedDate, byDate, onSelectDate, storeView = false }: Props) {
   return (
     <div className="qc-cal-week">
       {weekDays.map((d, idx) => {
@@ -31,6 +33,7 @@ export function QcScheduleWeekView({ weekDays, todayStr, selectedDate, byDate, o
               'qc-cal-week__row',
               isSelected ? 'qc-cal-week__row--selected' : '',
               isToday ? 'qc-cal-week__row--today' : '',
+              items.length === 0 ? 'qc-cal-week__row--empty' : '',
             ]
               .filter(Boolean)
               .join(' ')}
@@ -46,15 +49,18 @@ export function QcScheduleWeekView({ weekDays, todayStr, selectedDate, byDate, o
 
             <div className="qc-cal-week__events">
               {items.length === 0 ? (
-                <span className="qc-cal-week__empty">Trống lịch</span>
+                <span className="qc-cal-week__empty">Không có lịch</span>
               ) : (
                 items.map((ev, i) => {
                   const tone = getScheduleItemTone(ev)
                   const kind = getScheduleKindMeta(ev.inspectionType)
+                  const late = !storeView && isScheduleItemLate(ev, todayStr)
                   return (
                     <div key={`${ev.assignmentId ?? 'a'}-${ev.inspectionId ?? i}`} className={`qc-cal-week__pill qc-cal-pill--${tone}`}>
-                      <span className={`qc-kind-tag qc-kind-tag--${kind.tone}`}>{kind.label}</span>
                       <span className="qc-cal-week__pill-name">{ev.restaurantName ?? `Nhà hàng #${ev.restaurantId}`}</span>
+                      <span className="qc-cal-week__pill-note">
+                        {kind.label}{late && <b>Trễ lịch</b>}
+                      </span>
                     </div>
                   )
                 })

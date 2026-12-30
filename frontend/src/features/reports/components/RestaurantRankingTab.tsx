@@ -1,3 +1,5 @@
+import { withClientSort } from '@/utils/table-sort'
+import { formatDecimal } from '@/utils/format-number'
 import { FileExcelOutlined, TrophyOutlined } from '@ant-design/icons'
 import { Button, Flex, Table, Tag, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
@@ -13,12 +15,13 @@ import { reportApi } from '@/features/reports/api/report.api'
 import type { ReportFilter, RestaurantRankingItem } from '@/features/reports/report.types'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
 
-/** Xếp loại do server tính (RestaurantRankingReportService): M4 hoặc <60% → Nguy cơ cao; M3 hoặc <75% → Cần lưu ý; ≥90% → Tốt; còn lại Đạt. */
+/** Xếp loại do server tính (RestaurantRankingReportService): M4 hoặc <60% → Nguy cơ cao; M3 hoặc <75% → Cần lưu ý; ≥90% → Tốt; còn lại Đạt; chưa có phiếu đã nộp → Chưa chấm. */
 const RANK_TAG: Record<string, { color: string; label: string }> = {
   'Tốt': { color: 'success', label: 'Tốt (≥90%)' },
   'Đạt': { color: 'blue', label: 'Đạt (75–89%)' },
   'Cần lưu ý': { color: 'warning', label: 'Cần lưu ý (có M3 / <75%)' },
   'Nguy cơ cao': { color: 'error', label: 'Nguy cơ cao (có M4 / <60%)' },
+  'Chưa chấm': { color: 'default', label: 'Chưa chấm' },
 }
 
 export function RestaurantRankingTab() {
@@ -47,8 +50,9 @@ export function RestaurantRankingTab() {
       key: 'rank',
       width: 70,
       align: 'center',
-      render: (_, __, idx) => {
-        const rank = idx + 1
+      render: (_, r) => {
+        // Hạng theo kết quả của báo cáo, không đổi khi người xem sắp xếp lại bảng
+        const rank = items.indexOf(r) + 1
         if (rank === 1) return <TrophyOutlined style={{ color: '#faad14', fontSize: 18 }} />
         if (rank === 2) return <TrophyOutlined style={{ color: '#d9d9d9', fontSize: 16 }} />
         if (rank === 3) return <TrophyOutlined style={{ color: '#d48806', fontSize: 15 }} />
@@ -78,7 +82,7 @@ export function RestaurantRankingTab() {
       key: 'averageScore',
       align: 'right',
       width: 90,
-      render: (v: number) => v.toFixed(1),
+      render: (v: number) => formatDecimal(v),
     },
     {
       title: '% Tuân thủ',
@@ -86,9 +90,9 @@ export function RestaurantRankingTab() {
       key: 'complianceRate',
       align: 'right',
       width: 105,
-      render: (v: number) => (
+      render: (v: number | null) => v == null ? '—' : (
         <span style={{ fontWeight: 600, color: v >= 85 ? '#52c41a' : v >= 70 ? '#fa8c16' : '#ff4d4f' }}>
-          {v.toFixed(1)}%
+          {formatDecimal(v)}%
         </span>
       ),
     },
@@ -157,7 +161,11 @@ export function RestaurantRankingTab() {
         <Table
           rowKey="restaurantId"
           dataSource={items}
-          columns={columns}
+          columns={withClientSort(columns, {
+            restaurant: (r) => r.restaurantName,
+            findingsBreakdown: (r) => r.m1Count + r.m2Count + r.m3Count + r.m4Count,
+            rankCategory: (r) => r.averageScore,
+          })}
           loading={isLoading}
           pagination={{ pageSize: 20, showSizeChanger: true }}
           size="middle"

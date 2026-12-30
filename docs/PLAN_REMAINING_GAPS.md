@@ -41,8 +41,8 @@ Còn thiếu:
   (chạy hết luồng: xác nhận, khiếu nại giữ/bỏ, khắc phục, nghiệm thu, quá hạn → so sánh trước/sau).
 
 ## E. Plan 4 & Plan 10 – Phụ thuộc Phòng KSVH (agent KHÔNG tự đóng được)
-Câu hỏi còn mở trong DOMAIN_SPEC §8: **Q2, Q3, Q5, Q6, Q7, Q9, Q10, Q11, Q12** (đã chốt Q1, Q4, Q8).
-- Plan 4: cách đếm tần suất (Q2 – lỗi nhiều lần trong một vòng, Q3 – tháng dương lịch hay 180 ngày) đang chạy theo **giả định**.
+Câu hỏi còn mở trong DOMAIN_SPEC §8: **Q2, Q5, Q6, Q7, Q9, Q10, Q11, Q12** (đã chốt Q1, Q3, Q4, Q8).
+- Plan 4: cách đếm tần suất (Q2 – lỗi nhiều lần trong một vòng) đang chạy theo **giả định**; Q3 đã chốt tháng dương lịch.
 - Plan 10: "nghiệm thu với Phòng KSVH", nhập dữ liệu thật (70 tiêu chí, nhà hàng, người dùng) và chạy thử 1 tháng **cần người thật**.
 Việc agent làm được:
 1. Sửa ROADMAP.md: Plan 4 và Plan 10 đổi thành "XONG PHẦN KỸ THUẬT – CHỜ KSVH XÁC NHẬN", liệt kê câu hỏi đang chờ.

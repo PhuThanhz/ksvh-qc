@@ -51,7 +51,7 @@ export function OrgUnitPicker({ value, onChange, current, placeholder, includeIn
       onOpenChange={(open) => {
         if (!open) setKeyword('')
       }}
-      notFoundContent={units.isFetching ? 'Đang tìm…' : 'Không có đơn vị phù hợp'}
+      notFoundContent={units.isFetching ? 'Đang tìm…' : 'Không có nhà hàng / phòng ban phù hợp'}
     />
   )
 }

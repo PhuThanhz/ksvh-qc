@@ -1,14 +1,14 @@
-import { List, NavBar, Skeleton } from 'antd-mobile'
+import { List, Skeleton } from 'antd-mobile'
 import { useState } from 'react'
 import { confirmMobile, mobileToast } from '@/components/feedback/mobileFeedback'
 import { ChangePasswordModal } from '@/features/auth'
 import { NotificationPreferenceModal } from '@/features/notifications'
+import { AvatarEditor } from '@/features/profile/components/AvatarEditor'
 import { EmailChangeModal } from '@/features/profile/components/EmailChangeModal'
 import { PhoneEditModal } from '@/features/profile/components/PhoneEditModal'
 import { SessionList } from '@/features/profile/components/SessionList'
 import { useProfile } from '@/features/profile/hooks/useProfile'
 import { getErrorMessage } from '@/lib/http'
-import { roleLabel } from '@/permissions'
 
 type Dialog = 'email' | 'phone' | 'password' | 'notifications' | null
 
@@ -23,12 +23,10 @@ export function ProfilePage() {
 
   return (
     <div className="qc-profile">
-      <div className="qc-profile__nav">
-        {/* Nút quay lại đã có ở thanh đầu của khung /qc → NavBar chỉ hiện tiêu đề. */}
-        <NavBar back={null} backIcon={false} style={{ fontWeight: 600 }}>
-          Hồ sơ cá nhân
-        </NavBar>
-      </div>
+      <header className="qc-page-heading">
+        <h1>Hồ sơ cá nhân</h1>
+        <p>Thông tin tài khoản, bảo mật và thông báo.</p>
+      </header>
 
       <div className="qc-profile__body">
         {isError && <div className="qc-profile__error">{getErrorMessage(error)}</div>}
@@ -36,10 +34,13 @@ export function ProfilePage() {
           <Skeleton.Paragraph lineCount={8} animated />
         ) : (
           <>
+            <AvatarEditor
+              profile={profile}
+              notify={{ success: (m) => mobileToast.success(m), error: (m) => mobileToast.fail(m) }}
+            />
+
             <List header="Tài khoản" mode="card">
-              <List.Item extra={profile.fullName}>Họ và tên</List.Item>
               <List.Item extra={profile.username}>Tên đăng nhập</List.Item>
-              <List.Item extra={profile.roles.map(roleLabel).join(', ')}>Vai trò</List.Item>
               <List.Item
                 description={
                   <>

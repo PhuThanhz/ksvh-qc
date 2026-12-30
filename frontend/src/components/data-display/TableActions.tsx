@@ -1,6 +1,7 @@
 import { DeleteOutlined, EditOutlined, EyeOutlined, PlusCircleOutlined } from '@ant-design/icons'
 import { Button, Tooltip } from 'antd'
 import type { ReactNode } from 'react'
+import { useIsTouchDevice } from '@/hooks/useIsTouchDevice'
 import { ProtectedAction, type AccessRule } from '@/permissions'
 
 export type ActionTone = 'view' | 'add' | 'edit' | 'delete' | 'neutral'
@@ -25,20 +26,24 @@ export function ActionButton({
   disabledReason,
   onClick,
 }: ActionButtonProps) {
+  const isTouch = useIsTouchDevice()
   const isBlocked = disabled || Boolean(disabledReason)
   const title = isBlocked && disabledReason ? disabledReason : tooltip
+  const button = (
+    <Button
+      type="text"
+      className={`action-btn action-btn-${tone}`}
+      icon={icon}
+      aria-label={ariaLabel ?? tooltip}
+      disabled={isBlocked}
+      onClick={onClick}
+    />
+  )
+  // Trên iPad/điện thoại (cảm ứng thuần), Tooltip hover của antd làm Safari nuốt cú chạm đầu.
+  if (isTouch && !disabledReason) return button
   return (
-    <Tooltip title={title}>
-      <span>
-        <Button
-          type="text"
-          className={`action-btn action-btn-${tone}`}
-          icon={icon}
-          aria-label={ariaLabel ?? tooltip}
-          disabled={isBlocked}
-          onClick={onClick}
-        />
-      </span>
+    <Tooltip title={title} trigger={isTouch ? 'click' : 'hover'}>
+      <span>{button}</span>
     </Tooltip>
   )
 }

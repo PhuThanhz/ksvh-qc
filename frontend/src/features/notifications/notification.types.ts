@@ -1,3 +1,7 @@
+import type { TelegramGroupStatusResponse } from '@/types/api.generated'
+
+export type TelegramGroupPurpose = TelegramGroupStatusResponse['purpose']
+
 /** Phân loại sự kiện thông báo trong ứng dụng KSVH. */
 export type NotificationType =
   | 'PLAN_SUBMITTED'
@@ -13,6 +17,7 @@ export type NotificationType =
   | 'FINDING_VERIFIED'
   | 'FINDING_M4_ALERT'
   | 'FINDING_OVERDUE'
+  | 'FINDING_RESPONSE_REMINDER'
   | 'FINDING_REMINDER_DUE'
 
 export interface NotificationResponse {
@@ -36,4 +41,7 @@ export type {
   PushConfigResponse,
   PushSubscriptionRequest,
   PushTestResponse,
+  TelegramGroupStatusResponse,
+  TelegramLinkResponse,
+  TelegramStatusResponse,
 } from '@/types/api.generated'

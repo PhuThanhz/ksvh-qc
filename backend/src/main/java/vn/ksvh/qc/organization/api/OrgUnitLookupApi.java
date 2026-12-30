@@ -14,6 +14,9 @@ public interface OrgUnitLookupApi {
     /** Id các nhà hàng mà user là Cửa hàng trưởng hoặc OBM (dùng để giới hạn dữ liệu "của mình"). */
     List<Long> findRestaurantIdsManagedBy(Long userId);
 
+    /** Id các nhà hàng / phòng ban có tên hoặc mã chứa từ khoá (không phân biệt hoa thường). */
+    List<Long> findIdsByKeyword(String keyword);
+
     /** Tra nhà hàng / phòng ban theo mã (không phân biệt hoa thường). */
     Optional<OrgUnitRef> findByCode(String code);
 }

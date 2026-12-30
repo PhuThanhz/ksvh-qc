@@ -23,6 +23,7 @@ import java.util.Optional;
 public class EmployeeSelfService implements EmployeeSelfServiceApi {
 
     private final EmployeeRepository employeeRepository;
+    private final JobTitleService jobTitles;
     private final OrgUnitLookupApi orgUnits;
     private final ApplicationEventPublisher events;
 
@@ -52,7 +53,9 @@ public class EmployeeSelfService implements EmployeeSelfServiceApi {
 
     private EmployeeProfile toProfile(Employee e) {
         OrgUnitRef unit = e.getOrgUnitId() == null ? null : orgUnits.findRefs(List.of(e.getOrgUnitId())).get(e.getOrgUnitId());
-        return new EmployeeProfile(e.getEmployeeCode(), e.getFullName(), e.getJobTitle(),
+        String title = e.getJobTitleId() == null ? e.getLegacyJobTitle()
+                : jobTitles.names(List.of(e.getJobTitleId())).get(e.getJobTitleId());
+        return new EmployeeProfile(e.getEmployeeCode(), e.getFullName(), title,
                 unit == null ? null : unit.name(), e.getPhone(), e.getEmail());
     }
 }

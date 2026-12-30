@@ -23,11 +23,8 @@ interface Props {
   findings: FindingResponse[]
   pendingReviews: FindingResponse[]
   schedule: MyScheduleItem[]
-  canPerform: boolean
-  canCreateInspection: boolean
   canRespond: boolean
   onSwitchTab: (tab: QcTabKey) => void
-  onOpenCreate: () => void
   onOpenFindingAction: (f: FindingResponse, a: FindingActionType) => void
 }
 
@@ -39,11 +36,8 @@ export function QcOverviewTab({
   findings,
   pendingReviews,
   schedule,
-  canPerform,
-  canCreateInspection,
   canRespond,
   onSwitchTab,
-  onOpenCreate,
   onOpenFindingAction,
 }: Props) {
   const cleanFullName = (fullName ?? 'Chuyên viên').replace(/\s*\([^)]*\)/g, '').trim()
@@ -83,23 +77,14 @@ export function QcOverviewTab({
       doneMonth,
       urgentCount: urgentFindings.length + pendingReviews.length,
       pendingVerify,
-      pendingReviewCount: pendingReviews.length,
     }
   }, [tasks, allInspections, schedule, findings, pendingReviews])
 
   const priorityInspections = tasks.length > 0 ? tasks.slice(0, 4) : allInspections.slice(0, 4)
-  const firstTask = tasks[0]
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <QcOverviewHero
-        fullName={cleanFullName}
-        roleTitle={roleTitle}
-        firstTask={firstTask}
-        canPerform={canPerform}
-        canCreateInspection={canCreateInspection}
-        onOpenCreate={onOpenCreate}
-      />
+      <QcOverviewHero fullName={cleanFullName} roleTitle={roleTitle} />
 
       <QcOverviewKpiGrid kpis={kpis} onSwitchTab={onSwitchTab} />
 
@@ -109,11 +94,11 @@ export function QcOverviewTab({
           {canRespond && <AckInspectionList />}
 
           <div className="qc-section-header">
-            <span className="qc-section-header__title">
+            <h2 className="qc-section-header__title">
               {tasks.length > 0 ? `Phiếu kiểm tra cần thực hiện (${tasks.length})` : 'Biên bản kiểm tra gần đây'}
-            </span>
+            </h2>
             <button type="button" className="qc-see-all" onClick={() => onSwitchTab('tasks')}>
-              Tất cả ({allInspections.length}) <RightOutlined style={{ fontSize: 10 }} />
+              Xem tất cả <RightOutlined aria-hidden="true" style={{ fontSize: 10 }} />
             </button>
           </div>
 
@@ -125,12 +110,12 @@ export function QcOverviewTab({
             }}
           >
             {priorityInspections.map((ins) => (
-              <QcInspectionCard key={ins.id} inspection={ins} canPerform={canPerform} />
+              <QcInspectionCard key={ins.id} inspection={ins} canPerform={false} />
             ))}
           </div>
         </div>
 
-        <QcOverviewSidePanel schedule={schedule} canPerform={canPerform} onSwitchTab={onSwitchTab} />
+        <QcOverviewSidePanel schedule={schedule} onSwitchTab={onSwitchTab} />
       </div>
     </div>
   )

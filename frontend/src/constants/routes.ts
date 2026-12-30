@@ -9,6 +9,7 @@ export const ROUTES = {
     restaurants: '/admin/restaurants',
     departments: '/admin/departments',
     companies: '/admin/companies',
+    jobTitles: '/admin/job-titles',
     permissions: '/admin/permissions',
     roles: '/admin/roles',
     employees: '/admin/employees',
@@ -23,6 +24,7 @@ export const ROUTES = {
     riskProfiles: '/admin/risk-profiles',
     reports: '/admin/reports',
     auditLogs: '/admin/audit-logs',
+    telegramGroups: '/admin/telegram-groups',
     profile: '/admin/profile',
   },
   qc: {

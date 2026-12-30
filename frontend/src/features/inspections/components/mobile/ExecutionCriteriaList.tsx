@@ -1,27 +1,30 @@
-import { CloseCircleFilled, SearchOutlined } from '@ant-design/icons'
+import { SearchOutlined } from '@ant-design/icons'
 import { useEffect, useState } from 'react'
+import { SegmentedTabs } from '@/components/data-entry/SegmentedTabs'
 import { InspectionCriterionCard, type CriterionRating } from '@/features/inspections/components/InspectionCriterionCard'
 import { ExecutionCriteriaGroup } from '@/features/inspections/components/mobile/ExecutionCriteriaGroup'
-import { criterionAnchorId } from '@/features/inspections/components/mobile/ExecutionValidation'
+import { criterionAnchorId, getMissingRequirement } from '@/features/inspections/components/mobile/ExecutionValidation'
 import type { InspectionItemResponse, ItemResult } from '@/features/inspections/inspection.types'
+import { foldSearchText, matchesSearch } from '@/utils/search-text'
+import { QcListSearch } from './QcListSearch'
 
-type FilterMode = 'all' | 'unrated' | 'fail'
+type FilterMode = 'all' | 'unrated' | 'fail' | 'incomplete'
 
 /** Yêu cầu cuộn tới một tiêu chí (nonce đổi mỗi lần bấm Gửi để cuộn lại dù cùng tiêu chí). */
 export interface CriterionFocusRequest {
   criterionId: number
   groupName: string
-  result: ItemResult
   nonce: number
 }
 
 interface Props {
   items?: InspectionItemResponse[]
+  /** Tên mẫu phiếu hoặc chuyên đề, đặt cạnh nút tìm. */
+  intro: string
   insId: number
   inspectorName?: string
   restaurantName?: string
   gpsCoords?: string
-  readOnly: boolean
   highlightId?: number | null
   focusRequest?: CriterionFocusRequest | null
   getRating: (item: InspectionItemResponse) => CriterionRating
@@ -29,21 +32,26 @@ interface Props {
   onSetComment: (criterionId: number, comment: string) => void
   onSetEvidence: (criterionId: number, urls: string) => void
   onQuickPassGroup?: (groupName: string, criterionIds: number[]) => void
+  onQuickPassRemaining?: () => void
 }
 
-const normalizeVi = (text: string) =>
-  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase()
+/** Mở sẵn nhóm đầu tiên còn câu chưa chấm, gập các nhóm khác: danh sách nhóm thành mục lục và trang nhẹ hơn. */
+function initialCollapsed(items: InspectionItemResponse[], getRating: Props['getRating']): ReadonlySet<string> {
+  const current = items.find((it) => getRating(it).result === 'UNRATED')
+  const names = new Set(items.map((it) => it.groupName || 'Khác'))
+  if (current) names.delete(current.groupName || 'Khác')
+  return names
+}
 
-const matchesFilter = (mode: FilterMode, result: ItemResult) =>
-  mode === 'all' || (mode === 'unrated' ? result === 'UNRATED' : result === 'FAIL')
+const needsDetails = (rating: CriterionRating) => rating.result !== 'UNRATED' && getMissingRequirement(rating) != null
 
 export function ExecutionCriteriaList({
   items = [],
+  intro,
   insId,
   inspectorName,
   restaurantName,
   gpsCoords,
-  readOnly,
   highlightId,
   focusRequest,
   getRating,
@@ -51,10 +59,12 @@ export function ExecutionCriteriaList({
   onSetComment,
   onSetEvidence,
   onQuickPassGroup,
+  onQuickPassRemaining,
 }: Props) {
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
   const [searchText, setSearchText] = useState('')
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => initialCollapsed(items, getRating))
+  const [searchOpen, setSearchOpen] = useState(false)
 
   // Bấm Gửi mà còn thiếu: mở nhóm chứa tiêu chí và bỏ lọc nếu tiêu chí đang bị ẩn
   // (điều chỉnh state ngay khi render theo nonce mới), sau đó effect cuộn tới thẻ.
@@ -66,7 +76,7 @@ export function ExecutionCriteriaList({
       next.delete(focusRequest.groupName)
       setCollapsed(next)
     }
-    if (!matchesFilter(filterMode, focusRequest.result)) setFilterMode('all')
+    if (filterMode !== 'all') setFilterMode('all')
     if (searchText) setSearchText('')
   }
 
@@ -89,13 +99,17 @@ export function ExecutionCriteriaList({
     groups.set(key, list)
   })
 
-  const ratedTotal = items.filter((it) => getRating(it).result !== 'UNRATED').length
-  const failTotal = items.filter((it) => getRating(it).result === 'FAIL').length
-  const filters: { value: FilterMode; label: string }[] = [
-    { value: 'all', label: `Tất cả ${items.length}` },
-    { value: 'unrated', label: `Chưa chấm ${items.length - ratedTotal}` },
-    { value: 'fail', label: `Lỗi ${failTotal}` },
-  ]
+  const ratings = [...groups.values()].flatMap((entries) => entries.map((e) => e.rating))
+  const filters = [
+    { value: 'all', label: 'Tất cả', count: items.length },
+    { value: 'unrated', label: 'Chưa chấm', count: ratings.filter((r) => r.result === 'UNRATED').length },
+    { value: 'fail', label: 'Có lỗi', count: ratings.filter((r) => r.result === 'FAIL').length },
+    { value: 'incomplete', label: 'Thiếu', count: ratings.filter(needsDetails).length },
+  ] as const
+  const unratedCount = filters[1].count
+  // Nhóm lọc rỗng thì không chiếm chỗ; chưa chấm câu nào thì chưa có gì để lọc
+  const usefulFilters = filters.filter((f) => f.value === 'all' || f.value === filterMode || f.count > 0)
+  const showFilters = filterMode !== 'all' || unratedCount < items.length
 
   const toggleGroup = (name: string) =>
     setCollapsed((prev) => {
@@ -106,121 +120,48 @@ export function ExecutionCriteriaList({
     })
 
   const groupEntries = [...groups.entries()]
-  const normalizedQuery = normalizeVi(searchText.trim())
-  const matchesSearch = (item: InspectionItemResponse) => {
-    if (!normalizedQuery) return true
-    return (
-      normalizeVi(item.criterionName).includes(normalizedQuery) ||
-      normalizeVi(item.criterionCode || '').includes(normalizedQuery) ||
-      normalizeVi(item.groupName || '').includes(normalizedQuery)
-    )
-  }
+  const query = foldSearchText(searchText)
+  const visibleGroups = groupEntries.map(([name, entries]) => ({
+    name, entries,
+    visible: entries.filter(({ rating, item }) => {
+      if (filterMode === 'unrated' && rating.result !== 'UNRATED') return false
+      if (filterMode === 'fail' && rating.result !== 'FAIL') return false
+      if (filterMode === 'incomplete' && !needsDetails(rating)) return false
+      return matchesSearch(query, item.criterionName, item.criterionCode, item.groupName)
+    }),
+  })).filter(({ visible }) => visible.length > 0)
 
-  const jumpToGroup = (name: string, idx: number) => {
-    if (collapsed.has(name)) {
-      setCollapsed((prev) => {
-        const next = new Set(prev)
-        next.delete(name)
-        return next
-      })
-    }
-    if (filterMode !== 'all') setFilterMode('all')
-    window.setTimeout(() => {
-      document.getElementById(`qc-exec-group-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 40)
-  }
+  const isFiltering = query !== '' || filterMode !== 'all'
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      {((!readOnly && items.length > 5) || groupEntries.length >= 2) && (
-        <div className="qc-task-filter qc-task-filter--compact" style={{ marginBottom: 4 }}>
-          {items.length > 5 && (
-            <div className="qc-exec-search">
-              <SearchOutlined className="qc-exec-search__icon" />
-              <input
-                type="search"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Tìm nhanh tiêu chí theo tên hoặc mã..."
-                className="qc-exec-search__input"
-                aria-label="Tìm nhanh tiêu chí trong phiếu"
-              />
-              {searchText && (
-                <button type="button" className="qc-exec-search__clear" onClick={() => setSearchText('')} aria-label="Xoá từ khoá">
-                  <CloseCircleFilled />
-                </button>
-              )}
-            </div>
-          )}
-
-          {!readOnly && items.length > 5 && (
-            <div role="tablist" className="qc-task-chips">
-              {filters.map((f) => {
-                const active = filterMode === f.value
-                const alert = f.value === 'fail' && failTotal > 0
-                return (
-                  <button
-                    key={f.value}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setFilterMode(f.value)}
-                    className={[
-                      'qc-task-chip',
-                      active ? 'qc-task-chip--active' : '',
-                      alert ? 'qc-task-chip--alert' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                  >
-                    <span>{f.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          {groupEntries.length >= 2 && (
-            <div className="qc-group-jumps" aria-label="Nhảy nhanh tới nhóm tiêu chí">
-              {groupEntries.map(([name, entries], idx) => {
-                const rated = entries.filter((e) => e.rating.result !== 'UNRATED').length
-                const done = rated === entries.length
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    className={done ? 'qc-group-jump qc-group-jump--done' : 'qc-group-jump'}
-                    onClick={() => jumpToGroup(name, idx)}
-                  >
-                    <span className="qc-group-jump__name">{name}</span>
-                    <span className="qc-group-jump__count">
-                      {rated}/{entries.length}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
+    <div className="ios-criteria">
+      <div className="ios-criteria__controls">
+        <div className="ios-criteria__intro">
+          <p>{intro}</p>
+          <button type="button" aria-label="Tìm tiêu chí" aria-expanded={searchOpen}
+            onClick={() => { setSearchOpen(!searchOpen); setSearchText('') }}>
+            <SearchOutlined aria-hidden />
+          </button>
         </div>
-      )}
+        {searchOpen && <QcListSearch label="Tìm nhanh tiêu chí trong phiếu" placeholder="Tên hoặc mã tiêu chí" value={searchText} onChange={setSearchText} />}
+        {showFilters && <SegmentedTabs label="Lọc tiêu chí kiểm tra" value={filterMode} options={usefulFilters} onChange={setFilterMode} />}
+      </div>
 
-      {groupEntries.map(([name, entries], idx) => {
-        const visible = entries.filter((e) => matchesFilter(filterMode, e.rating.result) && matchesSearch(e.item))
-        if (visible.length === 0) return null
+      {visibleGroups.map(({ name, entries, visible }) => {
         const unratedIds = entries
           .filter((e) => e.rating.result === 'UNRATED')
           .map((e) => e.item.criterionId)
         return (
-          <div key={name} id={`qc-exec-group-${idx}`} style={{ scrollMarginTop: 84 }}>
             <ExecutionCriteriaGroup
+              key={name}
               name={name}
               ratedCount={entries.filter((e) => e.rating.result !== 'UNRATED').length}
               totalCount={entries.length}
               failCount={entries.filter((e) => e.rating.result === 'FAIL').length}
-              collapsed={collapsed.has(name)}
+              collapsed={!isFiltering && collapsed.has(name)}
               onToggle={() => toggleGroup(name)}
               onQuickPassGroup={
-                !readOnly && onQuickPassGroup && unratedIds.length > 0
+                onQuickPassGroup && unratedIds.length > 0
                   ? () => onQuickPassGroup(name, unratedIds)
                   : undefined
               }
@@ -238,27 +179,25 @@ export function ExecutionCriteriaList({
                   inspectorName={inspectorName}
                   restaurantName={restaurantName}
                   gpsCoords={gpsCoords}
-                  readOnly={readOnly}
                   highlighted={highlightId === item.criterionId}
                 />
               ))}
             </ExecutionCriteriaGroup>
-          </div>
         )
       })}
 
-      {(normalizedQuery || (!readOnly && filterMode !== 'all')) &&
-        groupEntries.every(([, entries]) =>
-          entries.every((e) => !(matchesFilter(filterMode, e.rating.result) && matchesSearch(e.item))),
-        ) && (
-          <div style={{ padding: 24, textAlign: 'center', fontSize: 15, color: 'rgba(60, 60, 67, 0.62)' }}>
-            {normalizedQuery
-              ? `Không tìm thấy tiêu chí khớp "${searchText.trim()}"`
-              : filterMode === 'unrated'
-                ? 'Đã chấm hết tiêu chí 🎉'
-                : 'Chưa có tiêu chí Không đạt'}
+      {!isFiltering && onQuickPassRemaining && unratedCount > 0 && (
+        <button type="button" className="ios-criteria__pass-all" onClick={onQuickPassRemaining}>
+          Chấm Đạt {unratedCount} câu chưa chấm trong phiếu
+        </button>
+      )}
+
+      {visibleGroups.length === 0 && (query || filterMode !== 'all') && (
+          <div className="qc-list-state">
+            <strong>{query ? 'Không tìm thấy tiêu chí phù hợp' : filterMode === 'incomplete' ? 'Không có tiêu chí cần bổ sung' : 'Không có tiêu chí ở trạng thái này'}</strong>
+            <button type="button" className="qc-plain-action" onClick={() => { setSearchText(''); setFilterMode('all') }}>Xem tất cả tiêu chí</button>
           </div>
-        )}
+      )}
     </div>
   )
 }

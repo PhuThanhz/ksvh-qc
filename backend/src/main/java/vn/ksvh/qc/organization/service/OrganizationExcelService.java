@@ -96,7 +96,7 @@ public class OrganizationExcelService {
                 u.getEscalationResetMonths() == null ? null : u.getEscalationResetMonths().intValue(),
                 u.getEscalationStep() == null ? null : u.getEscalationStep().intValue(), u.isActive())).toList();
         return ExcelWriter.export(List.of(
-                companySheet(companies.stream().map(c -> new CompanyRow(c.getCode(), c.getName(), c.getEnglishName(), c.isActive())).toList()),
+                companySheet(companyRows(companies)),
                 unitSheet(unitRows)));
     }
 
@@ -117,18 +117,7 @@ public class OrganizationExcelService {
                         "File không có dòng dữ liệu nào ở sheet \"Công ty\" hoặc \"Nhà hàng - Phòng ban\"");
             }
             ExcelImporter.Session session = importer.start(commit);
-            session.rows(companyRows, row -> {
-                String code = row.text(CO_CODE);
-                Optional<Company> existing = code == null ? Optional.empty() : companyRepository.findByCodeIgnoreCase(code);
-                CompanyRequest req = session.validate(new CompanyRequest(code, row.text(CO_NAME), row.text(CO_ENGLISH_NAME), row.bool(ACTIVE, true)),
-                        row, Map.of("code", CO_CODE, "name", CO_NAME, "englishName", CO_ENGLISH_NAME));
-                if (existing.isPresent()) {
-                    companyService.update(existing.get().getId(), req);
-                    return Outcome.UPDATED;
-                }
-                companyService.create(req);
-                return Outcome.CREATED;
-            });
+            importCompanyRows(session, companyRows);
 
             Map<String, String> unitFields = Map.ofEntries(Map.entry("companyId", U_COMPANY), Map.entry("unitType", U_TYPE),
                     Map.entry("code", U_CODE), Map.entry("name", U_NAME), Map.entry("address", U_ADDRESS),
@@ -155,6 +144,46 @@ public class OrganizationExcelService {
             });
             return session.finish();
         }
+    }
+
+    /** Chỉ danh mục công ty, cho trang Công ty. */
+    public byte[] exportCompanies() {
+        return ExcelWriter.export(List.of(companySheet(companyRows(companyRepository.findAll(Sort.by("code"))))));
+    }
+
+    public byte[] companyTemplate() {
+        return ExcelWriter.template(List.of(companySheet(List.of())), List.of(
+                "Mã công ty đã có trong hệ thống: cập nhật công ty đó. Mã mới: thêm công ty mới."));
+    }
+
+    /** File có thêm sheet nhà hàng vẫn nhận, nhưng chỉ đọc sheet "Công ty". */
+    @Transactional
+    public ImportResult importCompanies(MultipartFile file, boolean commit) {
+        try (ExcelImportFile excel = ExcelImportFile.open(file)) {
+            List<ExcelRow> rows = excel.rows(companySheet(List.of()), true);
+            ExcelImporter.Session session = importer.start(commit);
+            importCompanyRows(session, rows);
+            return session.finish();
+        }
+    }
+
+    private static List<CompanyRow> companyRows(List<Company> companies) {
+        return companies.stream().map(c -> new CompanyRow(c.getCode(), c.getName(), c.getEnglishName(), c.isActive())).toList();
+    }
+
+    private void importCompanyRows(ExcelImporter.Session session, List<ExcelRow> rows) {
+        session.rows(rows, row -> {
+            String code = row.text(CO_CODE);
+            Optional<Company> existing = code == null ? Optional.empty() : companyRepository.findByCodeIgnoreCase(code);
+            CompanyRequest req = session.validate(new CompanyRequest(code, row.text(CO_NAME), row.text(CO_ENGLISH_NAME), row.bool(ACTIVE, true)),
+                    row, Map.of("code", CO_CODE, "name", CO_NAME, "englishName", CO_ENGLISH_NAME));
+            if (existing.isPresent()) {
+                companyService.update(existing.get().getId(), req);
+                return Outcome.UPDATED;
+            }
+            companyService.create(req);
+            return Outcome.CREATED;
+        });
     }
 
     private Long userId(ExcelRow row, String column) {

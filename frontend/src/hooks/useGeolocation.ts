@@ -74,14 +74,12 @@ export function useGeolocation({ maxAccuracy = GPS_MAX_ACCURACY_M, timeoutMs = G
         }
       },
       (err) => {
+        // Chỉ từ chối quyền mới là lỗi dứt khoát. "Chưa dò được" thường chỉ thoáng qua (máy tính dò theo Wi-Fi, điện thoại
+        // vừa bật định vị): cứ dò tiếp tới khi hết giờ.
+        if (err.code !== err.PERMISSION_DENIED) return
         stop()
-        if (err.code === err.PERMISSION_DENIED) {
-          setStatus('denied')
-          setError('Bạn đã chặn quyền vị trí. Hãy bật lại trong cài đặt trình duyệt.')
-        } else {
-          setStatus(best.current ? 'weak' : 'unavailable')
-          setError('Không dò được vị trí. Hãy ra chỗ thoáng và thử lại.')
-        }
+        setStatus('denied')
+        setError('Trình duyệt hoặc máy đang chặn quyền vị trí.')
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: timeoutMs },
     )
@@ -90,7 +88,7 @@ export function useGeolocation({ maxAccuracy = GPS_MAX_ACCURACY_M, timeoutMs = G
       stop()
       if (!best.current) {
         setStatus('unavailable')
-        setError('Hết thời gian dò vị trí')
+        setError('Máy chưa dò được vị trí.')
       } else {
         setStatus(best.current.accuracy <= maxAccuracy ? 'ready' : 'weak')
       }

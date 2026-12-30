@@ -14,7 +14,7 @@ import { useDeleteUser } from '@/features/users/hooks/useUserMutations'
 import { useUsers } from '@/features/users/hooks/useUsers'
 import type { User } from '@/features/users/users.types'
 import { useConfirm } from '@/hooks/useConfirm'
-import { useListParams } from '@/hooks/useListParams'
+import { NEWEST_FIRST, useListParams } from '@/hooks/useListParams'
 import { useNotify } from '@/hooks/useNotify'
 import { PERMISSIONS, ProtectedAction, roleLabel } from '@/permissions'
 import { UserExcelActions } from '@/features/users/components/UserExcelActions'
@@ -26,7 +26,7 @@ interface UserFilters extends Record<string, unknown> {
 }
 
 export function UserListPage() {
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<UserFilters>()
+  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<UserFilters>(undefined, NEWEST_FIRST)
   const users = useUsers(params)
   const roles = useRoles()
   const remove = useDeleteUser()
@@ -85,7 +85,6 @@ export function UserListPage() {
   return (
     <PageContainer
       title="Tài khoản người dùng"
-      subtitle="Quản lý danh sách tài khoản truy cập hệ thống, phân quyền vai trò và trạng thái hoạt động"
       headerExtra={<UserExcelActions />}
       extra={
         <ProtectedAction access={PERMISSIONS.USER.MANAGE}>
@@ -113,7 +112,7 @@ export function UserListPage() {
         </AdvancedFilter>
         <UserTable
           data={users.data}
-          loading={users.isFetching}
+          loading={users.isLoading || users.isPlaceholderData}
           error={users.error}
           onRetry={() => void users.refetch()}
           params={params}

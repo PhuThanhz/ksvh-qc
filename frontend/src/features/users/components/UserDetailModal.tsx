@@ -1,4 +1,5 @@
-import { EditOutlined, IdcardOutlined, KeyOutlined, SafetyOutlined, UserOutlined } from '@ant-design/icons'
+import { ViewableAvatar } from '@/components/data-display/ViewableAvatar'
+import { EditOutlined, IdcardOutlined, KeyOutlined, UserOutlined } from '@ant-design/icons'
 import { Button, Space, Tag } from 'antd'
 import { StatusBadge, type BadgeTone } from '@/components/data-display/StatusBadge'
 import { DetailModal, type DetailField } from '@/components/feedback/DetailModal'
@@ -23,24 +24,7 @@ export function UserDetailModal({ open, user, roleName, onClose, onEdit, onReset
   if (!user) return null
 
   const fields: DetailField[] = [
-    { label: 'Tên đăng nhập', value: user.username },
-    { label: 'Họ và tên', value: user.fullName },
     { label: 'Email', value: user.email || 'Chưa khai báo' },
-    {
-      label: 'Vai trò',
-      span: 2,
-      value: (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-          {user.roles.map((r) => (
-            <Tag key={r}>{roleName(r)}</Tag>
-          ))}
-        </div>
-      ),
-    },
-    {
-      label: 'Trạng thái',
-      value: <StatusBadge status={user.active ? 'active' : 'inactive'} meta={ACTIVE_META} />,
-    },
     {
       label: 'Đăng nhập gần nhất',
       value: user.lastLoginAt ? (
@@ -50,6 +34,17 @@ export function UserDetailModal({ open, user, roleName, onClose, onEdit, onReset
         </Space>
       ) : (
         <span style={{ color: 'var(--app-text-secondary)', fontSize: 13 }}>Chưa từng đăng nhập</span>
+      ),
+    },
+    {
+      label: 'Vai trò',
+      span: 2,
+      value: (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+          {user.roles.map((r) => (
+            <Tag key={r}>{roleName(r)}</Tag>
+          ))}
+        </div>
       ),
     },
   ]
@@ -85,17 +80,13 @@ export function UserDetailModal({ open, user, roleName, onClose, onEdit, onReset
     <DetailModal
       open={open}
       title="Chi tiết người dùng"
-      subtitle="Tài khoản đăng nhập & vai trò trong hệ thống"
       icon={<UserOutlined />}
       hero={{
-        avatar: user.fullName.trim().split(/\s+/).at(-1)?.charAt(0).toUpperCase() ?? <UserOutlined />,
+        avatar: <ViewableAvatar avatarKey={user.avatarKey} name={user.fullName} className="detail-hero__person" />,
         eyebrow: 'Hồ sơ người dùng',
         title: user.fullName,
         status: <StatusBadge status={user.active ? 'active' : 'inactive'} meta={ACTIVE_META} />,
-        chips: [
-          { icon: <IdcardOutlined />, label: user.username },
-          ...user.roles.map((r) => ({ icon: <SafetyOutlined />, label: roleName(r) })),
-        ],
+        chips: [{ icon: <IdcardOutlined />, label: user.username }],
       }}
       audit={{ createdAt: formatDateTime(user.createdAt) }}
       width={600}

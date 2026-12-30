@@ -42,7 +42,6 @@ export function CriterionGroupPage() {
   return (
     <PageContainer
       title="Nhóm tiêu chí kiểm soát"
-      subtitle="Quản lý các nhóm tiêu chí vận hành (Vệ sinh VSATTP, Cơ sở vật chất, Quy trình phục vụ...) và danh mục tiêu chí"
       headerExtra={<CriteriaExcelActions />}
       extra={
         <ProtectedAction access={PERMISSIONS.CRITERIA.MANAGE}>

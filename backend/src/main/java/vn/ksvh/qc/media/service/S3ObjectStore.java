@@ -28,4 +28,9 @@ class S3ObjectStore implements ObjectStore {
             throw e;
         }
     }
+
+    @Override
+    public byte[] read(String key) {
+        return s3.getObjectAsBytes(b -> b.bucket(props.bucket()).key(key)).asByteArray();
+    }
 }

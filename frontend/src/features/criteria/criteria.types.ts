@@ -57,6 +57,8 @@ export interface TemplateListParams extends PageParams {
 
 /** Thang mức ảnh hưởng đã chốt 12/11/2026 (khớp backend Criterion.MIN_IMPACT/MAX_IMPACT). */
 export const IMPACT_LEVELS = [1, 2, 3, 4, 5] as const
+/** Mức cao nhất của thang, cũng là mức trần khi nâng mức do tái phạm. */
+export const IMPACT_SCALE_MAX = 5
 
 export const CONFIG_STATUS_META: Record<ConfigStatus, { label: string; tone: 'success' | 'processing' | 'default' }> = {
   CURRENT: { label: 'Đang áp dụng', tone: 'success' },

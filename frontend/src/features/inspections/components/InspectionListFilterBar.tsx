@@ -1,68 +1,68 @@
-import { Select } from 'antd'
+import { DatePicker, Select } from 'antd'
+import dayjs from 'dayjs'
 import { AdvancedFilter } from '@/components/data-entry/AdvancedFilter'
-import type { InspectionStatus } from '../inspection.types'
-import type { OrgUnit } from '@/features/organizations/organizations.types'
+import { useOrgUnits } from '@/features/organizations/hooks/useOrganizations'
+import { useUsers } from '@/features/users/hooks/useUsers'
+import { PERMISSIONS, ROLES, usePermission } from '@/permissions'
 
-export interface InspectionListFilterBarProps {
+// type (không phải interface) để dùng chung được với useListParams, vốn cần chỉ mục chuỗi
+export type InspectionFilterValues = {
   keyword?: string
   restaurantId?: number
-  status?: InspectionStatus
-  activeFilterCount: number
-  restaurants: OrgUnit[]
-  onSearch: (kw: string) => void
-  onFilterStatus: (val?: InspectionStatus) => void
-  onFilterRestaurant: (val?: number) => void
-  onReset: () => void
+  inspectorId?: number
+  month?: string
 }
 
-const STATUS_SELECT_OPTIONS: { value: InspectionStatus; label: string }[] = [
-  { value: 'ASSIGNED', label: 'Đã phân công' },
-  { value: 'IN_PROGRESS', label: 'Đang đánh giá' },
-  { value: 'SUBMITTED', label: 'Đã nộp' },
-  { value: 'AWAITING_ACK', label: 'Chờ xác nhận biên bản' },
-  { value: 'COMPLETED', label: 'Hoàn thành' },
-  { value: 'CANCELLED', label: 'Đã huỷ' },
-]
+interface Props {
+  values: InspectionFilterValues
+  onChange: (patch: InspectionFilterValues) => void
+}
 
-export function InspectionListFilterBar({
-  keyword,
-  restaurantId,
-  status,
-  activeFilterCount,
-  restaurants,
-  onSearch,
-  onFilterStatus,
-  onFilterRestaurant,
-  onReset,
-}: InspectionListFilterBarProps) {
+const byLabel = (input: string, opt?: { label: string }) => !!opt && opt.label.toLowerCase().includes(input.trim().toLowerCase())
+
+/** Bộ lọc biên bản: nhà hàng, chuyên viên, tháng. Trạng thái nằm ở tab ngay dưới nên không lặp lại ở đây. */
+export function InspectionListFilterBar({ values, onChange }: Props) {
+  const { can } = usePermission()
+  const canPickInspector = can(PERMISSIONS.USER.READ)
+  const restaurants = useOrgUnits({ unitType: 'RESTAURANT', page: 0, size: 200, active: true })
+  const inspectors = useUsers({ page: 0, size: 200, active: true, role: ROLES.KSVH_INSPECTOR }, canPickInspector)
   return (
     <AdvancedFilter
       search={{
-        placeholder: 'Tìm theo mã biên bản, loại kiểm tra...',
-        value: keyword,
-        onSearch,
+        placeholder: 'Tìm theo tên nhà hàng, mã phiếu...',
+        value: values.keyword,
+        onSearch: (keyword) => onChange({ keyword: keyword || undefined }),
       }}
-      activeCount={activeFilterCount}
-      onReset={onReset}
+      activeCount={[values.keyword, values.restaurantId, values.inspectorId, values.month].filter(Boolean).length}
+      onReset={() => onChange({ keyword: undefined, restaurantId: undefined, inspectorId: undefined, month: undefined })}
     >
       <Select
-        placeholder="Cơ sở vận hành"
+        placeholder="Nhà hàng"
         allowClear
-        showSearch
-        value={restaurantId}
-        onChange={onFilterRestaurant}
+        showSearch={{ filterOption: byLabel }}
+        value={values.restaurantId}
+        onChange={(restaurantId?: number) => onChange({ restaurantId })}
         style={{ width: 220 }}
-        filterOption={(input, opt) => (opt?.label as string)?.toLowerCase().includes(input.toLowerCase())}
-        options={restaurants.map((r) => ({ value: r.id, label: `${r.code} - ${r.name}` }))}
+        options={(restaurants.data?.items ?? []).map((r) => ({ value: r.id, label: `${r.code} - ${r.name}` }))}
       />
-
-      <Select
-        placeholder="Trạng thái"
-        allowClear
-        value={status}
-        onChange={onFilterStatus}
-        style={{ width: 160 }}
-        options={STATUS_SELECT_OPTIONS}
+      {canPickInspector && (
+        <Select
+          placeholder="Chuyên viên"
+          allowClear
+          showSearch={{ filterOption: byLabel }}
+          value={values.inspectorId}
+          onChange={(inspectorId?: number) => onChange({ inspectorId })}
+          style={{ width: 200 }}
+          options={(inspectors.data?.items ?? []).map((u) => ({ value: u.id, label: u.fullName }))}
+        />
+      )}
+      <DatePicker
+        picker="month"
+        placeholder="Tháng"
+        format="MM/YYYY"
+        value={values.month ? dayjs(values.month) : null}
+        onChange={(d) => onChange({ month: d?.startOf('month').format('YYYY-MM-DD') })}
+        style={{ width: 140 }}
       />
     </AdvancedFilter>
   )

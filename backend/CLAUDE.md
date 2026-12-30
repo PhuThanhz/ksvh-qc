@@ -37,7 +37,7 @@ Khuôn mẫu module: `web/` controller · `service/` · `domain/` entity + repos
 ```bash
 ./mvnw -q -DskipTests compile
 ./mvnw -q test -Dtest=ModularityTest   # nhanh, không cần DB
-./mvnw -q verify                        # đầy đủ (cần Postgres)
+./mvnw -q verify                        # đầy đủ (cần Postgres, DB riêng ksvh_qc_test – xem README)
 ./mvnw spring-boot:run                  # profile dev: tạo tài khoản theo app.seed.users
 ```
 Sau khi đổi API: chạy backend rồi `cd frontend && npm run api:types`.

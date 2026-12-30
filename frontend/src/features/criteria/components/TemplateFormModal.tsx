@@ -41,7 +41,7 @@ export function TemplateFormModal({ open, templateId, copyFromId, onClose }: Tem
   const detail = useTemplate(open ? (templateId ?? copyFromId) : undefined)
   const options = useCriterionOptions(open)
   const templateOptions = useTemplateOptions(open)
-  const companies = useCompanies({ page: 0, size: 100, active: true })
+  const companies = useCompanies({ page: 0, size: 100, active: true }, open)
   const editing = templateId !== undefined
   const copying = !editing && copyFromId !== undefined
 

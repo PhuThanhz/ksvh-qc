@@ -2,6 +2,7 @@ import { SettingOutlined } from '@ant-design/icons'
 import { ConfigProvider, Menu, type MenuProps } from 'antd'
 import { memo, useCallback, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useNavigation } from 'react-router'
+import { findActiveEntry } from '@/components/layout/active-menu'
 import type { MenuEntry } from '@/components/layout/menu.types'
 import { usePermission } from '@/permissions'
 
@@ -10,6 +11,8 @@ export interface SidebarProps {
   onSelect?: () => void
   /** Sidebar đang thu gọn: nhóm mở dạng popup khi rê chuột thay vì xổ xuống. */
   collapsed?: boolean
+  /** iPad dọc: ngăn kéo đủ cao nên bày sẵn mọi mục theo nhóm, chạm một lần là tới. */
+  sections?: boolean
 }
 
 type MenuItem = NonNullable<MenuProps['items']>[number]
@@ -33,7 +36,7 @@ const sidebarMenuTheme = {
       iconSize: 16,
       itemHeight: 36,
       itemMarginBlock: 2,
-      itemMarginInline: 8,
+      itemMarginInline: 4, // khớp lề trong CSS để mục đang chọn cách đều hai mép
       itemBorderRadius: 6,
       groupTitleColor: 'rgba(255, 255, 255, 0.45)',
     },
@@ -45,7 +48,7 @@ const sidebarMenuTheme = {
  * nhóm không còn mục nào đủ quyền thì ẩn. Mục đang chọn = mục có path dài nhất khớp URL.
  * Được memoize để tránh duyệt lại mảng và tạo mới cấu trúc Menu trên mỗi lần render layout.
  */
-export const Sidebar = memo(function Sidebar({ menu, onSelect, collapsed = false }: SidebarProps) {
+export const Sidebar = memo(function Sidebar({ menu, onSelect, collapsed = false, sections = false }: SidebarProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const navigation = useNavigation()
@@ -55,9 +58,7 @@ export const Sidebar = memo(function Sidebar({ menu, onSelect, collapsed = false
 
   const { items, activeGroup, selected } = useMemo(() => {
     const visible = menu.filter((m) => allows(m.access))
-    const current = visible
-      .filter((m) => pathname === m.path || pathname.startsWith(`${m.path}/`))
-      .sort((a, b) => b.path.length - a.path.length)[0]
+    const current = findActiveEntry(visible, pathname)
 
     const menuItems: MenuItem[] = []
     const groups = new Map<string, MenuItem[]>()
@@ -71,7 +72,11 @@ export const Sidebar = memo(function Sidebar({ menu, onSelect, collapsed = false
       if (!children) {
         children = []
         groups.set(m.group, children)
-        menuItems.push({ key: groupKey(m.group), icon: m.groupIcon ?? <SettingOutlined />, label: m.group, children })
+        menuItems.push(
+          sections
+            ? { key: groupKey(m.group), type: 'group', label: m.group, children }
+            : { key: groupKey(m.group), icon: m.groupIcon ?? <SettingOutlined />, label: m.group, children },
+        )
       }
       children.push(item)
     }
@@ -81,7 +86,7 @@ export const Sidebar = memo(function Sidebar({ menu, onSelect, collapsed = false
       activeGroup: current?.group ? groupKey(current.group) : null,
       selected: current?.path,
     }
-  }, [menu, allows, pathname])
+  }, [menu, allows, pathname, sections])
 
   // Nhớ riêng nhóm đang xổ (mở rộng) và popup (thu gọn) để mở rộng lại vẫn giữ nguyên các nhóm đã mở.
   const [inlineKeys, setInlineKeys] = useState<string[]>(activeGroup ? [activeGroup] : [])

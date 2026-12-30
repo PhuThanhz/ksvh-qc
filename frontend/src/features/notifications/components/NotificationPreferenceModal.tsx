@@ -4,10 +4,13 @@ import { SheetForm } from '@/components/data-entry/SheetForm'
 import { FormSection } from '@/components/data-entry/FormSection'
 import { SheetModal } from '@/components/feedback/SheetModal'
 import { PushDeviceCard } from '@/features/notifications/components/PushDeviceCard'
+import { TelegramCard } from '@/features/notifications/components/TelegramCard'
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
 } from '@/features/notifications/hooks/useNotifications'
+import { canUseTelegram } from '@/permissions'
+import { useSession } from '@/features/auth'
 
 interface EmailFormValues {
   emailEnabled: boolean
@@ -21,6 +24,7 @@ export interface NotificationPreferenceModalProps {
 
 export function NotificationPreferenceModal({ open, onClose }: NotificationPreferenceModalProps) {
   const { message } = App.useApp()
+  const { user } = useSession()
   const { data: pref, isLoading } = useNotificationPreferences()
   const updateMutation = useUpdateNotificationPreferences()
   const [form] = Form.useForm<EmailFormValues>()
@@ -57,6 +61,7 @@ export function NotificationPreferenceModal({ open, onClose }: NotificationPrefe
       onCancel={onClose}
     >
       <PushDeviceCard />
+      {canUseTelegram(user) && <TelegramCard />}
       <SheetForm form={form} onFinish={handleFinish} disabled={isLoading}>
         <FormSection
           title="Email"

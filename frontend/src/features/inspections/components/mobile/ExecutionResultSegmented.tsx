@@ -12,12 +12,11 @@ const OPTIONS: { value: RatedResult; label: string; tone: string; icon: ReactNod
 
 interface Props {
   value: ItemResult
-  disabled?: boolean
   onChange: (value: RatedResult) => void
 }
 
 /** Bộ nút chấm Đạt / Không đạt / N/A kiểu Apple Segmented gọn sắc nét. */
-export function ExecutionResultSegmented({ value, disabled, onChange }: Props) {
+export function ExecutionResultSegmented({ value, onChange }: Props) {
   return (
     <div className="qc-result-seg" role="radiogroup" aria-label="Kết quả chấm">
       {OPTIONS.map((opt) => {
@@ -28,7 +27,6 @@ export function ExecutionResultSegmented({ value, disabled, onChange }: Props) {
             type="button"
             role="radio"
             aria-checked={selected}
-            disabled={disabled}
             onClick={() => onChange(opt.value)}
             className={[
               'qc-result-seg__btn',

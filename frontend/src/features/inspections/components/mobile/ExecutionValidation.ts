@@ -5,10 +5,10 @@ export type MissingRequirement = 'UNRATED' | 'FAIL_COMMENT' | 'FAIL_EVIDENCE' | 
 
 export const MISSING_MESSAGE: Record<MissingRequirement, string> = {
   UNRATED: 'Chưa chấm tiêu chí này',
-  FAIL_COMMENT: 'Thiếu mô tả lỗi (bắt buộc)',
-  FAIL_EVIDENCE: 'Thiếu ảnh/video bằng chứng (bắt buộc)',
-  FAIL_BOTH: 'Thiếu mô tả lỗi và ảnh/video bằng chứng (bắt buộc)',
-  NA_REASON: 'Thiếu lý do chọn N/A (bắt buộc)',
+  FAIL_COMMENT: 'Thiếu mô tả lỗi',
+  FAIL_EVIDENCE: 'Thiếu ảnh bằng chứng',
+  FAIL_BOTH: 'Thiếu mô tả lỗi và ảnh bằng chứng',
+  NA_REASON: 'Thiếu lý do N/A',
 }
 
 export function getMissingRequirement(rating: CriterionRating): MissingRequirement | null {

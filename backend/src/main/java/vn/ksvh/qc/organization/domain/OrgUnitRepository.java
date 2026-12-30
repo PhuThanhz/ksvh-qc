@@ -35,6 +35,9 @@ public interface OrgUnitRepository extends JpaRepository<OrgUnit, Long>, JpaSpec
     @Query("select u.id from OrgUnit u where u.storeManagerUserId = :userId or u.obmUserId = :userId")
     List<Long> findIdsManagedBy(@Param("userId") Long userId);
 
+    @Query("select u.id from OrgUnit u where lower(u.name) like :pattern or lower(u.code) like :pattern")
+    List<Long> findIdsByPattern(@Param("pattern") String pattern);
+
     @EntityGraph(attributePaths = "company")
     Optional<OrgUnit> findByCodeIgnoreCase(String code);
 

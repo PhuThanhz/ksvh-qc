@@ -44,6 +44,7 @@ public final class PermissionCodes {
     // Lỗi: xác nhận / khiếu nại, thẩm định, khắc phục, nghiệm thu
     public static final String FINDING_RESPOND = "finding:respond";
     public static final String FINDING_REVIEW_APPEAL = "finding:review-appeal";
+    public static final String FINDING_ASSIGN_REVIEWERS = "finding:assign-reviewers";
     public static final String FINDING_CONCLUDE_APPEAL = "finding:conclude-appeal";
     public static final String FINDING_REMEDIATE = "finding:remediate";
     public static final String FINDING_VERIFY = "finding:verify";

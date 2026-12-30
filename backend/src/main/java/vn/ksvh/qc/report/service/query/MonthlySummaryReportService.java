@@ -55,35 +55,45 @@ public class MonthlySummaryReportService {
                     COUNT(DISTINCT CASE WHEN i.inspection_type = 'Định kỳ' OR i.inspection_type = 'PERIODIC' THEN i.id END) as periodic_count,
                     COUNT(DISTINCT CASE WHEN i.inspection_type <> 'Định kỳ' AND i.inspection_type <> 'PERIODIC' THEN i.id END) as adhoc_count,
                     COUNT(DISTINCT CASE WHEN i.status = 'COMPLETED' THEN i.id END) as completed_count,
-                    COUNT(CASE WHEN it.result = 'PASS' THEN 1 END) as pass_items,
-                    COUNT(CASE WHEN it.result = 'FAIL' THEN 1 END) as fail_items,
-                    COUNT(DISTINCT f.id) as total_findings,
-                    COUNT(DISTINCT CASE WHEN upper(f.risk_level_code) = 'M1' THEN f.id END) as m1_count,
-                    COUNT(DISTINCT CASE WHEN upper(f.risk_level_code) = 'M2' THEN f.id END) as m2_count,
-                    COUNT(DISTINCT CASE WHEN upper(f.risk_level_code) = 'M3' THEN f.id END) as m3_count,
-                    COUNT(DISTINCT CASE WHEN upper(f.risk_level_code) = 'M4' THEN f.id END) as m4_count
+                    COALESCE(SUM(s.pass_weight), 0) as pass_weight,
+                    COALESCE(SUM(s.total_weight), 0) as total_weight,
+                    COALESCE(SUM(f.total), 0) as total_findings,
+                    COALESCE(SUM(f.m1), 0) as m1_count,
+                    COALESCE(SUM(f.m2), 0) as m2_count,
+                    COALESCE(SUM(f.m3), 0) as m3_count,
+                    COALESCE(SUM(f.m4), 0) as m4_count
                 FROM inspections i
                 JOIN org_units r ON i.restaurant_id = r.id
-                LEFT JOIN inspection_items it ON it.inspection_id = i.id
-                LEFT JOIN findings f ON f.inspection_id = i.id
-                WHERE i.created_at >= ?::timestamp AND i.created_at < ?::timestamp
-                """ + extraWhere + """
+                LEFT JOIN """ + ComplianceSql.SCORES_BY_INSPECTION + """
+                s ON s.inspection_id = i.id
+                LEFT JOIN (
+                    SELECT inspection_id, COUNT(*) AS total,
+                           COUNT(*) FILTER (WHERE upper(risk_level_code) = 'M1') AS m1,
+                           COUNT(*) FILTER (WHERE upper(risk_level_code) = 'M2') AS m2,
+                           COUNT(*) FILTER (WHERE upper(risk_level_code) = 'M3') AS m3,
+                           COUNT(*) FILTER (WHERE upper(risk_level_code) = 'M4') AS m4
+                    FROM findings WHERE status <> 'DISMISSED' GROUP BY inspection_id
+                ) f ON f.inspection_id = i.id
+                WHERE i.status IN """ + ComplianceSql.SUBMITTED + """
+                 AND i.created_at >= ?::timestamp AND i.created_at < ?::timestamp
+                """ + extraWhere + "\n" + """
                 GROUP BY to_char(coalesce(i.completed_at, i.submitted_at, i.created_at), 'YYYY-MM')
                 ORDER BY month_str ASC
                 """;
 
+        long[] weights = new long[2];
         List<MonthlySummaryItem> items = jdbc.query(sql, (rs, rowNum) -> {
-            long pass = rs.getLong("pass_items");
-            long fail = rs.getLong("fail_items");
-            long rated = pass + fail;
-            double compliance = rated > 0 ? (pass * 100.0 / rated) : 100.0;
+            long passWeight = rs.getLong("pass_weight");
+            long totalWeight = rs.getLong("total_weight");
+            weights[0] += passWeight;
+            weights[1] += totalWeight;
             return new MonthlySummaryItem(
                     rs.getString("month_str"),
                     rs.getLong("total_inspections"),
                     rs.getLong("periodic_count"),
                     rs.getLong("adhoc_count"),
                     rs.getLong("completed_count"),
-                    Math.round(compliance * 10.0) / 10.0,
+                    ComplianceSql.percentOrNull(passWeight, totalWeight),
                     rs.getLong("total_findings"),
                     rs.getLong("m1_count"),
                     rs.getLong("m2_count"),
@@ -94,7 +104,6 @@ public class MonthlySummaryReportService {
 
         long sumTotalIns = 0, sumPeriodic = 0, sumAdhoc = 0, sumCompleted = 0, sumFindings = 0;
         long sumM1 = 0, sumM2 = 0, sumM3 = 0, sumM4 = 0;
-        double sumCompliance = 0;
 
         for (MonthlySummaryItem it : items) {
             sumTotalIns += it.totalInspections();
@@ -106,13 +115,11 @@ public class MonthlySummaryReportService {
             sumM2 += it.m2Count();
             sumM3 += it.m3Count();
             sumM4 += it.m4Count();
-            sumCompliance += it.complianceRate();
         }
 
-        double avgCompliance = !items.isEmpty() ? (sumCompliance / items.size()) : 100.0;
         MonthlySummaryItem summary = new MonthlySummaryItem(
                 "TỔNG CỘNG", sumTotalIns, sumPeriodic, sumAdhoc, sumCompleted,
-                Math.round(avgCompliance * 10.0) / 10.0,
+                ComplianceSql.percentOrNull(weights[0], weights[1]),
                 sumFindings, sumM1, sumM2, sumM3, sumM4
         );
 
@@ -121,16 +128,15 @@ public class MonthlySummaryReportService {
 
     public byte[] exportMonthlySummaryExcel(ReportFilter filter) {
         MonthlySummaryReportResponse res = getMonthlySummary(filter);
-        List<MonthlySummaryItem> all = new ArrayList<>(res.items());
-        all.add(res.summary());
-
-        ExcelSheet<MonthlySummaryItem> sheet = ExcelSheet.of("Tổng hợp tháng", "BÁO CÁO TỔNG HỢP PHIẾU CHẤM THEO THÁNG", all)
+        ExcelSheet<MonthlySummaryItem> sheet = ExcelSheet.of("Tổng hợp tháng", "BÁO CÁO TỔNG HỢP PHIẾU CHẤM THEO THÁNG", res.items())
+                .logo()
+                .totalRow(res.summary())
                 .column("Tháng", 15, MonthlySummaryItem::month)
                 .column("Tổng số phiếu", 14, MonthlySummaryItem::totalInspections)
                 .column("Phiếu định kỳ", 14, MonthlySummaryItem::periodicCount)
                 .column("Phiếu đột xuất", 14, MonthlySummaryItem::adHocCount)
                 .column("Đã hoàn thành", 14, MonthlySummaryItem::completedCount)
-                .column("% Tuân thủ", 14, it -> it.complianceRate() + "%")
+                .column("% Tuân thủ", 14, it -> it.complianceRate() == null ? ComplianceSql.NOT_RATED : it.complianceRate() + "%")
                 .column("Tổng lỗi", 12, MonthlySummaryItem::totalFindings)
                 .column("Lỗi M1", 10, MonthlySummaryItem::m1Count)
                 .column("Lỗi M2", 10, MonthlySummaryItem::m2Count)

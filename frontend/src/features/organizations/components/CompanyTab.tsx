@@ -9,7 +9,7 @@ import { CompanyFormModal } from '@/features/organizations/components/CompanyFor
 import { CompanyTable } from '@/features/organizations/components/CompanyTable'
 import { useCompanies, useDeleteCompany } from '@/features/organizations/hooks/useOrganizations'
 import type { Company } from '@/features/organizations/organizations.types'
-import { useListParams } from '@/hooks/useListParams'
+import { NEWEST_FIRST, useListParams } from '@/hooks/useListParams'
 import { getErrorMessage } from '@/lib/http'
 
 interface CompanyFilters extends Record<string, unknown> {
@@ -23,7 +23,7 @@ export interface CompanyTabProps {
 }
 
 export function CompanyTab({ createOpen, onCreateClose }: CompanyTabProps = {}) {
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<CompanyFilters>()
+  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<CompanyFilters>(undefined, NEWEST_FIRST)
   const companies = useCompanies(params)
   const remove = useDeleteCompany()
   const confirm = useConfirm()
@@ -79,7 +79,7 @@ export function CompanyTab({ createOpen, onCreateClose }: CompanyTabProps = {}) 
 
       <CompanyTable
         data={companies.data}
-        loading={companies.isFetching}
+        loading={companies.isLoading || companies.isPlaceholderData}
         error={companies.error}
         onRetry={() => void companies.refetch()}
         params={params}

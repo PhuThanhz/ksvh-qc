@@ -5,6 +5,8 @@ public enum FindingEventAction {
     CREATED,
     CONFIRMED,
     APPEALED,
+    /** Trưởng nhóm / Quản lý KSVH mời thêm người thẩm định. */
+    APPEAL_REVIEWERS_ADDED,
     APPEAL_REVIEWED,
     APPEAL_MEETING,
     APPEAL_UPHELD,

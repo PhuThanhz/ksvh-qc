@@ -4,7 +4,6 @@ import { PageActionsContext } from '@/components/layout/pageActions'
 
 export interface PageContainerProps {
   title: string
-  subtitle?: ReactNode
   /**
    * Các nút công cụ nằm ở góc trên cao bên phải ngang hàng tiêu đề trang (VD: Xuất file Excel, Nhập từ Excel, Tải file mẫu...).
    */
@@ -18,7 +17,7 @@ export interface PageContainerProps {
 }
 
 /** Khung chuẩn của mọi trang /admin: tiêu đề trên ảnh nền, công cụ Excel góc trên cao, nút Thêm nằm dưới Bộ lọc. */
-export function PageContainer({ title, subtitle, headerExtra, extra, children }: PageContainerProps) {
+export function PageContainer({ title, headerExtra, extra, children }: PageContainerProps) {
   useEffect(() => {
     document.title = `${title} · KSVH QC`
   }, [title])
@@ -52,21 +51,6 @@ export function PageContainer({ title, subtitle, headerExtra, extra, children }:
               >
                 {title}
               </Typography.Title>
-              {subtitle && (
-                <Typography.Text
-                  className="page-subtitle"
-                  style={{
-                    color: 'rgba(255, 255, 255, 0.88)',
-                    fontWeight: 500,
-                    fontSize: 13.5,
-                    marginTop: 4,
-                    display: 'block',
-                    textShadow: '0 1px 2px rgba(0, 0, 0, 0.18)',
-                  }}
-                >
-                  {subtitle}
-                </Typography.Text>
-              )}
             </div>
             {(Boolean(headerExtra) || showInlineExtra) && (
               <Flex

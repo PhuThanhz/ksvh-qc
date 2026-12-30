@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
-/** Một dòng lịch sử thao tác trên lỗi. Chỉ thêm mới, không sửa/xoá. */
+/** Lịch sử thao tác trên lỗi, với mốc gửi thông báo cho sự kiện quá hạn. */
 @Entity
 @Table(name = "finding_events")
 @Getter
@@ -40,6 +40,13 @@ public class FindingEvent {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Column(name = "overdue_notified_at")
+    private Instant overdueNotifiedAt;
+
+    public void markOverdueNotified(Instant now) {
+        overdueNotifiedAt = now;
+    }
 
     public FindingEvent(Long findingId, FindingEventAction action, FindingStatus fromStatus, FindingStatus toStatus,
                         Long actorId, String note, Instant createdAt) {
