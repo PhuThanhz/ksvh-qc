@@ -31,7 +31,7 @@ export interface OrgUnitFormModalProps {
 export function OrgUnitFormModal({ open, unit, onClose }: OrgUnitFormModalProps) {
   const notify = useNotify()
   const save = useSaveOrgUnit()
-  const companies = useCompanies({ page: 0, size: COMPANY_OPTIONS_SIZE, active: true })
+  const companies = useCompanies({ page: 0, size: COMPANY_OPTIONS_SIZE, active: true }, open)
   const { control, handleSubmit, reset, setError, setValue } = useForm<OrgUnitFormValues>({
     resolver: zodResolver(orgUnitSchema),
     defaultValues: EMPTY_ORG_UNIT,

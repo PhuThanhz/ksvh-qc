@@ -32,11 +32,11 @@ describe('FindingActionModal', () => {
   it('nghiệm thu chưa đạt bắt buộc nhập lý do', async () => {
     show('VERIFY', 'PENDING_VERIFICATION')
     expect(screen.queryByText('Khắc phục chưa đạt:')).toBeNull()
-    fireEvent.click(screen.getByLabelText('Chưa đạt: trả về Cửa hàng trưởng xem lại'))
+    fireEvent.click(screen.getByRole('radio', { name: /Chưa đạt/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Lưu kết quả' }))
     expect(await screen.findByText('Nhập lý do chưa đạt')).toBeTruthy()
     expect(verify).not.toHaveBeenCalled()
-    fireEvent.change(screen.getByLabelText('Nhận xét'), { target: { value: 'Sàn vẫn ẩm' } })
+    fireEvent.change(screen.getByLabelText('Lý do chưa đạt'), { target: { value: 'Sàn vẫn ẩm' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu kết quả' }))
     await waitFor(() => expect(verify).toHaveBeenCalledWith({ id: 7, body: { passed: false, comment: 'Sàn vẫn ẩm' } }))
   })
@@ -55,8 +55,15 @@ describe('FindingActionModal', () => {
     expect(screen.queryByLabelText('Cách phòng tái diễn')).toBeNull()
   })
 
-  it('nghiệm thu đạt thì không bắt buộc nhận xét', async () => {
-    show('VERIFY', 'PENDING_VERIFICATION')
+  it('phải chọn kết quả; đạt thì không bắt buộc nhận xét', async () => {
+    show('VERIFY', 'PENDING_VERIFICATION', { evidenceUrls: 'a.jpg', remediationEvidenceUrls: 'b.jpg', remediationNote: 'Đã lau khô' })
+    expect(screen.getByAltText('Lúc phát hiện, ảnh 1')).toBeTruthy()
+    expect(screen.getByAltText('Sau khắc phục, ảnh 1')).toBeTruthy()
+    expect(screen.getByText('Đã lau khô')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu kết quả' }))
+    expect(await screen.findByText('Chọn Đạt hoặc Chưa đạt')).toBeTruthy()
+    expect(verify).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('radio', { name: 'Đạt' }))
     fireEvent.click(screen.getByRole('button', { name: 'Lưu kết quả' }))
     await waitFor(() => expect(verify).toHaveBeenCalled())
   })

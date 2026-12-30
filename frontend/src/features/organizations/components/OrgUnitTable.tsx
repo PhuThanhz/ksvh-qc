@@ -1,6 +1,7 @@
 import { EnvironmentOutlined } from '@ant-design/icons'
 import { Flex, Grid, Tooltip, Typography } from 'antd'
 import { ClampText } from '@/components/data-display/ClampText'
+import { COMPACT_TABLE_WIDTH } from '@/components/data-display/compactColumns'
 import { DataTable, type DataTableProps } from '@/components/data-display/DataTable'
 import { MobileRecordCard } from '@/components/data-display/MobileRecordCard'
 import { TableActions } from '@/components/data-display/TableActions'
@@ -14,6 +15,7 @@ import {
   type OrgUnitType,
 } from '@/features/organizations/organizations.types'
 import { PERMISSIONS } from '@/permissions'
+import { formatDateTime } from '@/utils/format-date'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
 
 type OrgUnitTableProps = Omit<DataTableProps<OrgUnit>, 'columns' | 'rowKey'> & {
@@ -51,8 +53,8 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, ...props 
       key: 'code',
       sorter: true,
       width: 130,
-      // iPad dọc: mã chuyển xuống dòng phụ dưới tên
-      responsive: ['lg' as const],
+      // iPad: mã chuyển xuống dòng phụ dưới tên
+      responsive: ['xl' as const],
       render: (code: string) => <span className="cell-nowrap">{code}</span>,
     },
     {
@@ -64,7 +66,7 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, ...props 
         <Flex vertical >
           <span className="cell-title-link" onClick={() => onView(row)} title="Nhấp để xem chi tiết">{name}</span>
           <Typography.Text type="secondary" ellipsis={{ tooltip: row.address ?? undefined }}>
-            {[!screens.lg && row.code, row.address].filter(Boolean).join(' · ')}
+            {[!screens.xl && row.code, row.address].filter(Boolean).join(' · ')}
           </Typography.Text>
         </Flex>
       ),
@@ -74,7 +76,7 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, ...props 
       dataIndex: 'unitType',
       key: 'unitType',
       sorter: true,
-      width: 125,
+      width: screens.xl ? 125 : 115,
       render: (t: OrgUnitType, row: OrgUnit) => (
         <Flex vertical gap={2} align="flex-start">
           <Tooltip title={onFilterType ? `Nhấp để lọc riêng ${ORG_UNIT_TYPE_LABEL[t].toLowerCase()}` : undefined}>
@@ -91,13 +93,14 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, ...props 
       dataIndex: 'companyName',
       key: 'companyName',
       sorter: true,
-      // iPad dọc: nhường chỗ cho vị trí và trạng thái, công ty xem ở chi tiết
-      responsive: ['lg' as const],
-      width: 450,
+      // iPad: nhường chỗ cho vị trí và trạng thái, công ty xem ở chi tiết
+      responsive: ['xl' as const],
+      width: 300,
       render: (v: string) => <ClampText text={v} minWidth={145} />,
     },
-    { title: 'Vị trí check-in', key: 'checkinRadiusM', sorter: true, width: 165, render: (_: unknown, row: OrgUnit) => <CheckinLocation unit={row} /> },
-    { title: 'Trạng thái', dataIndex: 'active', key: 'active', sorter: true, width: 170, render: (active: boolean) => <ActiveBadge active={active} /> },
+    { title: 'Vị trí check-in', key: 'checkinRadiusM', sorter: true, width: screens.xl ? 165 : 145, render: (_: unknown, row: OrgUnit) => <CheckinLocation unit={row} /> },
+    { title: 'Trạng thái', dataIndex: 'active', key: 'active', sorter: true, width: 155, render: (active: boolean) => <ActiveBadge active={active} /> },
+    { title: 'Cập nhật lần cuối', dataIndex: 'updatedAt', key: 'updatedAt', sorter: true, responsive: ['xl' as const], width: 185, render: formatDateTime },
     {
       title: 'Thao tác',
       key: 'actions',
@@ -132,6 +135,7 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, ...props 
           meta={[
             { label: 'Loại', value: <OrgUnitTypeTag type={row.unitType} /> },
             { label: 'Công ty', value: row.companyName },
+            { label: 'Cập nhật lần cuối', value: formatDateTime(row.updatedAt) },
             ...(row.unitType === 'RESTAURANT'
               ? [
                   {
@@ -156,7 +160,7 @@ export function OrgUnitTable({ onView, onEdit, onDelete, onFilterType, ...props 
       )}
       // Nhà hàng dùng ngưỡng nâng mức riêng: vạch cam ở mép trái dòng để dễ nhận ra khi lướt bảng
       rowClassName={(u: OrgUnit) => (u.unitType === 'RESTAURANT' && hasEscalationOverride(u) ? 'row--custom-escalation' : '')}
-      scroll={{ x: screens.lg ? 1690 : 800 }}
+      scroll={{ x: screens.xl ? 1480 : COMPACT_TABLE_WIDTH }}
       columns={columns}
     />
   )

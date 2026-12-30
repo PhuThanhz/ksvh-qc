@@ -54,7 +54,7 @@ export function CriterionFormModal({
   const notify = useNotify()
   const qc = useQueryClient()
   const save = useSaveCriterion()
-  const allCriteria = useCriteriaList({ page: 0, size: 200 })
+  const allCriteria = useCriteriaList({ page: 0, size: 200 }, open)
 
   const [modeOverride, setModeOverride] = useState<'single' | 'batch' | null>(null)
   const [excelOpen, setExcelOpen] = useState(false)
@@ -163,7 +163,6 @@ export function CriterionFormModal({
         open={open}
         onClose={handleClose}
         fit
-        pinTop={!criterion}
         form="wide"
         maskClosable={false}
         closeText="Huỷ"

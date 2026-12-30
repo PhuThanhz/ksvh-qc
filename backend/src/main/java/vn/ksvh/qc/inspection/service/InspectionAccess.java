@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import vn.ksvh.qc.inspection.domain.Finding;
+import vn.ksvh.qc.inspection.domain.FindingStatus;
 import vn.ksvh.qc.inspection.domain.Inspection;
 import vn.ksvh.qc.inspection.domain.InspectionKind;
 import vn.ksvh.qc.inspection.domain.InspectionRepository;
@@ -16,8 +17,10 @@ import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.error.NotFoundException;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Kiểm tra quyền truy cập phiếu chấm và lỗi vi phạm:
@@ -29,6 +32,10 @@ import java.util.Objects;
 public class InspectionAccess {
 
     private static final String DENIED = "Bạn không có quyền với dữ liệu này";
+
+    /** Lỗi chưa xử lý xong (chưa đóng, chưa bỏ). */
+    public static final Set<FindingStatus> OPEN_FINDING_STATUSES =
+            EnumSet.complementOf(EnumSet.of(FindingStatus.CLOSED, FindingStatus.DISMISSED));
 
     private final OrgUnitLookupApi orgUnitLookupApi;
     private final InspectionRepository inspectionRepository;
@@ -97,12 +104,23 @@ public class InspectionAccess {
     }
 
     /**
+     * Xem chi tiết một lỗi: như quyền xem phiếu, thêm Chuyên viên có phiếu (chưa huỷ) tại nhà hàng đó được xem
+     * lỗi còn tồn đọng do người khác ghi nhận. Chỉ để xem; nghiệm thu vẫn theo {@link #requireVerifier}.
+     */
+    public void requireFindingRead(Finding finding, Inspection inspection, CurrentUser user) {
+        if (OPEN_FINDING_STATUSES.contains(finding.getStatus()) && hasInspectionAt(finding.getRestaurantId(), user)) {
+            return;
+        }
+        requireRead(inspection, user);
+    }
+
+    /**
      * Hồ sơ rủi ro của nhà hàng: người xem toàn hệ thống / báo cáo, CHT và OBM phụ trách,
      * hoặc Chuyên viên có phiếu (chưa huỷ) được giao tại nhà hàng đó.
      */
     public void requireRestaurantRead(Long restaurantId, CurrentUser user) {
         if (canReadAll(user) || user.has(PermissionCodes.REPORT_READ) || managesRestaurant(restaurantId, user)
-                || inspectionRepository.existsByRestaurantIdAndInspectorIdAndStatusNot(restaurantId, user.id(), InspectionStatus.CANCELLED)) {
+                || hasInspectionAt(restaurantId, user)) {
             return;
         }
         throw new BusinessException(ErrorCode.ACCESS_DENIED, DENIED);
@@ -128,6 +146,10 @@ public class InspectionAccess {
         if (!canReadAll(user) && !isInspector(inspection, user)) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED, "Bạn không phải Chuyên viên phụ trách phiếu này");
         }
+    }
+
+    private boolean hasInspectionAt(Long restaurantId, CurrentUser user) {
+        return inspectionRepository.existsByRestaurantIdAndInspectorIdAndStatusNot(restaurantId, user.id(), InspectionStatus.CANCELLED);
     }
 
     private boolean isInspector(Inspection inspection, CurrentUser user) {

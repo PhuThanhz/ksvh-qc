@@ -231,9 +231,9 @@
 }
 
 /* Trang ít thông tin: tấm trượt co theo nội dung, tối đa gần hết màn hình */
-.detail-drawer--fit .ant-drawer-content-wrapper { max-height: calc(100vh / var(--app-zoom) - 24px); }
+.detail-drawer--fit .ant-drawer-content-wrapper { max-height: calc(100vh / var(--app-zoom) - 24px - var(--safe-top)); }
 .detail-drawer--fit .ant-drawer-section,
-.detail-drawer--fit .ant-drawer-content { max-height: calc(100vh / var(--app-zoom) - 24px); }
+.detail-drawer--fit .ant-drawer-content { max-height: calc(100vh / var(--app-zoom) - 24px - var(--safe-top)); }
 .detail-drawer--fit .ant-drawer-body { flex: 0 1 auto !important; }
 
 /* ==========================================================================

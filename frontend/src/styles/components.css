@@ -64,7 +64,7 @@
 .ant-modal-close { top: 16px !important; inset-inline-end: 16px !important; }
 .ant-modal-body {
   padding: 20px 24px 4px !important;
-  max-height: calc(100vh / var(--app-zoom) - 200px);
+  max-height: calc(100vh / var(--app-zoom) - 200px - var(--safe-top));
   overflow-y: auto;
 }
 .ant-modal-footer {
@@ -81,16 +81,6 @@
 .ant-modal .ant-form-vertical .ant-form-item-label > label { font-size: 13px; font-weight: 500; color: #334155; }
 .ant-modal .ant-form-item-extra { font-size: 12px; line-height: 1.5; margin-top: 4px; }
 .ant-modal .ant-divider-horizontal.ant-divider-with-text { margin: 4px 0 16px; font-size: 13.5px; font-weight: 600; color: #1e293b; }
-
-.ant-notification-notice {
-  background: #ffffff !important;
-  border-radius: 14px !important;
-  padding: 16px 20px !important;
-  border: 0.5px solid var(--app-border) !important;
-  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.15) !important;
-}
-.ant-notification-notice-message, .ant-notification-notice-title { font-size: 14.5px !important; font-weight: 600 !important; color: #0f172a !important; }
-.ant-notification-notice-icon { font-size: 18px !important; margin-top: 2px !important; }
 
 /* Focus thấy rõ khi dùng bàn phím (không vẽ viền xanh bao quanh khung modal/drawer/container tabindex=-1) */
 :focus-visible {
@@ -159,12 +149,13 @@
     border-radius: 0 !important;
     display: flex !important;
     flex-direction: column !important;
-    padding: 0 !important;
+    padding: var(--safe-top) 0 0 !important;
   }
+  .ant-modal:not(.ant-modal-confirm, .sheet-modal, .avatar-viewer) .ant-modal-close { top: calc(16px + var(--safe-top)) !important; }
   .ant-modal:not(.ant-modal-confirm, .sheet-modal, .avatar-viewer) .ant-modal-body {
     flex: 1 1 auto !important;
     overflow-y: auto !important;
-    max-height: calc(100dvh / var(--app-zoom) - 120px) !important;
+    max-height: calc(100dvh / var(--app-zoom) - 120px - var(--safe-top)) !important;
   }
   .ant-modal:not(.ant-modal-confirm, .sheet-modal, .avatar-viewer) .ant-modal-footer {
     position: sticky !important;

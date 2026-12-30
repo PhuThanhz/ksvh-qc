@@ -76,7 +76,8 @@ export function MonthlySummaryTab() {
       dataIndex: 'complianceRate',
       key: 'complianceRate',
       align: 'right',
-      render: (v: number) => <b style={{ color: v >= 85 ? '#52c41a' : v >= 70 ? '#fa8c16' : '#ff4d4f' }}>{formatDecimal(v)}%</b>,
+      render: (v: number | null) =>
+        v == null ? '—' : <b style={{ color: v >= 85 ? '#52c41a' : v >= 70 ? '#fa8c16' : '#ff4d4f' }}>{formatDecimal(v)}%</b>,
     },
     { title: 'Tổng lỗi', dataIndex: 'totalFindings', key: 'totalFindings', align: 'right' },
     { title: 'Lỗi M1', dataIndex: 'm1Count', key: 'm1Count', align: 'right' },
@@ -123,7 +124,7 @@ export function MonthlySummaryTab() {
           label="Tuân thủ trung bình"
           value={summary?.complianceRate != null ? `${formatDecimal(summary.complianceRate)}%` : '—'}
           icon={<CheckCircleOutlined />}
-          tone={summary && summary.complianceRate >= 85 ? 'good' : 'warning'}
+          tone={summary?.complianceRate == null ? 'neutral' : summary.complianceRate >= 85 ? 'good' : 'warning'}
           loading={isLoading}
           footnote="Mục tiêu từ 85%"
         />
@@ -177,9 +178,13 @@ export function MonthlySummaryTab() {
                   <Table.Summary.Cell index={3} align="right">{summary.adHocCount}</Table.Summary.Cell>
                   <Table.Summary.Cell index={4} align="right">{summary.completedCount}</Table.Summary.Cell>
                   <Table.Summary.Cell index={5} align="right">
-                    <b style={{ color: summary.complianceRate >= 85 ? '#52c41a' : '#fa8c16' }}>
-                      {formatDecimal(summary.complianceRate)}%
-                    </b>
+                    {summary.complianceRate == null ? (
+                      '—'
+                    ) : (
+                      <b style={{ color: summary.complianceRate >= 85 ? '#52c41a' : '#fa8c16' }}>
+                        {formatDecimal(summary.complianceRate)}%
+                      </b>
+                    )}
                   </Table.Summary.Cell>
                   <Table.Summary.Cell index={6} align="right">{summary.totalFindings}</Table.Summary.Cell>
                   <Table.Summary.Cell index={7} align="right">{summary.m1Count}</Table.Summary.Cell>

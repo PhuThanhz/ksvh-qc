@@ -14,6 +14,7 @@ import vn.ksvh.qc.inspection.service.InspectionAccess;
 import vn.ksvh.qc.organization.api.OrgUnitLookupApi;
 import vn.ksvh.qc.organization.api.OrgUnitRef;
 import vn.ksvh.qc.security.CurrentUser;
+import vn.ksvh.qc.shared.error.NotFoundException;
 import vn.ksvh.qc.shared.util.BusinessDates;
 import vn.ksvh.qc.shared.web.PageResponse;
 import vn.ksvh.qc.shared.web.SortKeys;
@@ -81,11 +82,33 @@ public class FindingQueryService {
         }
 
         var page = SORT_KEYS.search(spec, pageable, findingRepository::findAll);
+        return PageResponse.of(page, mapper(page.getContent()));
+    }
 
-        var resIds = page.getContent().stream().map(Finding::getRestaurantId).distinct().toList();
-        var critIds = page.getContent().stream().map(Finding::getCriterionId).distinct().toList();
-        var insIds = page.getContent().stream().map(Finding::getInspectionId).distinct().toList();
-        var findingIds = page.getContent().stream().map(Finding::getId).toList();
+    /**
+     * Lỗi chưa xử lý xong của nhà hàng từ các phiếu khác, do bất kỳ ai ghi nhận: Chuyên viên cần biết đủ khi tới chấm,
+     * nên quyền xét theo phiếu đang mở chứ không theo người ghi lỗi.
+     */
+    public List<FindingResponse> listPriorFindings(Long inspectionId, CurrentUser user) {
+        Inspection inspection = inspectionRepository.findById(inspectionId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu kiểm tra"));
+        access.requireRead(inspection, user);
+        List<Finding> findings = findingRepository
+                .findByRestaurantIdAndStatusIn(inspection.getRestaurantId(), InspectionAccess.OPEN_FINDING_STATUSES).stream()
+                .filter(f -> !f.getInspectionId().equals(inspectionId))
+                .sorted(Comparator.comparing(Finding::getRiskLevelCode, Comparator.nullsFirst(Comparator.naturalOrder())).reversed()
+                        .thenComparing(Finding::getDeadlineDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Finding::getId))
+                .toList();
+        return findings.stream().map(mapper(findings)).toList();
+    }
+
+    /** Nạp sẵn mọi dữ liệu liên quan của danh sách trong vài truy vấn, tránh truy vấn lặp theo từng lỗi. */
+    private Function<Finding, FindingResponse> mapper(List<Finding> list) {
+        var resIds = list.stream().map(Finding::getRestaurantId).distinct().toList();
+        var critIds = list.stream().map(Finding::getCriterionId).distinct().toList();
+        var insIds = list.stream().map(Finding::getInspectionId).distinct().toList();
+        var findingIds = list.stream().map(Finding::getId).toList();
 
         List<AppealReview> allReviews = appealReviewRepository.findByFindingIdIn(findingIds);
         Map<Long, List<AppealReview>> reviewsByFinding = allReviews.stream()
@@ -97,7 +120,7 @@ public class FindingQueryService {
                 .collect(Collectors.toMap(Inspection::getId, Function.identity()));
 
         var userIds = Stream.of(
-                        page.getContent().stream().flatMap(f -> Stream.of(f.getVerifiedBy(), f.getAppealConcludedBy())),
+                        list.stream().flatMap(f -> Stream.of(f.getVerifiedBy(), f.getAppealConcludedBy())),
                         allReviews.stream().map(AppealReview::getReviewerId),
                         inspections.values().stream().map(Inspection::getInspectorId),
                         restaurants.values().stream().flatMap(r -> Stream.of(r.storeManagerUserId(), r.obmUserId()))
@@ -109,7 +132,7 @@ public class FindingQueryService {
 
         Map<Long, UserSummary> users = userAccountApi.findSummaries(userIds);
 
-        return PageResponse.of(page, f -> {
+        return f -> {
             OrgUnitRef r = restaurants.get(f.getRestaurantId());
             CriterionRef c = criteria.get(f.getCriterionId());
             Inspection ins = inspections.get(f.getInspectionId());
@@ -135,7 +158,7 @@ public class FindingQueryService {
                     r != null ? FindingLifecycle.nameOf(users, r.obmUserId()) : null,
                     FindingLifecycle.avatarsOf(users, f, ins, r)
             );
-        });
+        };
     }
 
     private Specification<Finding> focusSpec(FindingFocus focus) {
@@ -157,7 +180,7 @@ public class FindingQueryService {
 
     public FindingResponse get(Long id, CurrentUser user) {
         Finding f = lifecycle.load(id);
-        access.requireRead(lifecycle.inspectionOf(f), user);
+        access.requireFindingRead(f, lifecycle.inspectionOf(f), user);
         return lifecycle.toResponse(f);
     }
 

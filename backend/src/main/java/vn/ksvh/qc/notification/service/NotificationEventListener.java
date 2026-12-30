@@ -74,9 +74,14 @@ public class NotificationEventListener {
     @Transactional
     public void onPlanSubmitted(PlanSubmittedEvent event) {
         log.info("Handling PlanSubmittedEvent: planId={}", event.planId());
-        List<Long> managers = getActiveUserIdsWithRoles(List.of(RoleCodes.KSVH_MANAGER, RoleCodes.KSVH_LEAD));
+        // Chỉ báo người duyệt được; người vừa gửi không cần nhận lại tin của chính mình.
+        List<Long> approvers = getActiveUserIdsWithRoles(List.of(RoleCodes.KSVH_MANAGER, RoleCodes.KSVH_LEAD)).stream()
+                .filter(id -> !Objects.equals(id, event.createdBy()))
+                .filter(id -> userAccountApi.findById(id)
+                        .map(a -> a.permissions().contains(PermissionCodes.PLAN_APPROVE)).orElse(false))
+                .toList();
         notificationService.createBatch(
-                managers,
+                approvers,
                 NotificationType.PLAN_SUBMITTED,
                 "Kế hoạch kiểm tra mới chờ duyệt",
                 "Kế hoạch " + event.planCode() + " - " + event.title() + " đã được gửi duyệt bởi " + event.createdByName(),

@@ -37,7 +37,8 @@ public class Notification {
     @Column(name = "read_at")
     private Instant readAt;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    /** Giờ của sự kiện mới nhất: gộp thêm tin thì cập nhật lại để thông báo nổi lên đầu danh sách. */
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
     public Notification(Long userId, NotificationType type, String title, String body, String link) {

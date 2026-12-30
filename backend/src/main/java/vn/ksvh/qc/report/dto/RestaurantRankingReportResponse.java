@@ -13,7 +13,8 @@ public record RestaurantRankingReportResponse(
             String storeManagerName,
             long inspectionCount,
             double averageScore,
-            double complianceRate,
+            /** null khi trong kỳ chưa có phiếu đã nộp nào có tiêu chí được chấm. */
+            Double complianceRate,
             long openFindingsCount,
             long m1Count,
             long m2Count,

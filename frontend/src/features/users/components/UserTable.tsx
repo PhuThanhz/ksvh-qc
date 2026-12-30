@@ -32,7 +32,13 @@ export function UserTable({ roleName, onView, onEdit, onDelete, onResetPassword,
     <DataTable<User>
       {...props}
       rowKey="id"
-      scroll={{ x: 1475 }}
+      scroll={{ x: 1510 }}
+      compact={{
+        main: 'fullName',
+        hide: ['index', 'username', 'email', 'lastLoginAt', 'updatedAt'],
+        sub: (u) => [u.username, u.online ? 'Đang trực tuyến' : null].filter(Boolean).join(' · '),
+        widths: { roles: 200, active: 150 },
+      }}
       mobileRender={(u) => (
         <MobileRecordCard
           code={<span className="code-tag--blue">{u.username}</span>}
@@ -55,6 +61,7 @@ export function UserTable({ roleName, onView, onEdit, onDelete, onResetPassword,
             },
             { label: 'Trạng thái kết nối', value: u.online ? 'Đang trực tuyến' : 'Ngoại tuyến' },
             { label: 'Đăng nhập gần nhất', value: u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Chưa đăng nhập' },
+            { label: 'Cập nhật lần cuối', value: formatDateTime(u.updatedAt) },
           ]}
           actions={
             <TableActions
@@ -160,7 +167,7 @@ export function UserTable({ roleName, onView, onEdit, onDelete, onResetPassword,
             return <Typography.Text type="secondary" style={{ fontSize: 12 }}>Chưa đăng nhập</Typography.Text>
           },
         },
-        { title: 'Thời gian khởi tạo', dataIndex: 'createdAt', key: 'createdAt', sorter: true, width: 150, render: formatDateTime },
+        { title: 'Cập nhật lần cuối', dataIndex: 'updatedAt', key: 'updatedAt', sorter: true, width: 185, render: formatDateTime },
         {
           title: 'Thao tác',
           key: 'actions',

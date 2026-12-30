@@ -10,7 +10,7 @@ import { JobTitleFormModal } from '@/features/employees/components/JobTitleFormM
 import { JobTitleTable } from '@/features/employees/components/JobTitleTable'
 import type { JobTitle } from '@/features/employees/employees.types'
 import { useDeleteJobTitle, useJobTitles } from '@/features/employees/hooks/useJobTitles'
-import { useListParams } from '@/hooks/useListParams'
+import { NEWEST_FIRST, useListParams } from '@/hooks/useListParams'
 import { getErrorMessage } from '@/lib/http'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
 
@@ -21,7 +21,7 @@ interface JobTitleFilters extends Record<string, unknown> {
 
 /** Danh mục chức danh (docs/DOMAIN_SPEC.md §3, danh mục 3). */
 export function JobTitlePage() {
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<JobTitleFilters>()
+  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<JobTitleFilters>(undefined, NEWEST_FIRST)
   const titles = useJobTitles(params)
   const remove = useDeleteJobTitle()
   const confirm = useConfirm()
@@ -86,7 +86,7 @@ export function JobTitlePage() {
         </AdvancedFilter>
         <JobTitleTable
           data={titles.data}
-          loading={titles.isFetching}
+          loading={titles.isLoading || titles.isPlaceholderData}
           error={titles.error}
           onRetry={() => void titles.refetch()}
           params={params}

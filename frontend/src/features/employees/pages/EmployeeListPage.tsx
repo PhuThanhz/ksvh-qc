@@ -11,7 +11,7 @@ import type { Employee } from '@/features/employees/employees.types'
 import { useDeleteEmployee, useEmployees } from '@/features/employees/hooks/useEmployees'
 import { OrgUnitPicker } from '@/features/organizations'
 import { useConfirm } from '@/hooks/useConfirm'
-import { useListParams } from '@/hooks/useListParams'
+import { NEWEST_FIRST, useListParams } from '@/hooks/useListParams'
 import { useNotify } from '@/hooks/useNotify'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
 import { EmployeeExcelActions } from '@/features/employees/components/EmployeeExcelActions'
@@ -24,7 +24,7 @@ interface EmployeeFilters extends Record<string, unknown> {
 }
 
 export function EmployeeListPage() {
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<EmployeeFilters>()
+  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<EmployeeFilters>(undefined, NEWEST_FIRST)
   const employees = useEmployees(params)
   const remove = useDeleteEmployee()
   const confirm = useConfirm()
@@ -118,7 +118,7 @@ export function EmployeeListPage() {
         </AdvancedFilter>
         <EmployeeTable
           data={employees.data}
-          loading={employees.isFetching}
+          loading={employees.isLoading || employees.isPlaceholderData}
           error={employees.error}
           onRetry={() => void employees.refetch()}
           params={params}

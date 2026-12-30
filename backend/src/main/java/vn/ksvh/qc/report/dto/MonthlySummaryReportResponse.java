@@ -12,7 +12,8 @@ public record MonthlySummaryReportResponse(
             long periodicCount,
             long adHocCount,
             long completedCount,
-            double complianceRate,
+            /** null khi trong tháng chưa có tiêu chí nào được chấm ở phiếu đã nộp. */
+            Double complianceRate,
             long totalFindings,
             long m1Count,
             long m2Count,

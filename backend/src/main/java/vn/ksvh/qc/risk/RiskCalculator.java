@@ -9,9 +9,8 @@ import java.util.List;
 /**
  * Tính điểm rủi ro theo DOMAIN_SPEC §6 cho cặp (nhà hàng, tiêu chí). Logic thuần, không truy cập DB.
  * <p>
- * GIẢ ĐỊNH chờ Phòng KSVH xác nhận (§8 Q3): kỳ đếm cuốn theo THÁNG DƯƠNG LỊCH – kỳ 6 tháng tính tại tháng 8
+ * Đã chốt 21/12/2026 (§8 Q3): kỳ đếm cuốn theo THÁNG DƯƠNG LỊCH – kỳ 6 tháng tính tại tháng 8
  * gồm tháng 3..8 (đúng ví dụ TC-1). Kỳ hạ mức cũng đếm theo tháng dương lịch trọn vẹn không lỗi.
- * Đổi giả định chỉ cần sửa {@link #periodStart} và {@link #cleanMonthsBetween}.
  */
 public final class RiskCalculator {
 

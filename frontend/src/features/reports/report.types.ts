@@ -13,7 +13,8 @@ export interface MonthlySummaryItem {
   periodicCount: number
   adHocCount: number
   completedCount: number
-  complianceRate: number
+  /** null khi trong tháng chưa có tiêu chí nào được chấm ở phiếu đã nộp. */
+  complianceRate: number | null
   totalFindings: number
   m1Count: number
   m2Count: number
@@ -34,7 +35,8 @@ export interface RestaurantRankingItem {
   storeManagerName?: string
   inspectionCount: number
   averageScore: number
-  complianceRate: number
+  /** null khi trong kỳ chưa có phiếu đã nộp nào được chấm. */
+  complianceRate: number | null
   openFindingsCount: number
   m1Count: number
   m2Count: number

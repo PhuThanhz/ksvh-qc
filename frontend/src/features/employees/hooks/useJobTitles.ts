@@ -1,15 +1,16 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { employeeKeys, jobTitleKeys } from '@/features/employees/api/employees.keys'
 import { jobTitlesApi } from '@/features/employees/api/job-titles.api'
 import type { JobTitleListParams, JobTitlePayload } from '@/features/employees/employees.types'
 import type { Id } from '@/types/common.types'
 
+export const jobTitlesQuery = (params: JobTitleListParams) => queryOptions({
+  queryKey: jobTitleKeys.list(params),
+  queryFn: () => jobTitlesApi.list(params),
+})
+
 export function useJobTitles(params: JobTitleListParams) {
-  return useQuery({
-    queryKey: jobTitleKeys.list(params),
-    queryFn: () => jobTitlesApi.list(params),
-    placeholderData: keepPreviousData,
-  })
+  return useQuery({ ...jobTitlesQuery(params), placeholderData: keepPreviousData })
 }
 
 /** Đổi danh mục thì tên chức danh trong hồ sơ nhân viên cũng đổi theo. */

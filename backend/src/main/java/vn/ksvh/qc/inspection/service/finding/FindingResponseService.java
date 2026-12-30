@@ -24,6 +24,8 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -46,8 +48,7 @@ public class FindingResponseService {
         Finding f = lifecycle.load(id);
         access.requireStoreManager(f.getRestaurantId(), user);
         lifecycle.requireStatus(f, "Lỗi này không ở trạng thái chờ xác nhận", FindingStatus.OPEN);
-        lifecycle.transition(f, FindingStatus.CONFIRMED, FindingEventAction.CONFIRMED, user, null);
-        lifecycle.addOccurrenceOnce(f, OccurrenceSource.CONFIRMED);
+        confirmOpen(f, null, user);
         return lifecycle.save(f);
     }
 
@@ -56,7 +57,8 @@ public class FindingResponseService {
         if (ids == null || ids.isEmpty()) {
             return 0;
         }
-        List<Finding> findings = lifecycle.loadAll(ids);
+        // Theo thứ tự phát sinh: các lỗi cùng tiêu chí xác nhận chung một đợt phải đếm lần 1, 2, 3…
+        List<Finding> findings = lifecycle.loadAll(ids).stream().sorted(Comparator.comparing(Finding::getId)).toList();
         Set<Long> checkedRestaurants = new HashSet<>();
         int count = 0;
         for (Finding f : findings) {
@@ -64,8 +66,7 @@ public class FindingResponseService {
                 access.requireStoreManager(f.getRestaurantId(), user);
             }
             if (f.getStatus() == FindingStatus.OPEN) {
-                lifecycle.transition(f, FindingStatus.CONFIRMED, FindingEventAction.CONFIRMED, user, note);
-                lifecycle.addOccurrenceOnce(f, OccurrenceSource.CONFIRMED);
+                confirmOpen(f, note, user);
                 count++;
             }
         }
@@ -73,6 +74,40 @@ public class FindingResponseService {
             lifecycle.flushAll();
         }
         return count;
+    }
+
+    private void confirmOpen(Finding f, String note, CurrentUser user) {
+        String oldLevel = f.getRiskLevelCode();
+        int oldScore = f.getCalculatedScore();
+        int oldDays = f.getRemediationDays();
+        String riskNote = null;
+        if (lifecycle.addOccurrenceOnce(f, OccurrenceSource.CONFIRMED)) {
+            f.setDeadlineDate(deadlineAfterConfirm(f, oldDays));
+            if (f.getCalculatedScore() != oldScore || !f.getRiskLevelCode().equals(oldLevel)) {
+                riskNote = "Tính lại rủi ro khi ghi nhận: %d điểm (%s) → %d điểm (%s). Hạn khắc phục: %s".formatted(
+                        oldScore, oldLevel, f.getCalculatedScore(), f.getRiskLevelCode(), f.getDeadlineDate().format(DATE_VN));
+            }
+        }
+        String fullNote = Stream.of(StringUtils.hasText(note) ? note.trim() : null, riskNote)
+                .filter(Objects::nonNull).collect(Collectors.joining("\n"));
+        lifecycle.transition(f, FindingStatus.CONFIRMED, FindingEventAction.CONFIRMED, user, fullNote.isEmpty() ? null : fullNote);
+    }
+
+    /**
+     * Mức không đổi số ngày thì giữ hạn cũ (tính từ ngày gửi phiếu). Mức nặng hơn: đủ số ngày mới kể từ hôm nay
+     * nhưng không muộn hơn hạn cũ, để xác nhận chậm không được lợi. Mức nhẹ hơn: hạn cũ cộng phần ngày chênh.
+     */
+    private LocalDate deadlineAfterConfirm(Finding f, int oldDays) {
+        LocalDate old = f.getDeadlineDate();
+        int days = f.getRemediationDays();
+        LocalDate fromToday = BusinessDates.today(clock).plusDays(days);
+        if (old == null) {
+            return fromToday;
+        }
+        if (days >= oldDays) {
+            return old.plusDays(days - oldDays);
+        }
+        return fromToday.isBefore(old) ? fromToday : old;
     }
 
     @Transactional
@@ -150,13 +185,13 @@ public class FindingResponseService {
             } else if (allValid) {
                 f.setAppealConclusion(AppealConclusion.UPHELD);
                 f.setAppealConcludedBy(null);
+                lifecycle.addOccurrenceOnce(f, OccurrenceSource.APPEAL_UPHELD);
                 LocalDate today = BusinessDates.today(clock);
                 LocalDate newDeadline = today.plusDays(f.getRemediationDays());
                 f.setDeadlineDate(newDeadline);
                 String deadlineNote = "Hạn khắc phục mới: " + newDeadline.format(DATE_VN);
                 lifecycle.transition(f, FindingStatus.CONFIRMED, FindingEventAction.APPEAL_UPHELD, null,
                         "Hội đồng thẩm định đồng thuận giữ lỗi (khiếu nại sai). " + deadlineNote);
-                lifecycle.addOccurrenceOnce(f, OccurrenceSource.APPEAL_UPHELD);
                 lifecycle.completeInspectionIfDone(f.getInspectionId());
                 FindingResponse finalRes = lifecycle.save(f);
                 eventPublisher.publishEvent(new FindingAppealConcludedEvent(
@@ -185,15 +220,15 @@ public class FindingResponseService {
         f.setAppealConclusion(req.conclusion());
         f.setAppealConcludedBy(user.id());
 
-        String note = StringUtils.hasText(req.meetingNotes()) ? req.meetingNotes().trim() : null;
+        String note = req.meetingNotes().trim();
         if (req.conclusion() == AppealConclusion.UPHELD) {
+            lifecycle.addOccurrenceOnce(f, OccurrenceSource.APPEAL_UPHELD);
             LocalDate today = BusinessDates.today(clock);
             LocalDate newDeadline = today.plusDays(f.getRemediationDays());
             f.setDeadlineDate(newDeadline);
             String deadlineNote = "Hạn khắc phục mới: " + newDeadline.format(DATE_VN);
-            String fullNote = (note != null ? note + ". " : "") + deadlineNote;
+            String fullNote = note + ". " + deadlineNote;
             lifecycle.transition(f, FindingStatus.CONFIRMED, FindingEventAction.APPEAL_UPHELD, user, fullNote);
-            lifecycle.addOccurrenceOnce(f, OccurrenceSource.APPEAL_UPHELD);
         } else {
             lifecycle.transition(f, FindingStatus.DISMISSED, FindingEventAction.APPEAL_DISMISSED, user, note);
         }

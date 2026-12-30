@@ -1,6 +1,7 @@
 import { toSortParam } from '@/utils/table-sort'
 import { Grid, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import { COMPACT_TABLE_WIDTH } from '@/components/data-display/compactColumns'
 import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { PLAN_STAGE_META } from '../constants/status'
@@ -24,6 +25,8 @@ interface Props {
   onView: (plan: PlanResponse) => void
   onEdit: (plan: PlanResponse) => void
   onSubmit: (plan: PlanResponse) => void
+  onApprove: (plan: PlanResponse) => void
+  onReject: (plan: PlanResponse) => void
   onDelete: (plan: PlanResponse) => void
   onOpenInspection?: (inspectionId: number) => void
 }
@@ -38,6 +41,8 @@ export function PlanTable({
   onView,
   onEdit,
   onSubmit,
+  onApprove,
+  onReject,
   onDelete,
   onOpenInspection,
 }: Props) {
@@ -65,6 +70,8 @@ export function PlanTable({
             onView={onView}
             onEdit={onEdit}
             onSubmit={onSubmit}
+            onApprove={onApprove}
+            onReject={onReject}
             onDelete={onDelete}
             onOpenInspection={onOpenInspection}
           />
@@ -109,7 +116,7 @@ export function PlanTable({
       dataIndex: 'stage',
       key: 'stage',
       sorter: true,
-      width: screens.xl ? 195 : 190,
+      width: screens.xl ? 195 : 186,
       render: (stage: PlanStage) => <StatusBadge status={stage} meta={PLAN_STAGE_META} />,
     },
     {
@@ -135,7 +142,7 @@ export function PlanTable({
       title: 'Tiến độ',
       key: 'progress',
       sorter: true,
-      width: screens.xl ? 160 : 136,
+      width: screens.xl ? 160 : 130,
       render: (_, r) => <PlanProgressCell plan={r} />,
     },
     {
@@ -147,14 +154,16 @@ export function PlanTable({
       render: (_, r) => (
         <div>
           <div>{r.createdByName || '—'}</div>
-          {r.approvedByName && <div className="plan-cell-sub">Duyệt: {r.approvedByName}</div>}
+          {r.approvedByName && r.status !== 'PENDING_APPROVAL' && (
+            <div className="plan-cell-sub">{r.status === 'REJECTED' ? 'Từ chối' : 'Duyệt'}: {r.approvedByName}</div>
+          )}
         </div>
       ),
     },
     {
       title: 'Thao tác',
       key: 'actions',
-      width: screens.xl ? actionColumnWidth(4) : 148,
+      width: screens.xl ? actionColumnWidth(4) : 190,
       // Ghim mép phải bằng CSS sticky (.col-actions), không làm đổi bố cục các cột khác.
       className: 'col-actions',
       align: 'center' as const,
@@ -166,6 +175,8 @@ export function PlanTable({
           onView={onView}
           onEdit={onEdit}
           onSubmit={onSubmit}
+          onApprove={onApprove}
+          onReject={onReject}
           onDelete={onDelete}
         />
       ),
@@ -181,7 +192,7 @@ export function PlanTable({
       rowKey="id"
       loading={loading}
       onChange={(pagination, _filters, sorter) => onPageChange?.(pagination.current ?? 1, pagination.pageSize ?? pageSize, toSortParam(sorter))}
-      scroll={{ x: screens.xl ? 1180 : 800 }}
+      scroll={{ x: screens.xl ? 1000 : COMPACT_TABLE_WIDTH }}
       pagination={
         totalItems !== undefined
           ? {

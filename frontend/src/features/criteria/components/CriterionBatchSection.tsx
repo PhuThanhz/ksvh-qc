@@ -1,4 +1,4 @@
-import { Col, Row, Select } from 'antd'
+import { Select } from 'antd'
 import { useState } from 'react'
 import { BatchCriterionList } from '@/features/criteria/components/BatchCriterionList'
 import { BatchPasteBox } from '@/features/criteria/components/BatchPasteBox'
@@ -27,31 +27,19 @@ export function CriterionBatchSection({
   return (
     <div>
       <div className="batch-group">
-        <Row gutter={12} align="middle">
-          <Col xs={24} md={14}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 4 }}>
-              Thuộc Nhóm tiêu chí <span style={{ color: '#ef4444' }}>*</span>
-            </div>
+        <label className="batch-group__label" htmlFor="batch-group-select">Nhóm tiêu chí <b>*</b></label>
             <Select
-              style={{ width: '100%' }}
+              id="batch-group-select"
+              className="batch-group__select"
               value={selectedGroupId}
               onChange={onSelectGroup}
               showSearch={{ optionFilterProp: 'label' }}
               placeholder="Chọn nhóm tiêu chí"
               options={groupOptions}
             />
-          </Col>
-          <Col xs={24} md={10}>
             {selectedGroup && (
-              <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 18 }}>
-                <span>
-                  Đang có <b>{selectedGroup.criterionCount}</b> tiêu chí
-                </span>
-                {selectedGroup.companyName && <span> · {selectedGroup.companyName}</span>}
-              </div>
+              <span className="batch-group__note">Đang có {selectedGroup.criterionCount} tiêu chí</span>
             )}
-          </Col>
-        </Row>
       </div>
 
       <div className="batch-drawer">

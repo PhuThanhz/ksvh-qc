@@ -3,7 +3,7 @@
    ========================================================================== */
 .print-preview :is(.ant-modal-content, .ant-modal-container) { background: var(--ov-bg) !important; }
 .print-preview .ant-modal-footer { background: transparent !important; }
-.print-preview .ant-modal-body { max-height: calc(100vh / var(--app-zoom) - 190px); overflow-y: auto; }
+.print-preview .ant-modal-body { max-height: calc(100vh / var(--app-zoom) - 190px - var(--safe-top)); overflow-y: auto; }
 .print-preview .print-doc { max-width: 210mm; margin: 0 auto; padding: 16mm 15mm; background: #fdfdfd; box-shadow: 0 2px 14px rgba(20, 24, 36, 0.16); }
 .print-portal { display: none; }
 

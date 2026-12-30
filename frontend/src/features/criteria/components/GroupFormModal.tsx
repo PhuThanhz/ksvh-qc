@@ -38,7 +38,7 @@ export function GroupFormModal({ open, group, nextOrder, onClose, onCreated }: G
   const notify = useNotify()
   const save = useSaveGroup()
   const allGroups = useCriterionGroups()
-  const companies = useCompanies({ page: 0, size: 100, active: true })
+  const companies = useCompanies({ page: 0, size: 100, active: true }, open)
   const { control, handleSubmit, reset, setError, setValue, formState } = useForm<GroupFormValues>({
     resolver: zodResolver(groupSchema),
     defaultValues: { code: '', name: '', companyId: null, sortOrder: nextOrder, active: true },

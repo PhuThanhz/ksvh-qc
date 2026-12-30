@@ -1,4 +1,3 @@
-import { CheckCircleOutlined } from '@ant-design/icons'
 import {
   INSPECTION_KIND_LABEL,
   INSPECTION_MODE_LABEL,
@@ -10,13 +9,10 @@ import { RestaurantLogo } from './RestaurantLogo'
 
 export interface ExecutionHeaderCardProps {
   inspection: InspectionResponse
-  /** Số tiêu chí chưa chấm – > 0 thì hiện dòng chấm nhanh. */
-  remainingCount: number
-  onQuickPassRemaining?: () => void
 }
 
-/** Thẻ đầu màn chấm: logo, nhà hàng, loại/hình thức, mẫu phiếu và nút chấm nhanh. */
-export function ExecutionHeaderCard({ inspection, remainingCount, onQuickPassRemaining }: ExecutionHeaderCardProps) {
+/** Thẻ đầu phiếu trước khi chấm: logo, nhà hàng, loại/hình thức và mẫu phiếu. */
+export function ExecutionHeaderCard({ inspection }: ExecutionHeaderCardProps) {
   const kindLabel = INSPECTION_KIND_LABEL[inspection.inspectionType as InspectionKind] || inspection.inspectionType
   const modeLabel = INSPECTION_MODE_LABEL[inspection.inspectionMode as InspectionMode] || inspection.inspectionMode
   const topics = inspection.topicNames?.length ? `Chuyên đề: ${inspection.topicNames.join(', ')}` : ''
@@ -32,13 +28,6 @@ export function ExecutionHeaderCard({ inspection, remainingCount, onQuickPassRem
           {criteriaLabel && <p className="ios-place__meta">{criteriaLabel}</p>}
         </div>
       </div>
-
-      {onQuickPassRemaining && remainingCount > 0 && (
-        <button type="button" onClick={onQuickPassRemaining} className="ios-row-button">
-          <CheckCircleOutlined aria-hidden="true" />
-          <span>Chấm nhanh {remainingCount} mục còn lại là Đạt</span>
-        </button>
-      )}
     </section>
   )
 }

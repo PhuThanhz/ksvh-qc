@@ -36,7 +36,7 @@ Hiện tại: Agent BE đang làm Plan O1 (tách service backend, chưa commit);
 | `./mvnw verify` / `backend/target/` | **Chỉ Agent BE** chạy. Agent FE không build/test backend (trừ chạy tạm cổng 8099 ở §3 khi BE không đang build). |
 | Cổng 5273 (Vite dev) | **Chỉ Agent FE** chạy dev server. |
 | Cổng 8088 (backend dev) | Agent BE; Agent FE dùng 8088 để xem giao diện, không tự khởi động lại. |
-| Postgres `ksvh_qc` | Test backend chạy trong transaction rollback – dùng chung được. Không ai chạy migration tay / sửa dữ liệu bằng SQL. |
+| Postgres `ksvh_qc` | DB dev; test backend dùng DB riêng `ksvh_qc_test` (chạy song song thì đặt `TEST_DB_URL` riêng cho mỗi nơi). Không ai chạy migration tay / sửa dữ liệu bằng SQL. |
 | `npm install`, `pom.xml`, `package.json` | Không thêm/đổi thư viện khi chưa hỏi người dùng (CLAUDE.md). |
 
 ## 5. Bảng tin giữa 2 agent (chỉ ghi thêm dòng, không xoá)

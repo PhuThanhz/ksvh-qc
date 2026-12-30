@@ -1,33 +1,34 @@
-import {
-  AlertOutlined,
-  CalendarOutlined,
-  RiseOutlined,
-  ShopOutlined,
-  WarningOutlined,
-} from '@ant-design/icons'
-import { DatePicker, Flex, Segmented, Select } from 'antd'
-import dayjs from 'dayjs'
+import { Flex, Segmented, Skeleton } from 'antd'
 import { useState } from 'react'
-import { KpiBand, KpiItem } from '@/components/data-display/KpiBand'
+import { EmptyState } from '@/components/data-display/EmptyState'
 import { TableCard } from '@/components/data-display/TableCard'
-import { CriterionRiskTable } from '@/features/inspections/components/risk-profile/CriterionRiskTable'
+import { ErrorState } from '@/components/feedback/ErrorState'
 import { OccurrenceHistoryModal } from '@/features/inspections/components/risk-profile/OccurrenceHistoryModal'
+import { RestaurantRiskHero } from '@/features/inspections/components/risk-profile/RestaurantRiskHero'
+import { RiskRow, type RiskTone } from '@/features/inspections/components/risk-profile/RiskRow'
 import { useRestaurantRiskProfile } from '@/features/inspections/hooks/useRiskProfile'
 import type { CriterionRiskProfileItem, RestaurantRiskProfileResponse } from '@/features/inspections/risk-profile.types'
-import { criterionRiskState, type EscalationRuleInfo } from '@/features/inspections/utils/criterion-risk-state'
+import { criterionRiskState, type CriterionRiskStatus, type EscalationRuleInfo } from '@/features/inspections/utils/criterion-risk-state'
 import { useCurrentEscalationRule } from '@/features/organizations/hooks/useCurrentEscalationRule'
 import { useOrgUnits } from '@/features/organizations/hooks/useOrganizations'
-import { formatDate } from '@/utils/format-date'
-import { matchesSearch } from '@/utils/search-text'
 
 export interface RestaurantRiskProfileTabProps {
   initialRestaurantId?: number
 }
 
-type TableFilter = 'all' | 'escalated' | 'near' | 'open'
+type ListFilter = 'all' | 'escalated' | 'near' | 'open'
 
 /** Thang mức ảnh hưởng 1–5; mức trần nâng thật lấy từ quy tắc đang áp dụng. */
 const IMPACT_SCALE_MAX = 5
+
+/** Thứ tự cũng là thứ tự xếp trong danh sách: việc đáng lo lên trước. */
+const STATE: Record<CriterionRiskStatus, { order: number; label: string; tone: RiskTone }> = {
+  ESCALATED: { order: 0, label: 'Đang nâng mức', tone: 'danger' },
+  NEAR: { order: 1, label: 'Sắp nâng mức', tone: 'warning' },
+  CAPPED: { order: 2, label: 'Mức cao nhất', tone: 'calm' },
+  WATCH: { order: 3, label: 'Theo dõi', tone: 'calm' },
+  CLEAR: { order: 4, label: 'Đã ổn', tone: 'calm' },
+}
 
 function ruleSentence(d: RestaurantRiskProfileResponse): string {
   if (!d.escalationThreshold) return 'Chưa cấu hình quy tắc nâng mức khi lỗi lặp lại.'
@@ -39,97 +40,43 @@ export function RestaurantRiskProfileTab({ initialRestaurantId }: RestaurantRisk
   const restaurants = useOrgUnits({ unitType: 'RESTAURANT', page: 0, size: 200, active: true })
   const restList = restaurants.data?.items ?? []
 
-  const [restaurantId, setRestaurantId] = useState<number | undefined>(initialRestaurantId ?? restList[0]?.id)
+  const [restaurantId, setRestaurantId] = useState<number | undefined>(initialRestaurantId)
   const [asOfDate, setAsOfDate] = useState<string | undefined>(undefined)
-  const [tableFilter, setTableFilter] = useState<TableFilter>('all')
-  const [selectedCriterion, setSelectedCriterion] = useState<CriterionRiskProfileItem | undefined>(undefined)
+  const [filter, setFilter] = useState<ListFilter>('all')
+  const [selected, setSelected] = useState<CriterionRiskProfileItem | undefined>(undefined)
 
   const activeRestId = restaurantId ?? restList[0]?.id
-  const { data, isLoading } = useRestaurantRiskProfile(activeRestId, asOfDate)
+  const { data, isPending, isError, refetch } = useRestaurantRiskProfile(activeRestId, asOfDate)
 
-  const criteria = data?.criteria ?? []
   const maxImpact = useCurrentEscalationRule()?.maxImpact ?? IMPACT_SCALE_MAX
   const rule: EscalationRuleInfo = { threshold: data?.escalationThreshold, step: data?.stepIncrease, maxImpact }
 
-  const escalated = criteria.filter((c) => c.isEscalated)
-  const near = criteria.filter((c) => criterionRiskState(c, rule).status === 'NEAR')
-  const open = criteria.filter((c) => c.openFindingsCount > 0)
-  const escalatedCount = escalated.length
-  const nearCount = near.length
-  const openCount = open.length
-  const occurrenceCount = criteria.reduce((sum, c) => sum + c.frequencyInPeriod, 0)
-  const visibleCriteria = { all: criteria, escalated, near, open }[tableFilter]
+  const rows = (data?.criteria ?? [])
+    .map((item) => ({ item, state: criterionRiskState(item, rule) }))
+    .sort((a, b) => STATE[a.state.status].order - STATE[b.state.status].order || b.item.frequencyInPeriod - a.item.frequencyInPeriod)
+  const groups = {
+    all: rows,
+    escalated: rows.filter((r) => r.item.isEscalated),
+    near: rows.filter((r) => r.state.status === 'NEAR'),
+    open: rows.filter((r) => r.item.openFindingsCount > 0),
+  }
 
   return (
     <Flex vertical gap={16}>
-      <div className="risk-picker">
-        <Select
-          aria-label="Nhà hàng"
-          placeholder="Chọn nhà hàng"
-          showSearch
-          value={activeRestId}
-          onChange={(id) => {
-            setRestaurantId(id)
-            setTableFilter('all')
-          }}
-          className="risk-picker__restaurant"
-          prefix={<ShopOutlined />}
-          filterOption={(input, opt) => matchesSearch(String(opt?.label ?? ''), input)}
-          options={restList.map((r) => ({ value: r.id, label: `${r.name} · ${r.code}` }))}
-        />
-        <DatePicker
-          aria-label="Xem tại ngày"
-          value={asOfDate ? dayjs(asOfDate) : null}
-          placeholder="Tính đến hôm nay"
-          format="DD/MM/YYYY"
-          onChange={(d) => setAsOfDate(d ? d.format('YYYY-MM-DD') : undefined)}
-          className="risk-picker__date"
-        />
-        {data && (
-          <div className="risk-picker__info">
-            <div>Cửa hàng trưởng <strong>{data.storeManagerName || 'Chưa gán'}</strong></div>
-            {data.companyName && <div className="risk-picker__company">{data.companyName}</div>}
-          </div>
-        )}
-      </div>
-
-      <KpiBand>
-        <KpiItem
-          label="Đang nâng mức"
-          value={escalatedCount}
-          unit="tiêu chí"
-          icon={<RiseOutlined />}
-          tone={escalatedCount > 0 ? 'critical' : 'neutral'}
-          loading={isLoading}
-          footnote="Lỗi lặp lại nhiều lần"
-        />
-        <KpiItem
-          label="Sắp nâng mức"
-          value={nearCount}
-          unit="tiêu chí"
-          icon={<WarningOutlined />}
-          tone={nearCount > 0 ? 'warning' : 'neutral'}
-          loading={isLoading}
-          footnote="Thêm 1 lần là nâng"
-        />
-        <KpiItem
-          label="Lỗi chưa xong"
-          value={data?.totalActiveFindings ?? 0}
-          unit="lỗi"
-          icon={<AlertOutlined />}
-          tone={(data?.totalActiveFindings ?? 0) > 0 ? 'warning' : 'neutral'}
-          loading={isLoading}
-          footnote="Đang chờ xử lý"
-        />
-        <KpiItem
-          label={data ? `Lỗi trong ${data.periodMonths} tháng` : 'Lỗi trong kỳ'}
-          value={occurrenceCount}
-          unit="lần"
-          icon={<CalendarOutlined />}
-          loading={isLoading}
-          footnote={data ? `Tính từ ${formatDate(data.periodStart)}` : undefined}
-        />
-      </KpiBand>
+      <RestaurantRiskHero
+        data={data}
+        restaurants={restList}
+        restaurantId={activeRestId}
+        asOfDate={asOfDate}
+        escalatedCount={groups.escalated.length}
+        nearCount={groups.near.length}
+        occurrenceCount={rows.reduce((sum, r) => sum + r.item.frequencyInPeriod, 0)}
+        onRestaurantChange={(id) => {
+          setRestaurantId(id)
+          setFilter('all')
+        }}
+        onDateChange={setAsOfDate}
+      />
 
       <TableCard>
         <div className="risk-head">
@@ -137,31 +84,47 @@ export function RestaurantRiskProfileTab({ initialRestaurantId }: RestaurantRisk
             <div className="risk-head__title">Tiêu chí từng bị lỗi</div>
             {data && <div className="risk-head__rule">{ruleSentence(data)}</div>}
           </div>
-          <Segmented
-            value={tableFilter}
-            onChange={setTableFilter}
-            options={[
-              { value: 'all', label: `Tất cả ${criteria.length}` },
-              { value: 'escalated', label: `Đang nâng mức ${escalatedCount}` },
-              { value: 'near', label: `Sắp nâng mức ${nearCount}` },
-              { value: 'open', label: `Chưa xong ${openCount}` },
-            ]}
-          />
+          {rows.length > 0 && (
+            <Segmented
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: 'all', label: `Tất cả ${rows.length}` },
+                { value: 'escalated', label: `Đang nâng ${groups.escalated.length}` },
+                { value: 'near', label: `Sắp nâng ${groups.near.length}` },
+                { value: 'open', label: `Chưa xong ${groups.open.length}` },
+              ]}
+            />
+          )}
         </div>
 
-        <CriterionRiskTable
-          criteria={visibleCriteria}
-          isLoading={isLoading}
-          rule={rule}
-          onSelectCriterion={setSelectedCriterion}
-        />
+        {isError ? <ErrorState onRetry={() => void refetch()} />
+          : isPending ? <Skeleton active title={false} paragraph={{ rows: 5 }} className="risk-loading" />
+          : groups[filter].length === 0 ? <EmptyState description={rows.length ? 'Không có tiêu chí nào thuộc nhóm này' : 'Nhà hàng chưa có tiêu chí nào bị lỗi'} />
+          : (
+            <ul className="risk-list">
+              {groups[filter].map(({ item, state }) => (
+                <RiskRow
+                  key={item.criterionId}
+                  name={item.criterionName}
+                  sub={`${item.criterionCode} · ${item.groupName || 'Dùng chung'}`}
+                  count={item.frequencyInPeriod}
+                  threshold={rule.threshold}
+                  last={item.lastViolationDate}
+                  base={item.baseImpact}
+                  effective={item.effectiveImpact}
+                  tone={STATE[state.status].tone}
+                  state={STATE[state.status].label}
+                  hint={state.hint}
+                  openCount={item.openFindingsCount}
+                  onClick={item.occurrences.length ? () => setSelected(item) : undefined}
+                />
+              ))}
+            </ul>
+          )}
       </TableCard>
 
-      <OccurrenceHistoryModal
-        open={!!selectedCriterion}
-        criterion={selectedCriterion}
-        onClose={() => setSelectedCriterion(undefined)}
-      />
+      <OccurrenceHistoryModal criterion={selected} onClose={() => setSelected(undefined)} />
     </Flex>
   )
 }

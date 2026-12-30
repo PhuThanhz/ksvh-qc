@@ -133,6 +133,16 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(PlanStatus.PENDING_APPROVAL.name()));
 
+        // Bị từ chối rồi gửi lại: vòng duyệt mới chưa có người duyệt
+        mvc.perform(withJson(post("/api/v1/inspection-plans/" + planId + "/reject"),
+                        new vn.ksvh.qc.inspection.dto.PlanRejectRequest("Thiếu người")).with(as(2L, PLAN_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.approvedAt").isNotEmpty());
+        mvc.perform(post("/api/v1/inspection-plans/" + planId + "/submit").with(as(1L, PLAN_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.approvedAt").isEmpty())
+                .andExpect(jsonPath("$.approvedByName").isEmpty());
+
         // Approve plan -> auto creates inspection (PER-<yyMM>-<storeCode>-01)
         String approvedPlanRes = mvc.perform(post("/api/v1/inspection-plans/" + planId + "/approve").with(as(2L, PLAN_PERMS)))
                 .andExpect(status().isOk())
@@ -264,6 +274,23 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         mvc.perform(post("/api/v1/findings/" + findingId + "/confirm").with(as(otherCht, STORE_PERMS)))
                 .andExpect(status().isForbidden());
 
+        // Chuyên viên khác được giao phiếu tại cùng nhà hàng thấy lỗi tồn đọng này; chưa được giao thì không.
+        long nextInspector = insertUser("qc_next", RoleCodes.KSVH_INSPECTOR);
+        mvc.perform(get("/api/v1/findings/" + findingId).with(as(nextInspector, OWN_QC_PERMS))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/inspections/" + insId + "/prior-findings").with(as(nextInspector, OWN_QC_PERMS))).andExpect(status().isForbidden());
+        long nextIns = jdbc.queryForObject("""
+                INSERT INTO inspections(code, restaurant_id, inspector_id, inspection_type, status)
+                VALUES (?, ?, ?, 'SURPRISE', 'ASSIGNED') RETURNING id""", Long.class, "NEXT-" + suffix, storeId, nextInspector);
+        mvc.perform(get("/api/v1/inspections/" + nextIns + "/prior-findings").with(as(nextInspector, OWN_QC_PERMS)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(findingId));
+        mvc.perform(get("/api/v1/findings/" + findingId).with(as(nextInspector, OWN_QC_PERMS))).andExpect(status().isOk());
+        // Phiếu đang xem không tự liệt kê lỗi của chính nó; thấy được không có nghĩa là nghiệm thu được.
+        mvc.perform(get("/api/v1/inspections/" + insId + "/prior-findings").with(as(qcUser, QC_PERMS)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        jdbc.update("DELETE FROM inspections WHERE id = ?", nextIns);
+
         // 7. Finding Appeal Flow (Multi-reviewer with disagreement -> meeting -> conclude)
         FindingAppealRequest appealReq = new FindingAppealRequest(
                 "Lỗi này do bên nhà thầu vệ sinh chưa đến giờ làm việc",
@@ -290,6 +317,11 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
                         .with(as(leadUser, QA_PERMS)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(FindingStatus.APPEAL_MEETING.name()));
+
+        // Kết luận họp bắt buộc có nội dung biên bản
+        mvc.perform(withJson(post("/api/v1/findings/" + findingId + "/conclude-appeal"),
+                        new FindingConcludeAppealRequest(AppealConclusion.UPHELD, "  ")).with(as(qaUser, QA_PERMS)))
+                .andExpect(status().isBadRequest());
 
         // QA concludes appeal: UPHELD (giữ lỗi -> CONFIRMED)
         FindingConcludeAppealRequest concludeReq = new FindingConcludeAppealRequest(
@@ -1132,6 +1164,87 @@ class InspectionExecutionFlowTests extends ApiTestSupport {
         assertThat(jdbc.queryForObject("SELECT status FROM findings WHERE id = ?", String.class, f2)).isEqualTo("OPEN");
         assertThat(jdbc.queryForObject("SELECT verification_comment FROM findings WHERE id = ?", String.class, f2))
                 .isEqualTo("Chưa sạch");
+    }
+
+    /** Nhiều lỗi cùng tiêu chí chờ xác nhận dồn: điểm, mức, hạn phải như khi xác nhận ngay sau từng phiếu. */
+    @Test
+    void scoreIsRecalculatedWhenFindingIsConfirmedOrAppealUpheld() throws Exception {
+        long qc = insertUser("rs_qc", RoleCodes.KSVH_INSPECTOR);
+        long cht = insertUser("rs_cht", RoleCodes.STORE_MANAGER);
+        long obm = insertUser("rs_obm", RoleCodes.OBM);
+        long lead = insertUser("rs_lead", RoleCodes.KSVH_LEAD);
+        long store = createStore(createCompany("RSC-" + suffix), "RSR-" + suffix, 10.7769, 106.7009, 150, cht);
+        long group = createCriterionGroup("RSG-" + suffix);
+
+        // Xác nhận hàng loạt, gửi id ngược thứ tự
+        List<Long> batch = submitThreeFindings(store, qc, createCriterion(group, "RS1-" + suffix, 1), "A");
+        assertRisk(batch.get(2), 1, 1, "M2", TODAY.plusDays(30));
+        mvc.perform(withJson(post("/api/v1/findings/batch-confirm"), new BatchFindingConfirmRequest(batch.reversed(), "Đã xem"))
+                .with(as(cht, STORE_PERMS))).andExpect(status().isOk());
+        assertRisk(batch.get(0), 1, 1, "M2", TODAY.plusDays(30));
+        assertRisk(batch.get(1), 2, 2, "M2", TODAY.plusDays(30));
+        assertRisk(batch.get(2), 3, 6, "M3", TODAY.plusDays(7));
+        assertThat(jdbc.queryForObject("SELECT note FROM finding_events WHERE finding_id = ? AND action = 'CONFIRMED'", String.class, batch.get(2)))
+                .startsWith("Đã xem\n").contains("1 điểm (M2) → 6 điểm (M3)");
+
+        // Xác nhận muộn, hạn cũ chỉ còn 2 ngày: mức nặng hơn không được nới hạn
+        List<Long> late = submitThreeFindings(store, qc, createCriterion(group, "RS2-" + suffix, 1), "B");
+        entityManager.flush();
+        entityManager.clear();
+        jdbc.update("UPDATE findings SET deadline_date = ? WHERE id = ?", TODAY.plusDays(2), late.get(2));
+        for (long id : late) {
+            mvc.perform(post("/api/v1/findings/" + id + "/confirm").with(as(cht, STORE_PERMS))).andExpect(status().isOk());
+        }
+        assertRisk(late.get(2), 3, 6, "M3", TODAY.plusDays(2));
+
+        // Khiếu nại bị bác: đồng thuận giữ lỗi, và họp rồi giữ lỗi
+        for (boolean meeting : new boolean[]{false, true}) {
+            List<Long> appealed = submitThreeFindings(store, qc, createCriterion(group, "RS" + meeting + suffix, 1), meeting ? "D" : "C");
+            for (long id : appealed.subList(0, 2)) {
+                mvc.perform(post("/api/v1/findings/" + id + "/confirm").with(as(cht, STORE_PERMS))).andExpect(status().isOk());
+            }
+            long id = appealed.get(2);
+            entityManager.flush();
+            jdbc.update("UPDATE org_units SET obm_user_id = ? WHERE id = ?", obm, store);
+            jdbc.update("UPDATE inspections SET created_by = ? WHERE id = (SELECT inspection_id FROM findings WHERE id = ?)", lead, id);
+            entityManager.clear();
+            String url = "/api/v1/findings/" + id;
+            if (!meeting) {
+                appealAndReview(url, cht, obm, lead, AppealVerdict.FINDING_VALID, FindingStatus.CONFIRMED);
+            } else {
+                entityManager.flush();
+                entityManager.clear();
+                jdbc.update("UPDATE findings SET status = 'APPEAL_MEETING' WHERE id = ?", id);
+                mvc.perform(withJson(post(url + "/conclude-appeal"), new FindingConcludeAppealRequest(AppealConclusion.UPHELD, "Họp giữ lỗi"))
+                        .with(as(lead, QA_PERMS))).andExpect(status().isOk());
+            }
+            assertRisk(id, 3, 6, "M3", TODAY.plusDays(7));
+        }
+    }
+
+    private List<Long> submitThreeFindings(long store, long qc, long criterion, String code) throws Exception {
+        long template = createTemplate("RST" + code + "-" + suffix, List.of(criterion));
+        List<Long> ids = new ArrayList<>();
+        for (int i = 1; i <= 3; i++) {
+            long ins = jdbc.queryForObject("""
+                    INSERT INTO inspections(code, restaurant_id, template_id, inspector_id, status)
+                    VALUES (?, ?, ?, ?, 'IN_PROGRESS') RETURNING id""", Long.class, "RS" + code + i + "-" + suffix, store, template, qc);
+            jdbc.update("""
+                    INSERT INTO inspection_items(inspection_id, criterion_id, criterion_code, criterion_name, base_impact)
+                    VALUES (?, ?, 'RS', 'Bàn ghế bụi', 1)""", ins, criterion);
+            mvc.perform(withJson(post("/api/v1/inspections/" + ins + "/submit"), new InspectionSubmitRequest(
+                    List.of(new InspectionSubmitItemRequest(criterion, ItemResult.FAIL, "Lỗi", evidenceKey(qc))), null))
+                    .with(as(qc, QC_PERMS))).andExpect(status().isOk());
+            ids.add(jdbc.queryForObject("SELECT id FROM findings WHERE inspection_id = ?", Long.class, ins));
+        }
+        return ids;
+    }
+
+    private void assertRisk(long id, int count, int score, String level, LocalDate deadline) {
+        entityManager.flush();
+        var row = jdbc.queryForMap("SELECT violation_count, calculated_score, risk_level_code, deadline_date FROM findings WHERE id = ?", id);
+        assertThat(row).containsEntry("violation_count", count).containsEntry("calculated_score", score)
+                .containsEntry("risk_level_code", level).containsEntry("deadline_date", java.sql.Date.valueOf(deadline));
     }
 
     /** Nghiệm thu chưa đạt → CHT xem lại; xác nhận không +1 lần nữa; khiếu nại lại mở vòng mới; bỏ lỗi thì không tính tần suất. */

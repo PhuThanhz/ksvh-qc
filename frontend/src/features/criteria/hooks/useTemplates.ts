@@ -1,16 +1,17 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { STALE_CATALOG_MS } from '@/constants/app.constants'
 import { templatesApi } from '@/features/criteria/api/criteria.api'
 import { criteriaKeys } from '@/features/criteria/api/criteria.keys'
 import type { TemplateListParams, TemplatePayload } from '@/features/criteria/criteria.types'
 import type { Id } from '@/types/common.types'
 
+export const templatesQuery = (params: TemplateListParams) => queryOptions({
+  queryKey: criteriaKeys.templateList(params),
+  queryFn: () => templatesApi.list(params),
+})
+
 export function useTemplates(params: TemplateListParams) {
-  return useQuery({
-    queryKey: criteriaKeys.templateList(params),
-    queryFn: () => templatesApi.list(params),
-    placeholderData: keepPreviousData,
-  })
+  return useQuery({ ...templatesQuery(params), placeholderData: keepPreviousData })
 }
 
 /** Mọi mẫu phiếu (rút gọn, không phân trang) cho ô chọn mẫu. */

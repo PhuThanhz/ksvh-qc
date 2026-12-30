@@ -1,11 +1,12 @@
 import { LeftOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { confirmMobile, mobileToast } from '@/components/feedback/mobileFeedback'
 import { useSession } from '@/features/auth'
 import { useInspection, useInspectionItems, useInspectionMutations } from '@/features/inspections/hooks/useInspectionData'
-import type { InspectionSubmitItemRequest } from '@/features/inspections/inspection.types'
+import { INSPECTION_KIND_LABEL, type InspectionKind, type InspectionSubmitItemRequest } from '@/features/inspections/inspection.types'
 import { useInspectionDraft } from '@/features/inspections/hooks/useInspectionDraft'
 import {
   ExecutionCriteriaList,
@@ -94,7 +95,7 @@ function InspectionExecution({ insId }: { insId: number }) {
       if (missing) {
         setFocusRequest({ criterionId: it.criterionId, groupName: it.groupName || 'Khác', nonce: Date.now() })
         // Thẻ thiếu đã được tô viền và cuộn tới; chỉ báo ngắn để không che nội dung.
-        mobileToast.info(`Câu ${items.indexOf(it) + 1}: ${MISSING_MESSAGE[missing].replace(' (bắt buộc)', '').toLowerCase().replace('n/a', 'N/A')}`)
+        mobileToast.info(`Câu ${items.indexOf(it) + 1}: ${MISSING_MESSAGE[missing].toLowerCase().replace('n/a', 'N/A')}`)
         return
       }
       if (r.result === 'UNRATED') return // đã chặn ở trên, chỉ để thu hẹp kiểu
@@ -114,11 +115,20 @@ function InspectionExecution({ insId }: { insId: number }) {
     }
     setFocusRequest(null)
 
+    const count = (result: string) => submitItems.filter((it) => it.result === result).length
+    const confirmed = await confirmMobile({
+      title: 'Gửi kết quả kiểm tra?',
+      content: `${count('PASS')} Đạt · ${count('FAIL')} Không đạt · ${count('NA')} N/A. Gửi xong không sửa lại được.`,
+      confirmText: 'Gửi',
+      cancelText: 'Xem lại',
+    })
+    if (!confirmed) return
+
     try {
       await submit.mutateAsync({ id: insId, body: { items: submitItems } })
       clearDraft()
       void clearQueuedMedia(insId).catch(() => undefined)
-      mobileToast.success('Nộp biên bản kiểm tra thành công!')
+      mobileToast.success('Đã gửi kết quả kiểm tra')
       navigate(backTo, { replace: true })
     } catch (err: unknown) {
       mobileToast.fail((err as { message?: string })?.message ?? 'Lỗi khi nộp biên bản')
@@ -156,16 +166,16 @@ function InspectionExecution({ insId }: { insId: number }) {
     <div className="ios-exec">
       <div className="ios-exec__chrome">
         <div className="ios-exec__chrome-inner">
-          <ExecutionTitle label={ins.code} onBack={goBack} />
+          <ExecutionTitle
+            label={(inProgress && ins.restaurantName) || ins.code}
+            sub={inProgress && items ? [
+              `Đã chấm ${ratedCount}/${totalCriteria}`,
+              draft.lastSavedAt && `đã lưu ${dayjs(draft.lastSavedAt).format('HH:mm')}`,
+            ].filter(Boolean).join(', ') : undefined}
+            onBack={goBack}
+          />
           {inProgress && items && (
-            <ExecutionStickyProgress
-              ratedCount={ratedCount}
-              totalCriteria={totalCriteria}
-              passCount={ratings.filter((r) => r === 'PASS').length}
-              failCount={ratings.filter((r) => r === 'FAIL').length}
-              naCount={ratings.filter((r) => r === 'NA').length}
-              lastSavedAt={draft.lastSavedAt}
-            />
+            <ExecutionStickyProgress ratedCount={ratedCount} totalCriteria={totalCriteria} />
           )}
         </div>
       </div>
@@ -179,18 +189,16 @@ function InspectionExecution({ insId }: { insId: number }) {
           syncError={draft.syncError}
           onRetry={() => void draft.syncPending()}
         />
-        <ExecutionHeaderCard
-          inspection={ins}
-          remainingCount={totalCriteria - ratedCount}
-          onQuickPassRemaining={inProgress ? onQuickPassRemaining : undefined}
-        />
-        <ExecutionPriorFindingsBanner restaurantId={ins.restaurantId} currentInspectionId={ins.id} />
+        {!inProgress && <ExecutionHeaderCard inspection={ins} />}
+        <ExecutionPriorFindingsBanner inspectionId={ins.id} />
 
         {ins.status === 'ASSIGNED' ? (
           <ExecutionStartPanel inspection={ins} canExecute={canExecute} />
         ) : items ? (
           <ExecutionCriteriaList
             items={items}
+            intro={(ins.topicNames?.length ? ins.topicNames.join(', ') : ins.templateName)
+              || INSPECTION_KIND_LABEL[ins.inspectionType as InspectionKind] || ''}
             insId={insId}
             inspectorName={ins.inspectorName}
             restaurantName={ins.restaurantName}
@@ -204,6 +212,7 @@ function InspectionExecution({ insId }: { insId: number }) {
             onSetComment={draft.setCriterionComment}
             onSetEvidence={draft.setCriterionEvidence}
             onQuickPassGroup={onQuickPassGroup}
+            onQuickPassRemaining={() => void onQuickPassRemaining()}
           />
         ) : isLoadingItems ? (
           <p role="status">Đang tải tiêu chí kiểm tra...</p>
@@ -225,13 +234,16 @@ function InspectionExecution({ insId }: { insId: number }) {
   )
 }
 
-function ExecutionTitle({ label, onBack }: { label: string; onBack: () => void }) {
+function ExecutionTitle({ label, sub, onBack }: { label: string; sub?: string; onBack: () => void }) {
   return (
     <header className="qc-exec-navline">
       <button type="button" className="qc-exec-back" aria-label="Quay lại danh sách" onClick={onBack}>
         <LeftOutlined aria-hidden="true" />
       </button>
-      <h1>{label}</h1>
+      <div className="qc-exec-navline__text">
+        <h1>{label}</h1>
+        {sub && <p role="status">{sub}</p>}
+      </div>
     </header>
   )
 }

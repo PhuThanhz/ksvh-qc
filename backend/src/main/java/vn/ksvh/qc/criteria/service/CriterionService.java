@@ -40,7 +40,7 @@ public class CriterionService {
 
     /** Trường được phép sắp xếp ở danh sách tiêu chí. */
     private static final SortKeys<Criterion> SORT_KEYS = new SortKeys<Criterion>()
-            .fields("code", "name", "sortOrder", "baseImpact", "active", "createdAt")
+            .fields("code", "name", "sortOrder", "baseImpact", "active", "createdAt", "updatedAt")
             .key("groupName", (root, cb) -> root.get("group").get("name"));
 
     private final CriterionGroupRepository groupRepository;

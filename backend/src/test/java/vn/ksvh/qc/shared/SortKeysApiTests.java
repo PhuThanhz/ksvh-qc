@@ -23,11 +23,11 @@ class SortKeysApiTests extends ApiTestSupport {
     @ParameterizedTest
     @CsvSource({
             "companies, code name active updatedAt",
-            "org-units, code name unitType companyName checkinRadiusM active",
-            "users, username fullName email roles active lastLoginAt createdAt",
-            "job-titles, code name employeeCount active",
-            "employees, employeeCode fullName orgUnitName phone username active",
-            "criteria, code name groupName baseImpact active sortOrder",
+            "org-units, code name unitType companyName checkinRadiusM active updatedAt",
+            "users, username fullName email roles active lastLoginAt createdAt updatedAt",
+            "job-titles, code name employeeCount active updatedAt",
+            "employees, employeeCode fullName orgUnitName phone username active updatedAt",
+            "criteria, code name groupName baseImpact active sortOrder updatedAt",
             "inspection-templates, code name inspectionType companyName criterionCount active updatedAt",
             "inspections, restaurantName inspectionType templateName status inspectorName date score grade",
             "findings, restaurantName status criterionName inspectorName calculatedScore deadlineDate",

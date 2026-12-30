@@ -6,6 +6,8 @@
  * Gọi `initPwa()` một lần trong main.tsx, trước khi render.
  */
 
+import { watchScreenGap } from './screen-gap'
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
@@ -167,6 +169,8 @@ export function initPwa(): void {
   window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
     setState({ isStandalone: e.matches })
   })
+
+  if (state.isStandalone && state.platform.startsWith('ios')) watchScreenGap()
 
   registerServiceWorker()
 }

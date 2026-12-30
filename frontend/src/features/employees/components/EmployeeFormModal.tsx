@@ -66,7 +66,7 @@ export interface EmployeeFormModalProps {
 export function EmployeeFormModal({ open, employee, onClose }: EmployeeFormModalProps) {
   const notify = useNotify()
   const save = useSaveEmployee()
-  const allEmployees = useEmployees({ page: 0, size: 100 })
+  const allEmployees = useEmployees({ page: 0, size: 100 }, open)
   const { control, handleSubmit, reset, setError } = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
     defaultValues: EMPTY,

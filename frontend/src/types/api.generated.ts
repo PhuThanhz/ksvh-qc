@@ -1845,6 +1845,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inspections/{id}/prior-findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPriorFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inspections/{id}/items": {
         parameters: {
             query?: never;
@@ -2885,6 +2901,8 @@ export interface components {
             active: boolean;
             /** Format: int64 */
             criterionCount: number;
+            /** Format: date-time */
+            updatedAt: string;
         };
         CriterionRequest: {
             /** Format: int64 */
@@ -3346,7 +3364,7 @@ export interface components {
         FindingConcludeAppealRequest: {
             /** @enum {string} */
             conclusion: "UPHELD" | "DISMISSED";
-            meetingNotes?: string;
+            meetingNotes: string;
         };
         FindingAppealRequest: {
             appealReason: string;
@@ -7981,6 +7999,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InspectionResponse"];
+                };
+            };
+        };
+    };
+    getPriorFindings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FindingResponse"][];
                 };
             };
         };

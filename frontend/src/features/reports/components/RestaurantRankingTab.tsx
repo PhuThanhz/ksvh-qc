@@ -15,12 +15,13 @@ import { reportApi } from '@/features/reports/api/report.api'
 import type { ReportFilter, RestaurantRankingItem } from '@/features/reports/report.types'
 import { PERMISSIONS, ProtectedAction } from '@/permissions'
 
-/** Xếp loại do server tính (RestaurantRankingReportService): M4 hoặc <60% → Nguy cơ cao; M3 hoặc <75% → Cần lưu ý; ≥90% → Tốt; còn lại Đạt. */
+/** Xếp loại do server tính (RestaurantRankingReportService): M4 hoặc <60% → Nguy cơ cao; M3 hoặc <75% → Cần lưu ý; ≥90% → Tốt; còn lại Đạt; chưa có phiếu đã nộp → Chưa chấm. */
 const RANK_TAG: Record<string, { color: string; label: string }> = {
   'Tốt': { color: 'success', label: 'Tốt (≥90%)' },
   'Đạt': { color: 'blue', label: 'Đạt (75–89%)' },
   'Cần lưu ý': { color: 'warning', label: 'Cần lưu ý (có M3 / <75%)' },
   'Nguy cơ cao': { color: 'error', label: 'Nguy cơ cao (có M4 / <60%)' },
+  'Chưa chấm': { color: 'default', label: 'Chưa chấm' },
 }
 
 export function RestaurantRankingTab() {
@@ -89,7 +90,7 @@ export function RestaurantRankingTab() {
       key: 'complianceRate',
       align: 'right',
       width: 105,
-      render: (v: number) => (
+      render: (v: number | null) => v == null ? '—' : (
         <span style={{ fontWeight: 600, color: v >= 85 ? '#52c41a' : v >= 70 ? '#fa8c16' : '#ff4d4f' }}>
           {formatDecimal(v)}%
         </span>

@@ -13,7 +13,7 @@ import type { FindingResponse } from '@/features/inspections/inspection.types'
 import { useLinkedDetail } from '@/hooks/useLinkedDetail'
 import { foldSearchText, matchesSearch } from '@/utils/search-text'
 
-type FindingTab = 'urgent' | 'pending' | 'overdue' | 'all' | StoreFindingGroup
+type FindingTab = 'verify' | 'urgent' | 'pending' | 'overdue' | 'all' | StoreFindingGroup
 
 interface Props {
   findings: FindingResponse[]
@@ -39,6 +39,14 @@ const KSVH_TABS: readonly { key: FindingTab; label: string; empty?: string }[] =
   { key: 'urgent', label: 'Cần xử lý' },
   { key: 'pending', label: 'Đang chờ' },
   { key: 'overdue', label: 'Quá hạn', empty: 'Không có lỗi quá hạn' },
+]
+/** Người nghiệm thu: việc của chính mình đứng đầu, tách khỏi lỗi đang nằm ở cửa hàng. */
+const VERIFIER_TABS: readonly { key: FindingTab; label: string; empty?: string }[] = [
+  { key: 'verify', label: 'Cần nghiệm thu', empty: 'Không có lỗi nào chờ bạn nghiệm thu' },
+  { key: 'urgent', label: 'Chờ cửa hàng', empty: 'Không có lỗi nào chờ cửa hàng' },
+  { key: 'pending', label: 'Đang khiếu nại', empty: 'Không có lỗi nào đang khiếu nại' },
+  { key: 'overdue', label: 'Quá hạn', empty: 'Không có lỗi quá hạn' },
+  { key: 'all', label: 'Tất cả' },
 ]
 const FindingDetailModal = lazy(() => import('../FindingDetailModal').then((m) => ({ default: m.FindingDetailModal })))
 
@@ -73,17 +81,18 @@ export function QcFindingList({ findings, loading, canRespond, canRemediate, can
   const actionable = [...base].sort(byUrgency)
   const groups: Record<FindingTab, FindingResponse[]> = {
     respond: [], remediate: [], waiting: [], done: [],
-    urgent: actionable.filter((f) => OPEN_STATES.has(f.status) || (canVerify && f.status === 'PENDING_VERIFICATION')),
-    pending: actionable.filter((f) => WAITING_STATES.has(f.status)),
+    verify: actionable.filter((f) => f.status === 'PENDING_VERIFICATION'),
+    urgent: actionable.filter((f) => OPEN_STATES.has(f.status)),
+    pending: actionable.filter((f) => WAITING_STATES.has(f.status) && !(canVerify && f.status === 'PENDING_VERIFICATION')),
     overdue: actionable.filter((f) => isOpen(f) && dueInfo(f.deadlineDate).tone === 'overdue'),
     all: base,
   }
   if (storeView) for (const f of actionable) groups[storeGroupOf(f.status)].push(f)
   // Lỗi đã xong không còn hạn: xếp lỗi mới nhất trước.
   groups.done.sort((a, b) => b.id - a.id)
-  const tabs: readonly { key: FindingTab; label: string; empty?: string }[] = storeView ? STORE_FINDING_GROUPS : KSVH_TABS
+  const tabs: readonly { key: FindingTab; label: string; empty?: string }[] = storeView ? STORE_FINDING_GROUPS : canVerify ? VERIFIER_TABS : KSVH_TABS
   const tab = tabs.find(({ key }) => key === params.get('group'))?.key
-    ?? (storeView ? STORE_FINDING_GROUPS.find(({ key }) => groups[key].length > 0)?.key ?? 'respond' : 'urgent')
+    ?? (storeView ? STORE_FINDING_GROUPS.find(({ key }) => groups[key].length > 0)?.key ?? 'respond' : canVerify && groups.verify.length > 0 ? 'verify' : 'urgent')
   const displayed = groups[tab]
   const safePage = Math.min(page, Math.max(1, Math.ceil(displayed.length / PAGE_SIZE)))
   const paged = displayed.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
@@ -145,7 +154,8 @@ export function QcFindingList({ findings, loading, canRespond, canRemediate, can
         onChange={update} onReset={() => update(DEFAULT_SUB)} onClose={() => setSheetOpen(false)}
       />
       {detailsId != null && <Suspense fallback={null}>
-        <FindingDetailModal open findingId={detailsId} onClose={() => setDetailsId(undefined)} />
+        <FindingDetailModal open findingId={detailsId} onClose={() => setDetailsId(undefined)}
+          onVerify={canVerify ? (f) => { setDetailsId(undefined); onAction(f, 'VERIFY') } : undefined} />
       </Suspense>}
     </div>
   )

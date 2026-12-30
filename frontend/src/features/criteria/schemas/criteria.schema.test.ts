@@ -70,7 +70,6 @@ describe('criteria.schema', () => {
       escalationSchema.safeParse({
         thresholdCount: 3,
         stepIncrease: 1,
-        maxImpact: 5,
         resetPeriodMonths: 6,
         effectiveFrom: '2026-12-01',
         note: '',

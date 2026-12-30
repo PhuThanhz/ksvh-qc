@@ -1,5 +1,6 @@
+import { mobileToast } from '@/components/feedback/mobileFeedback'
 import { BellFilled } from '@ant-design/icons'
-import { Button, CenterPopup, Toast } from 'antd-mobile'
+import { Button, CenterPopup } from 'antd-mobile'
 import { useEffect, useState } from 'react'
 import { usePushNotifications } from '@/features/notifications/hooks/usePushNotifications'
 
@@ -36,10 +37,10 @@ export function PushInvite() {
     try {
       const ok = await enable.mutateAsync()
       setVisible(false)
-      if (ok) Toast.show({ icon: 'success', content: 'Đã bật thông báo' })
+      if (ok) mobileToast.success('Đã bật thông báo')
       else later()
     } catch {
-      Toast.show({ icon: 'fail', content: 'Không bật được thông báo, thử lại trong Cài đặt thông báo' })
+      mobileToast.fail('Không bật được thông báo, thử lại trong Cài đặt thông báo')
     }
   }
 

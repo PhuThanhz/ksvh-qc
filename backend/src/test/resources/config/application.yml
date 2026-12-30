@@ -1,0 +1,7 @@
+# Chỉ có trên classpath khi chạy test; ghi đè application.yml của ứng dụng ở mọi profile.
+# Test chạy trên DB riêng, không đụng DB dev (ksvh_qc). Cố ý KHÔNG đọc DB_URL: biến đó trỏ tới DB của ứng dụng.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/ksvh_qc_test}
+    username: ${TEST_DB_USERNAME:${DB_USERNAME:postgres}}
+    password: ${TEST_DB_PASSWORD:${DB_PASSWORD:postgres}}

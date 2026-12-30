@@ -1,4 +1,4 @@
-import { KeyOutlined, LogoutOutlined, MobileOutlined, PictureOutlined, UpOutlined, UserOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, KeyOutlined, LogoutOutlined, MobileOutlined, PictureOutlined, UpOutlined, UserOutlined } from '@ant-design/icons'
 import { Dropdown, Flex, Tooltip } from 'antd'
 import React, { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -19,6 +19,8 @@ export interface SidebarProfileProps {
   collapsed: boolean
   /** Có khi người dùng được vào giao diện chấm /qc. */
   onOpenQc?: () => void
+  /** Chỉ có ở iPad dọc và điện thoại: mở phần chọn trang cho thanh chuyển trang nhanh. */
+  onOpenDock?: () => void
 }
 
 function getPrimaryRoleLabel(roles?: readonly string[]): string {
@@ -38,6 +40,7 @@ export const SidebarProfile = React.memo(function SidebarProfile({
   loggingOut,
   collapsed,
   onOpenQc,
+  onOpenDock,
 }: SidebarProfileProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
@@ -82,6 +85,9 @@ export const SidebarProfile = React.memo(function SidebarProfile({
             />
             <FlyoutItem tone="gray" icon={<KeyOutlined />} title="Đổi mật khẩu" onClick={() => pick(() => setPasswordOpen(true))} />
             <FlyoutItem tone="purple" icon={<PictureOutlined />} title="Hình nền" onClick={() => pick(() => setThemeOpen(true))} />
+            {onOpenDock && (
+              <FlyoutItem tone="blue" icon={<AppstoreOutlined />} title="Thanh chuyển trang" onClick={() => pick(onOpenDock)} />
+            )}
             {onOpenQc && (
               <FlyoutItem tone="indigo" icon={<MobileOutlined />} title="Cổng kiểm tra" onClick={() => pick(onOpenQc)} />
             )}

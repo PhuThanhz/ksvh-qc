@@ -32,6 +32,7 @@ export function FrequencyVersionTable({ configs, loading, onView, onEdit, onDele
           {
             title: '#',
             key: 'index',
+            responsive: ['xl'],
             width: 56,
             align: 'center',
             render: (_, __, i) => i + 1,
@@ -53,19 +54,19 @@ export function FrequencyVersionTable({ configs, loading, onView, onEdit, onDele
           {
             title: 'Hiệu lực từ ngày',
             dataIndex: 'effectiveFrom',
-            width: 160,
+            width: 150,
             render: (d: string) => <b>{formatDate(d)}</b>,
           },
           {
             title: 'Trạng thái',
             dataIndex: 'status',
-            width: 150,
+            width: 135,
             render: (s: ConfigStatus) => <ConfigStatusTag status={s} />,
           },
           {
             title: 'Người thiết lập',
             key: 'by',
-            width: 200,
+            width: 175,
             render: (_: unknown, c: FrequencyConfig) => (
               <Flex vertical>
                 <span>{c.createdByName ?? 'Hệ thống'}</span>

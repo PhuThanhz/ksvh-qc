@@ -1,28 +1,98 @@
-/* Hồ sơ rủi ro cơ sở (/admin/risk-profiles) */
-.risk-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 20px; border-radius: 20px; background: var(--ov-card); }
-.risk-picker__restaurant { width: 380px; max-width: 100%; }
-.risk-picker__restaurant .ant-select-prefix { color: #6e6e73; }
-.risk-picker__date { width: 170px; }
-.risk-picker__info { margin-inline-start: auto; min-width: 0; text-align: right; font-size: 13.5px; line-height: 20px; color: #6e6e73; }
-.risk-picker__info strong { margin-inline-start: 4px; font-weight: 600; color: #1d1d1f; }
-.risk-picker__company { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Hồ sơ rủi ro cơ sở (/admin/risk-profiles) – features/inspections/components/risk-profile */
 
-.table-card > .risk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 20px; }
+/* ---- Đầu hồ sơ ---- */
+.risk-hero { padding: 20px; border-radius: 20px; background: var(--ov-card); }
+.risk-hero__top { display: flex; align-items: flex-start; gap: 16px; }
+.risk-hero__who { flex: 1; min-width: 0; }
+.risk-hero__who p { margin: 6px 0 0 12px; font-size: 14px; line-height: 1.45; color: var(--ov-text-2); }
+.risk-hero .risk-hero__restaurant { width: 100%; max-width: 460px; font-size: 18px; font-weight: 600; }
+.risk-hero .risk-hero__date { flex: 0 0 196px; }
+.risk-head .ant-picker { width: 186px; }
+:is(.risk-hero, .risk-head) :is(.ant-select, .ant-picker) { border-color: transparent !important; border-radius: 12px !important; background: var(--field-bg, #eef2f9) !important; }
+:is(.risk-hero, .risk-head) .ant-picker input::placeholder { color: var(--ov-text-2) !important; }
+.risk-hero__verdict { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--ov-line); }
+.risk-hero__verdict h2 { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; color: var(--ov-text); }
+.risk-hero__verdict p { margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--ov-text-2); }
+.risk-hero__verdict strong { font-weight: 600; color: #a3342d; }
+
+.table-card > .risk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 18px 20px; }
 .risk-head__text { flex: 1 1 340px; min-width: 0; }
-.risk-head__title { font-size: 16px; font-weight: 600; color: #1d1d1f; }
-.risk-head__rule { margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: #6e6e73; text-wrap: pretty; }
+.risk-head__title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--ov-text); }
+.risk-head__rule { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--ov-text-2); text-wrap: pretty; }
+.risk-loading { padding: 0 20px 20px; }
+/* Danh sách chạy sát mép thẻ, lề nằm trong từng hàng (thắng quy tắc lề chung của .table-card) */
+.glass-panel.table-card > :is(.risk-list, .risk-group).risk-list, .glass-panel.table-card > .risk-group.risk-group { padding: 0; }
+.glass-panel.table-card > .risk-head.risk-head { padding: 18px 20px; }
 
-.risk-cell { display: grid; justify-items: start; gap: 3px; min-width: 0; }
-.risk-cell__main { max-width: 100%; font-weight: 500; line-height: 22px; color: #1d1d1f; font-variant-numeric: tabular-nums; }
-.risk-cell__sub { max-width: 100%; font-size: 12.5px; line-height: 18px; color: #6e6e73; font-variant-numeric: tabular-nums; }
-.risk-impact { display: inline-flex; align-items: center; gap: 6px; }
-.risk-impact > .anticon { font-size: 10px; color: #8e8e93; }
-.risk-open { font-weight: 600; color: #a3342d; font-variant-numeric: tabular-nums; }
-.risk-open--none { font-weight: 400; color: #8e8e93; }
-.risk-cards { display: grid; gap: 10px; }
+/* ---- Danh sách tiêu chí ---- */
+.risk-list { margin: 0; padding: 0; list-style: none; container-type: inline-size; }
+.risk-list > li { border-top: 1px solid var(--ov-line); }
+.risk-row-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) 168px 208px 136px 12px; grid-template-areas: 'name count state impact go';
+  align-items: center; gap: 4px 20px; width: 100%; padding: 14px 20px; border: none; background: none;
+  font: inherit; text-align: start; color: var(--ov-text); cursor: pointer; transition: background-color 0.15s ease;
+}
+.risk-row-item:disabled { cursor: default; }
+.risk-row-item:disabled .risk-row-item__chevron { visibility: hidden; }
+@media (hover: hover) { .risk-row-item:not(:disabled):hover { background: rgba(0, 98, 204, 0.045); } }
+.risk-row-item:active:not(:disabled) { background: rgba(0, 98, 204, 0.08); }
+.risk-row-item:focus-visible { outline: 2px solid var(--ov-blue); outline-offset: -2px; border-radius: 12px; }
+.risk-row-item > span { min-width: 0; }
+.risk-row-item b { display: block; font-size: 15px; font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.risk-row-item small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--ov-text-2); font-variant-numeric: tabular-nums; }
+.risk-row-item em { font-style: normal; font-weight: 500; color: #a3342d; }
+.risk-row-item__name { grid-area: name; }
+.risk-row-item__name b { text-wrap: pretty; }
+.risk-row-item__count { grid-area: count; }
+.risk-row-item__count b { display: flex; align-items: center; gap: 10px; }
+.risk-row-item__state { grid-area: state; }
+.risk-row-item__impact { grid-area: impact; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.risk-row-item__impact .ant-tag { margin: 0; }
+.risk-row-item__impact .anticon { font-size: 10px; color: #6e6e73; }
+.risk-row-item__chevron { grid-area: go; font-size: 11px; color: #8e8e93; }
+
+.risk-row-item { --risk-dot: #5b7fc4; }
+.risk-row-item--warning { --risk-dot: #e08600; }
+.risk-row-item--warning .risk-row-item__state b { font-weight: 600; color: #94520a; }
+.risk-row-item--danger { --risk-dot: #d0362b; }
+.risk-row-item--danger .risk-row-item__state b { font-weight: 600; color: #a3342d; }
+.risk-meter { display: inline-flex; gap: 5px; }
+.risk-meter i { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(60, 60, 67, 0.28); }
+.risk-meter i[data-on] { background: var(--risk-dot); box-shadow: none; }
+
+/* iPad dọc: tên và mức ở trên, thước và tình trạng ở dưới */
+@container (max-width: 900px) {
+  .risk-row-item { grid-template-columns: 190px minmax(0, 1fr) auto 12px; grid-template-areas: 'name name impact go' 'count state state go'; gap: 12px 16px; padding: 16px 20px; }
+}
+/* Điện thoại */
+@container (max-width: 520px) {
+  .risk-row-item { grid-template-columns: minmax(0, 1fr) 12px; grid-template-areas: 'name go' 'count go' 'state go' 'impact go'; gap: 10px 12px; padding: 16px; }
+  .risk-row-item__impact { justify-content: flex-start; }
+}
+
+/* ---- Toàn chuỗi: gom theo nhà hàng ---- */
+.risk-group { border-top: 8px solid var(--ov-bg); content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.risk-group__head { display: flex; align-items: center; gap: 12px; margin: 0; padding: 14px 20px; }
+.risk-group__head span { min-width: 0; }
+.risk-group__head b { display: block; font-size: 16px; font-weight: 600; line-height: 1.35; color: var(--ov-text); }
+.risk-group__head small { font-size: 13px; font-weight: 400; color: var(--ov-text-2); }
+
+/* ---- Các lần lỗi đã tính ---- */
+.risk-history h3 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.4; text-wrap: pretty; color: var(--ov-text); }
+.risk-history p { margin: 4px 0 16px; font-size: 14px; color: var(--ov-text-2); }
+.risk-history ol { margin: 0; padding: 4px 16px; border-radius: 16px; background: var(--ov-card); list-style: none; }
+.risk-history li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 13px 0; font-size: 15px; color: var(--ov-text); }
+.risk-history li + li { border-top: 1px solid var(--ov-line); }
+.risk-history b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.risk-history small { font-size: 13px; color: var(--ov-text-2); }
 
 @media (max-width: 767px) {
-  .risk-picker > :is(.risk-picker__restaurant, .risk-picker__date, .risk-picker__info) { width: 100%; text-align: start; }
+  .risk-hero { padding: 16px; }
+  .risk-hero__top { flex-wrap: wrap; gap: 12px; }
+  .risk-hero .risk-hero__date { flex: 1 1 100%; }
+  .risk-hero__verdict { margin-top: 16px; padding-top: 16px; }
+  .risk-hero__verdict h2 { font-size: 21px; }
+  .glass-panel.table-card > .risk-head.risk-head { padding: 16px; }
   .table-card > .risk-head .ant-segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .table-card > .risk-head .ant-segmented::-webkit-scrollbar { display: none; }
 }

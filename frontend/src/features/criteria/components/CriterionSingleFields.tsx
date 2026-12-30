@@ -138,13 +138,14 @@ export function CriterionSingleFields({
             control={control}
             name="evidenceRequired"
             label="Bằng chứng bắt buộc"
-            autoSize={{ minRows: 4, maxRows: 7 }}
+            autoSize={{ minRows: 5, maxRows: 7 }}
             maxLength={4000}
             placeholder="VD: Chụp ảnh màn hình nhiệt kế kiểm chuẩn và tem date dán trên tủ..."
           />
         </div>
 
         <div className="criterion-form__card">
+          <div className="criterion-form__section-title">Trạng thái</div>
           <Controller
             control={control}
             name="active"

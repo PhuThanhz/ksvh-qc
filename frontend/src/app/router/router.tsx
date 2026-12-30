@@ -1,8 +1,8 @@
-import { Button } from 'antd'
 import { createBrowserRouter, redirect } from 'react-router'
 import { GuestRoute, HomeRedirect, ProtectedRoute } from '@/app/router/guards'
 import { buildMenu } from '@/app/router/menu'
-import { ErrorState } from '@/components/feedback/ErrorState'
+import { AppSplash } from '@/components/feedback/AppSplash'
+import { ErrorPage } from '@/components/feedback/ErrorPage'
 import { RouteErrorBoundary } from '@/components/feedback/RouteErrorBoundary'
 import { ROUTES } from '@/constants/routes'
 import { auditAdminRoutes } from '@/features/audit/audit.routes'
@@ -54,6 +54,8 @@ const legacyRedirects = [
 
 export const router = createBrowserRouter([
   {
+    // Lần mở đầu: giữ màn chờ tới khi tải xong code của trang, không để trống
+    HydrateFallback: AppSplash,
     errorElement: <RouteErrorBoundary />,
     children: [
       { path: '/', element: <HomeRedirect /> },
@@ -85,7 +87,7 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: '*', element: <ErrorState kind={404} extra={<Button type="primary" href="/">Về trang chính</Button>} /> },
+      { path: '*', element: <ErrorPage kind={404} /> },
     ],
   },
 ])

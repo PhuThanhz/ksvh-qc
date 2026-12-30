@@ -53,6 +53,14 @@ describe('Màn Cửa hàng trưởng', () => {
     expect(screen.queryByText('Tiêu chí 3')).toBeNull()
   })
 
+  it('người nghiệm thu thấy lỗi chờ mình trước, lỗi đang ở cửa hàng nằm nhóm riêng', () => {
+    show(<QcFindingList canRespond={false} canRemediate={false} canVerify onAction={() => {}}
+      findings={[finding(1, 'OPEN'), finding(2, 'PENDING_VERIFICATION')]} />)
+    expect(screen.getAllByRole('tab')[0]?.textContent).toBe('Cần nghiệm thu1')
+    expect(screen.getByText('Tiêu chí 2')).toBeTruthy()
+    expect(screen.queryByText('Tiêu chí 1')).toBeNull()
+  })
+
   it('link thông báo có ?finding= mở thẳng chi tiết lỗi', async () => {
     show(<QcFindingList canRespond={false} canRemediate={false} canVerify onAction={() => {}} findings={[finding(1, 'OPEN')]} />,
       '/qc?tab=findings&finding=1')

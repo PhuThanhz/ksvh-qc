@@ -27,7 +27,14 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
     <DataTable<Template>
       {...props}
       rowKey="id"
-      scroll={{ x: 2190 }}
+      scroll={{ x: 1500 }}
+      onRowClick={onView}
+      compact={{
+        main: 'name',
+        hide: ['index', 'code', 'inspectionType', 'companyName'],
+        sub: (t) => `${t.code} · ${t.inspectionType === 'SURPRISE' ? 'Đột xuất' : 'Định kỳ'}`,
+        widths: { criterionCount: 110, active: 125, updatedAt: 165 },
+      }}
       mobileRender={(t) => {
         const isSurprise = t.inspectionType === 'SURPRISE' || t.inspectionType?.toLowerCase().includes('đột')
         return (
@@ -44,6 +51,7 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
               },
               { label: 'Tiêu chí', value: `${t.criterionCount} tiêu chí` },
               { label: 'Công ty áp dụng', value: t.companyName ?? 'Dùng chung toàn hệ thống', fullWidth: true },
+              { label: 'Cập nhật lần cuối', value: formatDateTime(t.updatedAt) },
             ]}
             actions={
               <TableActions
@@ -77,7 +85,7 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
           dataIndex: 'code',
           key: 'code',
           sorter: true,
-          width: 190,
+          width: 150,
           render: (code: string, t: Template) => (
             <Tag className="code-tag--blue" onClick={() => onView(t)}>
               {code}
@@ -89,7 +97,7 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
           dataIndex: 'name',
           key: 'name',
           sorter: true,
-          width: 690,
+          width: 330,
           render: (name: string, t: Template) => <ClampText className="cell-title-link" text={name} onClick={() => onView(t)} />,
         },
         {
@@ -97,7 +105,7 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
           dataIndex: 'inspectionType',
           key: 'inspectionType',
           sorter: true,
-          width: 120,
+          width: 115,
           render: (type: string | null | undefined) => {
             const isSurprise = type === 'SURPRISE' || type?.toLowerCase().includes('đột')
             return isSurprise ? (
@@ -116,16 +124,16 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
           dataIndex: 'companyName',
           key: 'companyName',
           sorter: true,
-          width: 470,
+          width: 270,
           render: (companyName: string | null | undefined) => <ClampText text={companyName ?? 'Dùng chung toàn hệ thống'} />,
         },
         {
-          title: 'Số lượng tiêu chí',
+          title: 'Tiêu chí',
           dataIndex: 'criterionCount',
           key: 'criterionCount',
           sorter: true,
           align: 'center',
-          width: 170,
+          width: 120,
           render: (cnt: number) => `${cnt} tiêu chí`,
         },
         {
@@ -133,10 +141,10 @@ export function TemplateTable({ onView, onEdit, onCopy, onDelete, ...props }: Te
           dataIndex: 'active',
           key: 'active',
           sorter: true,
-          width: 160,
+          width: 135,
           render: (a: boolean) => <StatusBadge status={a ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         },
-        { title: 'Cập nhật', dataIndex: 'updatedAt', key: 'updatedAt', sorter: true, width: 160, render: formatDateTime },
+        { title: 'Cập nhật lần cuối', dataIndex: 'updatedAt', key: 'updatedAt', sorter: true, width: 185, render: formatDateTime },
         {
           title: 'Thao tác',
           key: 'actions',

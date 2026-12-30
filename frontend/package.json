@@ -3,6 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./src/main.tsx",
+    "./src/app/router/MobileShell.tsx",
+    "./src/components/charts/EChartCanvas.tsx"
+  ],
   "scripts": {
     "dev": "vite",
     "dev:http": "vite --mode http",

@@ -16,6 +16,7 @@ export function useConfirm() {
       modal.confirm({
         title,
         content,
+        centered: true,
         okText,
         cancelText: 'Huỷ',
         okButtonProps: { danger },

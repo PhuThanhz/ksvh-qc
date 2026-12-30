@@ -9,7 +9,7 @@ import { FormDatePicker } from '@/components/data-entry/FormDatePicker'
 import { FormInput } from '@/components/data-entry/FormInput'
 import { FormNumber } from '@/components/data-entry/FormNumber'
 import { useNotify } from '@/components/feedback/useNotify'
-import type { EscalationRule } from '@/features/criteria/criteria.types'
+import { IMPACT_SCALE_MAX, type EscalationRule } from '@/features/criteria/criteria.types'
 import { useCreateEscalation } from '@/features/criteria/hooks/useRiskConfig'
 import { escalationSchema, type EscalationFormValues } from '@/features/criteria/schemas/criteria.schema'
 import { applyFieldErrors, getErrorMessage } from '@/lib/http'
@@ -34,7 +34,6 @@ export function EscalationFormModal({ open, current, onClose }: EscalationFormMo
     reset({
       thresholdCount: current?.thresholdCount ?? 3,
       stepIncrease: current?.stepIncrease ?? 1,
-      maxImpact: current?.maxImpact ?? 5,
       resetPeriodMonths: current?.resetPeriodMonths ?? 6,
       effectiveFrom: dayjs().format('YYYY-MM-DD'),
       note: '',
@@ -43,7 +42,7 @@ export function EscalationFormModal({ open, current, onClose }: EscalationFormMo
 
   const onSubmit = handleSubmit((v) =>
     create.mutate(
-      { ...v, note: v.note || undefined },
+      { ...v, maxImpact: IMPACT_SCALE_MAX, note: v.note || undefined },
       {
         onSuccess: () => {
           notify.success('Đã lưu quy tắc nâng / hạ mức mới')
@@ -69,7 +68,6 @@ export function EscalationFormModal({ open, current, onClose }: EscalationFormMo
         <FormSection title="Nâng mức">
           <FormNumber control={control} name="thresholdCount" label="Ngưỡng tái phạm" required min={2} max={50} precision={0} suffix="lần trong kỳ" />
           <FormNumber control={control} name="stepIncrease" label="Số bậc nâng" required min={1} max={4} precision={0} suffix="bậc" />
-          <FormNumber control={control} name="maxImpact" label="Mức ảnh hưởng tối đa" required min={1} max={5} precision={0} suffix="/ 5" />
         </FormSection>
         <FormSection title="Hạ mức">
           <FormNumber control={control} name="resetPeriodMonths" label="Sau khi sạch lỗi" required min={1} max={24} precision={0} suffix="tháng" />

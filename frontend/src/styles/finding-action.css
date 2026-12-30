@@ -71,3 +71,34 @@ button.reviewer-row:active { background: rgba(96, 116, 156, 0.1); }
 @media (max-width: 640px) {
   .event-log__item { gap: 12px; }
 }
+
+/* ---- Nghiệm thu: đối chiếu trước / sau ---- */
+.verify-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.verify-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border-radius: 16px; background: var(--sheet-card, #fbfcfe); box-shadow: var(--sheet-card-ring); }
+.verify-side header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.verify-side h4 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: #1d1d1f; }
+.verify-side time { font-size: 13px; font-variant-numeric: tabular-nums; color: #6e6e73; }
+.verify-side__media { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.verify-side__media--single { grid-template-columns: minmax(0, 1fr); }
+.verify-side__media > * { overflow: hidden; width: 100%; aspect-ratio: 1; border-radius: 12px; background: rgba(96, 116, 156, 0.1); }
+.verify-side__media--single > * { aspect-ratio: 4 / 3; }
+.verify-side__media .ant-image img, .verify-side__media video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.verify-side__empty { flex: 1; min-height: 96px; margin: 0; display: grid; place-items: center; border-radius: 12px; background: rgba(96, 116, 156, 0.08); font-size: 14px; color: #6e6e73; }
+.verify-side__note { margin: 0; font-size: 14.5px; line-height: 1.45; color: #1d1d1f; white-space: pre-line; overflow-wrap: anywhere; }
+.verify-side__note b { font-weight: 500; color: #6e6e73; }
+.verify-choice.ant-radio-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.verify-choice .ant-radio-button-wrapper { height: 46px; display: flex; align-items: center; justify-content: center; border: 0 !important; border-radius: 12px !important; background: rgba(96, 116, 156, 0.1); font-size: 15.5px; font-weight: 500; color: #1d1d1f; }
+.verify-choice .ant-radio-button-wrapper::before { display: none !important; }
+.verify-choice .ant-radio-button-label { display: inline-flex; align-items: center; gap: 8px; }
+.verify-choice .ant-radio-button-wrapper-checked { font-weight: 600; color: #fff !important; }
+.verify-choice__pass.ant-radio-button-wrapper-checked { background: #2fa84f !important; }
+.verify-choice__fail.ant-radio-button-wrapper-checked { background: #e0382e !important; }
+.verify-choice__effect { margin: -2px 0 0; padding: 0 16px 10px; font-size: 14px; color: #6e6e73; }
+@media (max-width: 599px) {
+  .verify-compare { gap: 8px; }
+  .verify-side { padding: 12px; }
+  .verify-side header { flex-direction: column; gap: 0; }
+  .verify-side time { font-size: 12.5px; white-space: nowrap; }
+  .verify-side__media { grid-template-columns: minmax(0, 1fr); }
+  .verify-side__media > * { aspect-ratio: 4 / 3; }
+}

@@ -398,11 +398,6 @@
   background: rgba(255, 255, 255, 0.18);
 }
 
-/* ---- Toast: không cắt giữa từ; thông báo chữ nằm gần đáy để không che nội dung ---- */
-.adm-toast-mask .adm-toast-wrap .adm-toast-main { max-width: min(340px, calc(100vw - 48px)); border-radius: 14px; background: rgba(28, 28, 30, 0.9); word-break: normal; overflow-wrap: anywhere; }
-.adm-toast-mask .adm-toast-wrap .adm-toast-main-text { padding: 12px 18px; }
-.adm-toast-mask .adm-toast-wrap .adm-toast-main-icon { max-width: 220px; padding: 24px 16px; }
-
 /* ==== BỘ NÚT /qc: chính = xanh đặc · phụ = xám nhạt · chữ = xanh không nền. Không viền, bóng, chuyển màu. ==== */
 .adm-button.qc-btn { --border-radius: 12px; min-height: 46px; border: none; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
 .adm-button.qc-btn::before { display: none; }

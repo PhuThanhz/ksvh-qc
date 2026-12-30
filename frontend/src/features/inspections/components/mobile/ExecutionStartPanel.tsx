@@ -1,21 +1,32 @@
 import { Dialog } from 'antd-mobile'
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { confirmMobile, mobileToast } from '@/components/feedback/mobileFeedback'
 import { useAcceptInspection, useInspectionCheckin } from '@/features/inspections/hooks/useInspectionData'
 import { LOCATION_STATUS_META, type InspectionResponse } from '@/features/inspections/inspection.types'
-import { useGeolocation, type GeoFix } from '@/hooks/useGeolocation'
+import { useGeolocation } from '@/hooks/useGeolocation'
 import { getErrorMessage } from '@/lib/http'
 import { ExecutionCheckinCard } from './ExecutionCheckinCard'
 
-const CHECKIN_FIX_MAX_AGE_MS = 30_000
+/** Vị trí cũ hơn mức này thì đo lại, tránh đo một nơi rồi bắt đầu ở nơi khác. */
+const CHECKIN_FIX_MAX_AGE_MS = 120_000
 
 export function ExecutionStartPanel({ inspection, canExecute }: { inspection: InspectionResponse; canExecute: boolean }) {
   const accept = useAcceptInspection()
   const checkin = useInspectionCheckin()
   const { status: geoStatus, fix: geoFix, error: geoError, locate } = useGeolocation()
-  const [previousFix, setPreviousFix] = useState<GeoFix | null>(null)
   const needsAcceptance = canExecute && !inspection.acceptedAt
   const isRemote = inspection.inspectionMode === 'REMOTE'
+
+  // Đã từng cho phép vị trí: mở phiếu là đo luôn. Chưa cho phép thì chờ bấm nút, không tự bật hộp hỏi quyền.
+  const autoLocate = canExecute && !needsAcceptance && !isRemote
+  useEffect(() => {
+    if (!autoLocate) return
+    let active = true
+    void navigator.permissions?.query({ name: 'geolocation' })
+      .then((permission) => { if (active && permission.state === 'granted') locate() })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [autoLocate, locate])
 
   const onAccept = async () => {
     try {
@@ -26,18 +37,14 @@ export function ExecutionStartPanel({ inspection, canExecute }: { inspection: In
     }
   }
 
-  const measureAgain = () => {
-    if (geoStatus === 'ready' && geoFix) setPreviousFix(geoFix)
-    locate()
-  }
-
   const onCheckin = async () => {
     if (!canExecute || needsAcceptance || checkin.isPending) return
     const fix = !isRemote && geoStatus === 'ready' ? geoFix : null
     if (!isRemote) {
       if (geoStatus === 'locating') return
-      if (geoStatus === 'idle' || (fix && (!previousFix || Date.now() - fix.timestamp > CHECKIN_FIX_MAX_AGE_MS))) {
-        measureAgain()
+      if (fix && Date.now() - fix.timestamp > CHECKIN_FIX_MAX_AGE_MS) {
+        mobileToast.info('Vị trí đã cũ, đang đo lại')
+        locate()
         return
       }
       if (!fix) {
@@ -91,12 +98,11 @@ export function ExecutionStartPanel({ inspection, canExecute }: { inspection: In
       restaurantLng={inspection.restaurantLng}
       checkinRadiusM={inspection.restaurantCheckinRadiusM}
       geoFix={geoFix}
-      previousFix={previousFix}
       geoStatus={geoStatus}
       geoError={geoError}
       isPending={checkin.isPending}
       onCheckin={onCheckin}
-      onRetryGeo={measureAgain}
+      onLocate={locate}
     />
   )
 }

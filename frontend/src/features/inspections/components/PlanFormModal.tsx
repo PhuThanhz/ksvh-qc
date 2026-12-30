@@ -49,7 +49,7 @@ export function PlanFormModal({ open, plan, onClose }: Props) {
   const assignments: PlanAssignmentRequest[] = Form.useWatch('assignments', form) ?? []
   const kind: PlanKind = Form.useWatch('inspectionKind', form) ?? 'PERIODIC'
   const surprise = kind === 'SURPRISE'
-  const restaurants = useOrgUnits({ unitType: 'RESTAURANT', page: 0, size: 200, active: true })
+  const restaurants = useOrgUnits({ unitType: 'RESTAURANT', page: 0, size: 200, active: true }, open)
   const restaurantName = useCallback(
     (id: number) => restaurants.data?.items.find((r) => r.id === id)?.name,
     [restaurants.data],

@@ -36,7 +36,8 @@ export function PlanDetailModal({ planId, open, startWithLate, onClose, onSubmit
   const canReview = plan?.status === 'PENDING_APPROVAL' && can(PERMISSIONS.PLAN.APPROVE)
 
   const blocked = !!plan && blockedAssignments(plan).length > 0
-  const reviewed = plan?.approvedByName && plan.approvedAt
+  // Đang chờ duyệt (kể cả gửi lại sau khi bị từ chối) thì chưa có ai duyệt vòng này.
+  const reviewed = plan?.approvedByName && plan.approvedAt && plan.status !== 'PENDING_APPROVAL'
     ? ` · ${plan.approvedByName} ${plan.status === 'REJECTED' ? 'từ chối' : 'duyệt'} ngày ${formatDate(plan.approvedAt)}`
     : ''
 

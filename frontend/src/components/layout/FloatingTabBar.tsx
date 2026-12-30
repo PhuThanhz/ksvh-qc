@@ -17,7 +17,7 @@ interface Props<K extends string> {
 }
 
 /**
- * Thanh tab nổi chỉ có biểu tượng (tên mục đọc qua aria-label): viên chọn trượt sang mục mới ngay khi chạm, không chờ trang tải xong.
+ * Thanh tab nổi: điện thoại chỉ có biểu tượng (tên mục đọc qua aria-label), iPad thêm tên mục: viên chọn trượt sang mục mới ngay khi chạm, không chờ trang tải xong.
  */
 export function FloatingTabBar<K extends string>({
   items,
@@ -64,6 +64,7 @@ export function FloatingTabBar<K extends string>({
               <span aria-hidden="true">{active ? (item.activeIcon ?? item.icon) : item.icon}</span>
               {badge && <span className="floating-tabbar__badge">{badge}</span>}
             </span>
+            <span className="floating-tabbar__label" aria-hidden="true">{item.label}</span>
           </button>
         )
       })}

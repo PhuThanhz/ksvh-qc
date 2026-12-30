@@ -29,6 +29,16 @@
   background-color: rgba(15, 23, 42, 0.06) !important;
 }
 
+/* Chống chữ tiêu đề cột tràn đè lên mũi tên sắp xếp (↕) trên iPad/bảng gọn */
+.ant-table-wrapper .ant-table-column-sorters {
+  gap: 6px;
+}
+.ant-table-wrapper .ant-table-column-sorters .ant-table-column-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .ant-table-wrapper .ant-table-tbody > tr > td {
   border-bottom: 0.5px solid rgba(15, 23, 42, 0.05) !important;
   padding: 11px 14px !important;
@@ -117,8 +127,8 @@
 .table-card .ant-table-thead > tr:first-child > th:last-child { border-start-end-radius: 0 !important; }
 .table-card .ant-pagination { margin: 12px 16px !important; }
 /* Phân trang nằm ngoài thẻ, ngay trên hình nền tối: chữ "Tổng …" và mũi tên phải sáng mới đọc được */
-.app-shell--tone-dark .ant-pagination:not(:is(.table-card, .ant-card) *) :is(.ant-pagination-total-text, .ant-pagination-item-link, .ant-pagination-item-ellipsis) { color: rgba(255, 255, 255, 0.86) !important; }
-.app-shell--tone-dark .ant-pagination:not(:is(.table-card, .ant-card) *) .ant-pagination-disabled .ant-pagination-item-link { color: rgba(255, 255, 255, 0.38) !important; }
+.app-shell--tone-dark .ant-pagination:not(:is(.table-card, .ant-card, .qc-task-pagination) *) :is(.ant-pagination-total-text, .ant-pagination-item-link, .ant-pagination-item-ellipsis) { color: rgba(255, 255, 255, 0.86) !important; }
+.app-shell--tone-dark .ant-pagination:not(:is(.table-card, .ant-card, .qc-task-pagination) *) .ant-pagination-disabled .ant-pagination-item-link { color: rgba(255, 255, 255, 0.38) !important; }
 .table-card > :not(.ant-table-wrapper):not(.ant-spin-nested-loading) { padding: 12px 16px; }
 
 /* ==========================================================================
@@ -269,6 +279,11 @@
 .app-shell .ant-table-tbody > tr.ant-table-row > td :is(div:not(.ant-space, .ant-space-item, .plan-progress, .table-actions), .ant-typography, .cell-title-link, .plan-title-btn) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-shell .ant-table-tbody > tr.ant-table-row > td :is(.cell-title-link, .plan-title-btn, .cell-clamp-2) { display: block; }
 .app-shell .ant-table-tbody > tr.ant-table-row > td .cell-clamp-2 { overflow: hidden; text-overflow: ellipsis; }
+/* iPad: cột hẹp hơn nên tên được xuống tối đa 2 dòng thay vì cắt cụt */
+@media (max-width: 1199px) {
+  .app-shell .ant-table-tbody > tr.ant-table-row > td :is(.cell-title-link, .plan-title-btn, .cell-clamp-2) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; line-height: 1.4; }
+  .person-cell + .plan-cell-sub { padding-inline-start: 52px; }
+}
 .app-shell .ant-table-tbody > tr.ant-table-row > td .plan-progress { gap: 3px; line-height: 17px; }
 .app-shell .ant-table-tbody > tr.ant-table-row > td:is(.col-actions, .ant-table-selection-column), .app-shell .ant-table-tbody > tr.ant-table-row > td:is(.col-actions, .ant-table-selection-column) div { overflow: visible; text-overflow: clip; }
 /* Cột rộng đúng như khai báo, không tự co giãn theo dữ liệu */

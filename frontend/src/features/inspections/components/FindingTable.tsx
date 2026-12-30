@@ -2,6 +2,8 @@ import { toSortParam } from '@/utils/table-sort'
 import { Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
+import { COMPACT_TABLE_WIDTH, toCompactColumns, type CompactTable } from '@/components/data-display/compactColumns'
+import { handleTableRowClick } from '@/utils/table-row-click'
 import { ClampText } from '@/components/data-display/ClampText'
 import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
 import { RiskLevelTag } from '@/components/data-display/RiskLevelTag'
@@ -11,10 +13,18 @@ import { FindingActionButtons } from '@/features/inspections/components/FindingA
 import type { FindingActionType } from '@/features/inspections/components/FindingActionModal'
 import { FindingTableMobileCard } from '@/features/inspections/components/FindingTableMobileCard'
 import type { FindingResponse, FindingStatus } from '@/features/inspections/inspection.types'
+import { useIsCompactTable } from '@/hooks/useIsCompactTable'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { formatDate } from '@/utils/format-date'
 import { PERMISSIONS, usePermission } from '@/permissions'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
+
+const COMPACT: CompactTable<FindingResponse> = {
+  main: 'criterionName',
+  hide: ['idx', 'inspectorName', 'calculatedScore', 'deadlineDate'],
+  sub: (f) => [f.riskLevelCode, f.deadlineDate && `Hạn ${formatDate(f.deadlineDate)}`].filter(Boolean).join(' · '),
+  widths: { restaurantName: 200, status: 150 },
+}
 
 interface Props {
   data?: FindingResponse[]
@@ -43,6 +53,7 @@ export function FindingTable({
 }: Props) {
   const { can } = usePermission()
   const isMobile = useIsMobile()
+  const compact = useIsCompactTable()
   const canRespond = can(PERMISSIONS.FINDING.RESPOND)
   const canConclude = can(PERMISSIONS.FINDING.CONCLUDE_APPEAL)
   const canRemediate = can(PERMISSIONS.FINDING.REMEDIATE)
@@ -194,12 +205,12 @@ export function FindingTable({
     <Table
       // Độ rộng cột cố định theo khai báo, không tính lại theo dữ liệu khi chuyển tab
       tableLayout="fixed"
-      columns={columns}
+      columns={compact ? toCompactColumns(columns, COMPACT) : columns}
       dataSource={data}
       rowKey="id"
       loading={loading}
       onChange={(pagination, _filters, sorter) => onPageChange?.(pagination.current ?? 1, pagination.pageSize ?? pageSize, toSortParam(sorter))}
-      scroll={{ x: 1875 }}
+      scroll={{ x: compact ? COMPACT_TABLE_WIDTH : 1875 }}
       rowSelection={
         onSelectRowKeys
           ? {
@@ -208,10 +219,14 @@ export function FindingTable({
             }
           : undefined
       }
-      onRow={(record) => ({
-        onDoubleClick: () => onView?.(record),
-        style: { cursor: 'pointer' },
-      })}
+      onRow={
+        onView
+          ? (record) => ({
+              onClick: (e) => handleTableRowClick(e, () => onView(record)),
+              style: { cursor: 'pointer' },
+            })
+          : undefined
+      }
       pagination={
         totalItems !== undefined
           ? {

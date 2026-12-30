@@ -157,7 +157,7 @@ export function PermissionListPage() {
           />
         ) : (
           <PermissionTable
-            loading={catalog.isFetching || roles.isFetching}
+            loading={catalog.isLoading || roles.isLoading}
             dataSource={filteredList}
             onView={setViewing}
             onEdit={handleEdit}

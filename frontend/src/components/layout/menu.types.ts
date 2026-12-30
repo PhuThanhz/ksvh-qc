@@ -5,6 +5,8 @@ import type { AccessRule } from '@/permissions'
 export interface MenuEntry {
   path: string
   label: string
+  /** Nhãn ngắn cho thanh chuyển trang nhanh. */
+  short?: string
   icon?: ReactNode
   access?: AccessRule
   /** Tên nhóm trong sidebar (vd "Quản trị hệ thống"); các mục cùng nhóm gom thành menu con. */

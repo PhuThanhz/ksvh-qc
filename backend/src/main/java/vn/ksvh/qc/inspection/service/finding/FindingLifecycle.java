@@ -104,11 +104,19 @@ public class FindingLifecycle {
     /**
      * +1 khi CHT xác nhận hoặc khiếu nại bị bác. Lỗi quay lại sau nghiệm thu chưa đạt đã được +1 lúc nghiệm thu
      * nên không cộng lần nữa cho cùng một lần chưa đạt.
+     * <p>
+     * Điểm và mức được tính lại ngay lúc +1 (DOMAIN_SPEC §4): từ lúc gửi phiếu đến lúc này các lỗi khác của cùng
+     * nhà hàng + tiêu chí có thể đã được ghi nhận. Hạn khắc phục do nơi gọi đặt lại.
+     *
+     * @return true nếu vừa +1 và tính lại
      */
-    public void addOccurrenceOnce(Finding f, OccurrenceSource source) {
-        if (!occurrenceRepository.existsByFindingId(f.getId())) {
-            addOccurrence(f, source);
+    public boolean addOccurrenceOnce(Finding f, OccurrenceSource source) {
+        if (occurrenceRepository.existsByFindingId(f.getId())) {
+            return false;
         }
+        reassess(f);
+        addOccurrence(f, source);
+        return true;
     }
 
     public void completeInspectionIfDone(Long inspectionId) {

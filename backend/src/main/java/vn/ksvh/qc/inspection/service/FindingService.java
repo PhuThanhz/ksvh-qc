@@ -69,6 +69,10 @@ public class FindingService {
         return appealPanelService.addReviewers(id, req, user);
     }
 
+    public List<FindingResponse> listPriorFindings(Long inspectionId, CurrentUser user) {
+        return queryService.listPriorFindings(inspectionId, user);
+    }
+
     public List<FindingResponse> getPendingReviews(CurrentUser user) {
         return queryService.getPendingReviews(user);
     }

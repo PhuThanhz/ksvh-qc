@@ -1,3 +1,4 @@
+import { NEWEST_FIRST_PAGE } from '@/hooks/useListParams'
 import { createElement } from 'react'
 import { Navigate } from 'react-router'
 import { ROUTES } from '@/constants/routes'
@@ -8,6 +9,7 @@ export const organizationsAdminRoutes: AppRoute[] = [
   {
     path: ROUTES.admin.companies,
     handle: {
+      preload: (qc) => import('@/features/organizations/hooks/useOrganizations').then((m) => qc.prefetchQuery(m.companiesQuery(NEWEST_FIRST_PAGE))),
       access: PERMISSIONS.ORGANIZATION.READ,
       menu: { label: 'Công ty', icon: 'companies', group: 'catalog' },
     },
@@ -17,8 +19,9 @@ export const organizationsAdminRoutes: AppRoute[] = [
   {
     path: ROUTES.admin.organizations,
     handle: {
+      preload: (qc) => import('@/features/organizations/hooks/useOrganizations').then((m) => qc.prefetchQuery(m.orgUnitsQuery(NEWEST_FIRST_PAGE))),
       access: PERMISSIONS.ORGANIZATION.READ,
-      menu: { label: 'Nhà hàng / Phòng ban', icon: 'organizations', group: 'catalog' },
+      menu: { label: 'Nhà hàng / Phòng ban', short: 'Nhà hàng', icon: 'organizations', group: 'catalog' },
     },
     lazy: () =>
       import('@/features/organizations/pages/OrgUnitPage').then((m) => ({ Component: m.OrgUnitPage })),

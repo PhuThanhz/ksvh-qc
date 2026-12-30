@@ -185,7 +185,7 @@ không lỗi · bộ tính rủi ro (RiskCalculator) · dashboard cơ bản · i
 - **Trạng thái nghiệm thu:**
   - Kỹ thuật & tự động hoá: Đã hoàn tất 100% và sẵn sàng.
   - Danh mục 9 câu hỏi nghiệp vụ gửi Phòng KSVH xem tại [docs/QUESTIONS_FOR_KSVH.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/QUESTIONS_FOR_KSVH.md) (bao gồm Q2, Q3, Q5, Q6, Q7, Q9, Q10, Q11, Q12 cùng các giả định an toàn phần mềm đang áp dụng).
-  - Kịch bản & checklist nghiệm thu UAT chi tiết theo từng vai trò đã soạn thảo tại [docs/UAT_CHECKLIST.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/UAT_CHECKLIST.md) (21 kịch bản kiểm thử cho 6 nhóm vai trò).
+  - Kịch bản & checklist nghiệm thu UAT chi tiết theo từng vai trò đã soạn thảo tại [docs/UAT_CHECKLIST.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/UAT_CHECKLIST.md) (30 kịch bản kiểm thử cho 6 nhóm vai trò).
   - Bàn giao Báo cáo Nghiệm thu tổng thể [docs/ACCEPTANCE_REPORT.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/ACCEPTANCE_REPORT.md), Sổ tay Người dùng [docs/USER_MANUAL.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/USER_MANUAL.md), Hướng dẫn Triển khai [docs/DEPLOYMENT_GUIDE.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/DEPLOYMENT_GUIDE.md).
 
 ## Plan 11 – Tài khoản tự phục vụ & Thông báo đẩy · ĐÃ HOÀN THÀNH (06/12/2026)
@@ -204,4 +204,4 @@ không lỗi · bộ tính rủi ro (RiskCalculator) · dashboard cơ bản · i
 - **8/10 Plans đã hoàn thành 100%:** Plan 1, 2, 3, 5, 6, 7, 8, 9.
 - **2/10 Plans đã xong phần kỹ thuật – chờ Phòng KSVH xác nhận nghiệp vụ & nghiệm thu thực tế:**
   - ⏳ **Plan 4:** Hạ mức ảnh hưởng sau kỳ không lỗi & Hồ sơ rủi ro (Chờ chốt Q2, Q3 về chu kỳ tháng sạch lỗi và chu kỳ nâng mức).
-  - ⏳ **Plan 10:** Kiểm thử UAT với Phòng KSVH (Chờ đại diện KSVH thực hiện 21 kịch bản UAT trong [docs/UAT_CHECKLIST.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/UAT_CHECKLIST.md) và phản hồi 9 câu hỏi trong [docs/QUESTIONS_FOR_KSVH.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/QUESTIONS_FOR_KSVH.md)).
+  - ⏳ **Plan 10:** Kiểm thử UAT với Phòng KSVH (Chờ đại diện KSVH thực hiện 30 kịch bản UAT trong [docs/UAT_CHECKLIST.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/UAT_CHECKLIST.md) và phản hồi 9 câu hỏi trong [docs/QUESTIONS_FOR_KSVH.md](file:///Users/huynhthanhphu/Documents/PROJECT%20-%20KSVH/docs/QUESTIONS_FOR_KSVH.md)).

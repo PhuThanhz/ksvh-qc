@@ -43,7 +43,7 @@ Hệ thống Quản lý và Kiểm soát Vận hành (KSVH QC) chuẩn hoá toà
 - **Thao tác trên điện thoại di động (`/qc`):**
   1. Đăng nhập vào hệ thống trên trình duyệt Safari / Chrome.
   2. Mở **Việc của tôi → Nhận việc** và xác nhận phiếu được phân công. Phiếu chuyển sang **Đã nhận** để mở lại khi tới nhà hàng.
-  3. **Check-in GPS:** Khi tới nhà hàng, mở phiếu, bấm **Lấy vị trí GPS**, rồi **Đo lại GPS để xác nhận**. Xem điểm trên bản đồ, khoảng cách đến nhà hàng và sai số lần đo mới. Chọn **Đo lại GPS** nếu vị trí chưa đúng hoặc **Xác nhận vị trí và bắt đầu** nếu đã đúng. Vị trí ngoài bán kính vẫn cho bắt đầu và được ghi trên biên bản. Nếu GPS yếu hoặc thiết bị không cấp vị trí, có thể thử lại hoặc xác nhận bắt đầu với trạng thái **Chưa xác minh vị trí**. Phiếu từ xa bắt đầu mà không cần GPS.
+  3. **Check-in GPS:** Khi tới nhà hàng, mở phiếu, bấm **Lấy vị trí của tôi** (máy đã từng cho phép vị trí thì phần mềm tự đo). Xem điểm trên bản đồ, khoảng cách đến nhà hàng và sai số. Chọn **Đo lại** nếu vị trí chưa đúng hoặc **Bắt đầu kiểm tra** nếu đã đúng; vị trí đo quá 2 phút sẽ được đo lại. Vị trí ngoài bán kính vẫn cho bắt đầu và được ghi trên biên bản. Nếu GPS yếu hoặc thiết bị không cấp vị trí, có thể thử lại hoặc bấm **Bắt đầu khi chưa xác minh**, biên bản ghi trạng thái **Chưa xác minh vị trí**. Phiếu từ xa bắt đầu mà không cần GPS.
   4. **Chấm điểm tiêu chí:** Lướt qua từng nhóm tiêu chí. Với tiêu chí KHÔNG ĐẠT:
      - Chọn mức độ vi phạm.
      - Chụp ảnh bằng chứng trực tiếp bằng camera điện thoại. Hệ thống tự động gắn watermark (thời gian thực, toạ độ GPS, tên chuyên viên và tên nhà hàng).

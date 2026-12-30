@@ -23,7 +23,7 @@ Tất cả do **server** tính (quy tắc 1 trong CLAUDE.md). Client chỉ gửi
 | Kỳ đếm tần suất | Lùi bao nhiêu tháng để đếm lỗi | Trang *Quy tắc tái phạm & Nâng mức* (danh mục 8) | `frequency_configs` | 6 tháng |
 | Ngưỡng nâng mức | Tái phạm từ lần thứ mấy thì nâng | Cùng trang (danh mục 9) | `impact_escalation_rules.threshold_count` | 3 lần |
 | Số bậc nâng | Nâng thêm mấy bậc | Cùng trang | `step_increase` | +1 |
-| Mức trần | Nâng tối đa tới mức nào | Cùng trang | `max_impact` | 5 |
+| Mức trần | Nâng tối đa tới mức nào | Cố định bằng mức cao nhất của thang 1–5, không nhập trên giao diện (bỏ ô nhập 21/12/2026) | `max_impact` | 5 |
 | Kỳ hạ mức | Bao nhiêu tháng sạch lỗi thì về mức gốc | Cùng trang | `reset_period_months` | 6 tháng |
 | Ngưỡng / kỳ hạ mức **riêng nhà hàng** | Nhà hàng cần khắt khe hơn (fine dining) | Form Nhà hàng (Danh mục cơ sở) | `org_units.escalation_threshold`, `org_units.escalation_reset_months` | trống = theo quy tắc chung |
 | Bảng mức rủi ro | Khoảng điểm → M1–M4 + số ngày khắc phục | Trang *Phân loại rủi ro* (danh mục 7) | `risk_levels` | xem §5 |
@@ -48,7 +48,7 @@ Nhà hàng fine dining (Tenku `TNK-LM81`, Ussina `USS-LM81`) cần nâng mức s
 
 ## 3. Kỳ đếm tính như thế nào
 
-**Giả định chờ xác nhận (Q3): tháng dương lịch**, tính lùi từ ngày phát sinh lỗi, gồm cả tháng hiện tại.
+**Đã chốt 21/12/2026 (Q3): tháng dương lịch**, tính lùi từ ngày phát sinh lỗi, gồm cả tháng hiện tại.
 
 ```
 periodStart(D) = ngày 1 của tháng D, lùi (kỳ − 1) tháng
@@ -170,7 +170,7 @@ Quy ước khi sửa:
 
 ## 9. Còn chờ Phòng KSVH chốt
 
-- **Q3**: kỳ đếm theo tháng dương lịch (đang làm) hay 180 ngày?
+- ~~**Q3**: kỳ đếm theo tháng dương lịch hay 180 ngày?~~ Đã chốt 21/12/2026: tháng dương lịch.
 - Các con số mặc định: kỳ 6 tháng, ngưỡng 3, +1 bậc, trần 5, hạ sau 6 tháng; ngưỡng riêng 2 lần cho Tenku / Ussina.
 - Lỗi đang **chờ nghiệm thu** (CHT đã báo khắc phục xong) mà quá hạn có bị +1 tần suất không? Hiện job quá hạn **có** tính cả trạng thái `PENDING_VERIFICATION`.
 - Xác nhận lỗi (`CONFIRMED`) hiện **không** tính lại điểm – điểm giữ như lúc gửi phiếu. Đúng ý nghiệp vụ chưa?

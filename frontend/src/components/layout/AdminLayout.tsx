@@ -1,17 +1,21 @@
 import { CloseOutlined } from '@ant-design/icons'
 import { Button, Drawer, Flex, Grid, Layout, Typography } from 'antd'
-import { Suspense, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { ContentErrorBoundary } from '@/components/feedback/ContentErrorBoundary'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { AmbientCanvas } from '@/components/layout/AmbientCanvas'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { AppLogo } from '@/components/layout/AppLogo'
-import { NavigationProgress } from '@/components/layout/NavigationProgress'
+import { QuickDock } from '@/components/layout/QuickDock'
+import { useQuickDockStore } from '@/components/layout/quick-dock.store'
 import type { LayoutUser, MenuEntry } from '@/components/layout/menu.types'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { useTruncatedTitle } from '@/hooks/useTruncatedTitle'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { SidebarProfile } from '@/components/layout/SidebarProfile'
+
+const QuickDockSettings = lazy(() => import('@/components/layout/QuickDockSettings').then((m) => ({ default: m.QuickDockSettings })))
 
 export interface AdminLayoutProps {
   menu: readonly MenuEntry[]
@@ -89,10 +93,15 @@ function BrandHeader({
 export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: AdminLayoutProps) {
   const screens = Grid.useBreakpoint()
   const isDesktop = screens.lg ?? true
+  const isMobile = useIsMobile()
   const { pathname } = useLocation()
 
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  // iPad dọc, điện thoại: menu bên bị ẩn nên có thêm thanh chuyển trang nhanh ở đáy
+  const dockEnabled = useQuickDockStore((s) => s.enabled)
+  const showDock = !isDesktop && dockEnabled
+  const [dockSettings, setDockSettings] = useState(false)
 
   const showTruncatedTitle = useTruncatedTitle()
 
@@ -105,7 +114,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: Admi
   }
 
   return (
-    <Layout className="app-shell app-shell--themed app-shell--tone-dark" onMouseOver={showTruncatedTitle} style={{ minHeight: 'calc(100vh / var(--app-zoom))', background: 'transparent', position: 'relative' }}>
+    <Layout className={`app-shell app-shell--themed app-shell--tone-dark${showDock ? ' app-shell--dock' : ''}`} onMouseOver={showTruncatedTitle} style={{ minHeight: 'calc(100vh / var(--app-zoom))', background: 'transparent', position: 'relative' }}>
       <AmbientCanvas />
       {isDesktop ? (
         <Layout.Sider
@@ -113,13 +122,14 @@ export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: Admi
           collapsed={collapsed}
           trigger={null}
           theme="dark"
-          width={284}
+          // iPad ngang: thanh bên hẹp lại để nhường chỗ cho bảng
+          width={screens.xl === false ? 252 : 284}
           collapsedWidth={72}
           className="app-sidebar"
           style={{
             position: 'sticky',
-            top: 'var(--sidebar-gap)',
-            height: 'calc(100vh / var(--app-zoom) - 2 * var(--sidebar-gap))',
+            top: 'calc(var(--sidebar-gap) + var(--safe-top))',
+            height: 'calc(100vh / var(--app-zoom) - 2 * var(--sidebar-gap) - var(--safe-top))',
             display: 'flex',
             flexDirection: 'column',
             zIndex: 100,
@@ -127,7 +137,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: Admi
         >
           <Flex vertical style={{ height: '100%', overflow: 'hidden' }}>
             <BrandHeader collapsed={collapsed} borderColor="rgba(255, 255, 255, 0.12)" />
-            <div style={{ flex: 1, overflowY: 'auto' }}>
+            <div className="app-sidebar__scroll">
               <Sidebar menu={menu} collapsed={collapsed} />
             </div>
             <SidebarProfile
@@ -144,7 +154,7 @@ export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: Admi
           placement="left"
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
-          size={280}
+          size={isMobile ? 280 : 316}
           closable={false}
           className="app-sidebar mobile-navigation"
           // Drawer nằm ngoài khung app (portal ra body) → gắn lại lớp giao diện kính tối để menu giống sidebar PC.
@@ -153,14 +163,18 @@ export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: Admi
         >
           <Flex vertical style={{ height: '100%' }}>
             <BrandHeader collapsed={false} borderColor="rgba(255, 255, 255, 0.12)" onClose={() => setMobileOpen(false)} />
-            <div style={{ flex: 1, overflowY: 'auto' }}>
-              <Sidebar menu={menu} onSelect={() => setMobileOpen(false)} />
+            <div className="app-sidebar__scroll">
+              <Sidebar menu={menu} sections={!isMobile} onSelect={() => setMobileOpen(false)} />
             </div>
             <SidebarProfile
               user={user}
               onLogout={onLogout}
               loggingOut={loggingOut}
               onOpenQc={onOpenQc}
+              onOpenDock={() => {
+                setMobileOpen(false)
+                setDockSettings(true)
+              }}
               collapsed={false}
             />
           </Flex>
@@ -172,22 +186,26 @@ export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: Admi
           className="topbar"
           style={{
             paddingInline: isDesktop ? 24 : 16,
-            height: 66,
+            paddingTop: 'var(--safe-top)',
+            height: 'calc(66px + var(--safe-top))',
             lineHeight: '66px',
             position: 'sticky',
             top: 0,
             zIndex: 99,
           }}
         >
-          <AppHeader fullName={user?.fullName} onToggleSidebar={handleToggle} collapsed={collapsed} />
-          <NavigationProgress />
+          <AppHeader
+            fullName={user?.fullName}
+            onToggleSidebar={handleToggle}
+            collapsed={isDesktop ? collapsed : !mobileOpen}
+          />
         </Layout.Header>
 
         <Layout.Content
           className="app-content"
           style={{
-            padding: isDesktop ? '10px 24px 32px' : '10px 16px 16px',
-            minHeight: 'calc(100vh / var(--app-zoom) - 66px)',
+            padding: isDesktop ? '10px 24px 32px' : '10px 16px calc(16px + var(--dock-space, 0px))',
+            minHeight: 'calc(100vh / var(--app-zoom) - 66px - var(--safe-top))',
           }}
         >
           <ContentErrorBoundary>
@@ -200,6 +218,12 @@ export function AdminLayout({ menu, user, onLogout, loggingOut, onOpenQc }: Admi
           </ContentErrorBoundary>
         </Layout.Content>
       </Layout>
+      {showDock && <QuickDock menu={menu} compact={isMobile} onCustomize={() => setDockSettings(true)} />}
+      {dockSettings && (
+        <Suspense fallback={null}>
+          <QuickDockSettings menu={menu} onClose={() => setDockSettings(false)} />
+        </Suspense>
+      )}
     </Layout>
   )
 }

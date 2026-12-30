@@ -52,7 +52,7 @@ export function RiskFormulaBanner({
         loading={loading}
         footnote={
           currentEscalation
-            ? `Cao nhất mức ${currentEscalation.maxImpact}`
+            ? `Áp dụng từ ${formatDate(currentEscalation.effectiveFrom)}`
             : 'Giữ mức gốc'
         }
       />

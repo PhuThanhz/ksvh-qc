@@ -1,5 +1,6 @@
 import {
   ApartmentOutlined,
+  SendOutlined,
   BankOutlined,
   DatabaseOutlined,
   FieldTimeOutlined,
@@ -39,7 +40,7 @@ const MENU_ICONS: Record<MenuIconKey, ReactNode> = {
   roles: <SafetyCertificateOutlined />,
   employees: <IdcardOutlined />,
   jobTitles: <SolutionOutlined />,
-  system: <AppstoreOutlined />,
+  telegram: <SendOutlined />,
   criteriaGroups: <AppstoreOutlined />,
   criteria: <UnorderedListOutlined />,
   templates: <FileTextOutlined />,
@@ -71,6 +72,7 @@ export function buildMenu(routes: readonly AppRoute[]): MenuEntry[] {
       {
         path: r.path,
         label: menu.label,
+        short: menu.short,
         icon: MENU_ICONS[menu.icon],
         access: r.handle?.access,
         group: menu.group ? MENU_GROUPS[menu.group].label : undefined,

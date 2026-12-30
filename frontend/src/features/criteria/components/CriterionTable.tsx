@@ -6,7 +6,9 @@ import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { TableActions } from '@/components/data-display/TableActions'
 import { ImpactTag } from '@/features/criteria/components/ImpactTag'
 import type { Criterion } from '@/features/criteria/criteria.types'
+import { useIsCompactTable } from '@/hooks/useIsCompactTable'
 import { PERMISSIONS } from '@/permissions'
+import { formatDateTime } from '@/utils/format-date'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
 
 const ACTIVE_META = {
@@ -23,11 +25,19 @@ type Props = Omit<DataTableProps<Criterion>, 'columns' | 'rowKey'> & {
 }
 
 export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilterTemplate: _onFilterTemplate, ...props }: Props) {
+  const compact = useIsCompactTable()
   return (
     <DataTable<Criterion>
       {...props}
       rowKey="id"
-      scroll={{ x: 1640 }}
+      scroll={{ x: 1500 }}
+      onRowClick={onView}
+      compact={{
+        main: 'name',
+        hide: ['index', 'code', 'groupName', 'updatedAt'],
+        sub: (c) => `${c.code} · ${c.groupName}`,
+        widths: { baseImpact: 124, active: 118 },
+      }}
       mobileRender={(c) => (
         <MobileRecordCard
           code={<span className="code-tag--blue">{c.code}</span>}
@@ -38,6 +48,7 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           meta={[
             { label: 'Nhóm tiêu chí', value: c.groupName },
             { label: 'Mức độ ảnh hưởng', value: <ImpactTag value={c.baseImpact} /> },
+            { label: 'Cập nhật lần cuối', value: formatDateTime(c.updatedAt) },
           ]}
           actions={
             <TableActions
@@ -74,7 +85,7 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'groupName',
           key: 'groupName',
           sorter: true,
-          width: 510,
+          width: 300,
           render: (groupName: string, c: Criterion) => (
             <ClampText
               className={onFilterGroup ? 'cell-filter-link' : undefined}
@@ -89,14 +100,27 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'name',
           key: 'name',
           sorter: true,
-          width: 480,
+          width: 400,
           render: (name: string, c: Criterion) => (
             // width 0 + minWidth 100%: dòng phụ dài không kéo giãn cột, chừa chỗ cho Ảnh hưởng và Trạng thái.
             <Flex vertical style={{ width: 0, minWidth: '100%' }}>
-              <span className="cell-title-link" onClick={() => onView(c)}>
+              <span
+                className="cell-title-link"
+                onClick={() => onView(c)}
+                style={
+                  compact
+                    ? {
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                      }
+                    : undefined
+                }
+              >
                 {name}
               </span>
-              {c.checkMethod && (
+              {!compact && c.checkMethod && (
                 <Typography.Text type="secondary" ellipsis={{ tooltip: c.checkMethod }}>
                   {c.checkMethod}
                 </Typography.Text>
@@ -110,9 +134,10 @@ export function CriterionTable({ onView, onEdit, onDelete, onFilterGroup, onFilt
           dataIndex: 'active',
           key: 'active',
           sorter: true,
-          width: 140,
+          width: 135,
           render: (a: boolean) => <StatusBadge status={a ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         },
+        { title: 'Cập nhật lần cuối', dataIndex: 'updatedAt', key: 'updatedAt', sorter: true, width: 185, render: formatDateTime },
         {
           title: 'Thao tác',
           key: 'actions',

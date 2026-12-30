@@ -79,11 +79,11 @@
 /* Chi tiết ít nội dung (fit): nằm giữa màn hình như ngăn kéo nhập liệu, không dồn xuống đáy.
    Điện thoại vẫn giữ kiểu tấm trượt sát đáy. */
 @media (min-width: 641px) {
-  .detail-drawer--fit:not(.detail-drawer--form) .ant-drawer-content-wrapper { top: 0 !important; bottom: 0 !important; margin: auto !important; height: fit-content !important; max-height: calc(100vh / var(--app-zoom) - 48px) !important; box-shadow: none !important; }
-  .detail-drawer--fit:not(.detail-drawer--form) :is(.ant-drawer-section, .ant-drawer-content) { max-height: calc(100vh / var(--app-zoom) - 48px) !important; border-radius: 24px !important; box-shadow: 0 32px 72px -16px rgba(8, 11, 24, 0.55) !important; }
+  .detail-drawer--fit:not(.detail-drawer--form) .ant-drawer-content-wrapper { top: 0 !important; bottom: 0 !important; margin: auto !important; height: fit-content !important; max-height: calc(100vh / var(--app-zoom) - 48px - var(--safe-top)) !important; max-height: calc(100dvh / var(--app-zoom) - 48px - var(--safe-top)) !important; box-shadow: none !important; }
+  .detail-drawer--fit:not(.detail-drawer--form) :is(.ant-drawer-section, .ant-drawer-content) { max-height: calc(100vh / var(--app-zoom) - 48px - var(--safe-top)) !important; max-height: calc(100dvh / var(--app-zoom) - 48px - var(--safe-top)) !important; border-radius: 24px !important; box-shadow: 0 32px 72px -16px rgba(8, 11, 24, 0.55) !important; }
 
   /* Khung có tab hoặc nút chuyển chế độ: neo mép trên để chỗ bấm đứng yên, chỉ mép dưới co giãn */
-  .detail-drawer.detail-drawer--fit.detail-drawer--pin-top .ant-drawer-content-wrapper { top: 24px !important; bottom: auto !important; margin: 0 auto !important; }
+  .detail-drawer.detail-drawer--fit.detail-drawer--pin-top .ant-drawer-content-wrapper { top: calc(24px + var(--safe-top)) !important; bottom: auto !important; margin: 0 auto !important; }
 
   /* Khung nằm giữa thì không trượt từ đáy (trượt hết chiều cao vẫn còn giữa màn hình rồi biến mất đột ngột):
      hiện dần + nở nhẹ khi mở, mờ hẳn khi đóng; nền mờ chạy cùng nhịp. */

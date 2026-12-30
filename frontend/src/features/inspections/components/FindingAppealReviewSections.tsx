@@ -36,7 +36,7 @@ export function FindingMeetingConcludeSection() {
           <Radio value="DISMISSED">Bỏ lỗi: chấp nhận khiếu nại</Radio>
         </Radio.Group>
       </Form.Item>
-      <Form.Item name="meetingNotes" label="Biên bản họp" rules={[{ required: true, message: 'Vui lòng nhập tóm tắt biên bản họp' }]}>
+      <Form.Item name="meetingNotes" label="Biên bản họp" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập tóm tắt biên bản họp' }]}>
         <Input.TextArea autoSize={{ minRows: 3, maxRows: 10 }} placeholder="Thành phần tham gia, nội dung thảo luận, kết luận" />
       </Form.Item>
     </FormSection>

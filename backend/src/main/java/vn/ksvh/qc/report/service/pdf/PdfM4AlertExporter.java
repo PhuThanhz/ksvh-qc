@@ -48,6 +48,9 @@ public class PdfM4AlertExporter {
             throw new BusinessException(ErrorCode.NOT_FOUND, "Không tìm thấy lỗi vi phạm #" + findingId);
         }
         Map<String, Object> f = rows.get(0);
+        if (!"M4".equalsIgnoreCase(String.valueOf(f.get("risk_level_code")))) {
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Chỉ lập biên bản M4 cho lỗi đang ở mức M4");
+        }
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         Document document = new Document(PageSize.A4, 40, 40, 36, 36);
@@ -127,24 +130,12 @@ public class PdfM4AlertExporter {
             document.add(pReq);
 
             // 6. Ký tên
-            PdfPTable signTable = new PdfPTable(2);
+            PdfPTable signTable = new PdfPTable(3);
             signTable.setWidthPercentage(100);
             signTable.setKeepTogether(true);
-
-            PdfPCell signLeft = new PdfPCell();
-            signLeft.setBorder(Rectangle.NO_BORDER);
-            signLeft.setHorizontalAlignment(Element.ALIGN_CENTER);
-            signLeft.addElement(new Paragraph("ĐẠI DIỆN NHÀ HÀNG (CHT)\n(Ký, ghi rõ họ tên & cam kết khắc phục)\n\n\n\n\n", layout.font(9.5f, Font.BOLD, Color.BLACK)));
-            signLeft.addElement(new Paragraph(layout.str(f.get("store_manager_name")), layout.font(9.5f, Font.NORMAL, Color.DARK_GRAY)));
-
-            PdfPCell signRight = new PdfPCell();
-            signRight.setBorder(Rectangle.NO_BORDER);
-            signRight.setHorizontalAlignment(Element.ALIGN_CENTER);
-            signRight.addElement(new Paragraph("CHUYÊN VIÊN KSVH LẬP BIÊN BẢN\n(Ký và ghi rõ họ tên)\n\n\n\n\n", layout.font(9.5f, Font.BOLD, Color.BLACK)));
-            signRight.addElement(new Paragraph(layout.str(f.get("inspector_name")), layout.font(9.5f, Font.NORMAL, Color.DARK_GRAY)));
-
-            signTable.addCell(signLeft);
-            signTable.addCell(signRight);
+            signTable.addCell(signCell("ĐẠI DIỆN NHÀ HÀNG (CHT)", "(Ký, ghi rõ họ tên & cam kết khắc phục)", layout.str(f.get("store_manager_name"))));
+            signTable.addCell(signCell("CHUYÊN VIÊN KSVH", "(Người lập biên bản ký, ghi rõ họ tên)", layout.str(f.get("inspector_name"))));
+            signTable.addCell(signCell("BAN GIÁM ĐỐC PHÊ DUYỆT", "(Ký, ghi rõ họ tên & đóng dấu)", ""));
             document.add(signTable);
 
             document.close();
@@ -152,6 +143,23 @@ public class PdfM4AlertExporter {
         } catch (DocumentException e) {
             throw new IllegalStateException("Lỗi tạo file PDF biên bản M4", e);
         }
+    }
+
+    private PdfPCell signCell(String role, String hint, String name) {
+        Paragraph head = new Paragraph(role, layout.font(9f, Font.BOLD, Color.BLACK));
+        head.setAlignment(Element.ALIGN_CENTER);
+        Paragraph note = new Paragraph(hint, layout.font(7.5f, Font.NORMAL, Color.GRAY));
+        note.setAlignment(Element.ALIGN_CENTER);
+        note.setSpacingAfter(58);
+        Paragraph signer = new Paragraph(name, layout.font(9.5f, Font.NORMAL, Color.DARK_GRAY));
+        signer.setAlignment(Element.ALIGN_CENTER);
+
+        PdfPCell cell = new PdfPCell();
+        cell.setBorder(Rectangle.NO_BORDER);
+        cell.addElement(head);
+        cell.addElement(note);
+        cell.addElement(signer);
+        return cell;
     }
 
     private void addMetaCell(PdfPTable table, String label1, String val1, String label2, String val2) {

@@ -7,5 +7,5 @@ spring:
   flyway:
     # Test/CI chạy trên DB trắng: chỉ schema, không nạp migration dữ liệu mẫu (db/dev-seed-migration).
     locations: classpath:db/migration
-    # DB dev của máy đã chạy migration mẫu → bỏ qua chúng khi kiểm tra lịch sử Flyway thay vì báo lỗi.
+    # DB test có thể đã nhận migration của nhánh khác → bỏ qua khi kiểm tra lịch sử Flyway thay vì báo lỗi.
     ignore-migration-patterns: "*:future,*:missing"

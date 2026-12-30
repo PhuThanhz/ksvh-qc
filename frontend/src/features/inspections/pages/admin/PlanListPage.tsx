@@ -92,6 +92,8 @@ export function PlanListPage() {
     [confirm, notify, approve],
   )
 
+  const openReject = (plan: PlanResponse) => setRejectDialog({ open: true, plan, reason: '' })
+
   const onConfirmReject = async () => {
     if (!rejectDialog.plan) return
     if (!rejectDialog.reason.trim()) {
@@ -176,6 +178,8 @@ export function PlanListPage() {
             onView={(plan) => setViewingId(plan.id)}
             onEdit={(plan) => setModal({ open: true, plan })}
             onSubmit={onSubmitPlan}
+            onApprove={onApprovePlan}
+            onReject={openReject}
             onDelete={onDeletePlan}
             onOpenInspection={can(PERMISSIONS.INSPECTION.READ_ALL) ? setInspectionId : undefined}
           />
@@ -195,7 +199,7 @@ export function PlanListPage() {
         onClose={() => setViewingId(undefined)}
         onSubmit={onSubmitPlan}
         onApprove={onApprovePlan}
-        onReject={(plan) => setRejectDialog({ open: true, plan, reason: '' })}
+        onReject={openReject}
       />
 
       <InspectionDetailModal open={inspectionId !== undefined} inspectionId={inspectionId} onClose={() => setInspectionId(undefined)} />

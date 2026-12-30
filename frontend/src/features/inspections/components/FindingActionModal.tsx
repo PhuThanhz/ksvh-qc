@@ -8,10 +8,8 @@ import { SheetForm } from '@/components/data-entry/SheetForm'
 import { FormSection } from '@/components/data-entry/FormSection'
 import { SheetModal } from '@/components/feedback/SheetModal'
 import { FindingAppealFormSection } from '@/features/inspections/components/FindingAppealFormSection'
-import {
-  FindingRemediationSubmitSection,
-  FindingVerifySection,
-} from '@/features/inspections/components/FindingRemediationFormSections'
+import { FindingRemediationSubmitSection } from '@/features/inspections/components/FindingRemediationFormSections'
+import { FindingVerifySection } from '@/features/inspections/components/FindingVerifySection'
 import {
   FINDING_ACTION_TITLES,
   type FindingActionType,
@@ -53,7 +51,6 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
       form.resetFields()
       if (action === 'CONCLUDE_APPEAL') form.setFieldValue('conclusion', 'UPHELD')
       else if (action === 'SUBMIT_REVIEW') form.setFieldValue('verdict', 'FINDING_VALID')
-      else if (action === 'VERIFY') form.setFieldValue('passed', true)
     }
   }, [open, action, finding, form])
 
@@ -75,7 +72,7 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
         const current = form.getFieldValue(fieldName) as string | undefined
         const next = current ? `${current}, ${captured.objectKey}` : captured.objectKey
         form.setFieldValue(fieldName, next)
-        notify.success('Đã tải ảnh lên kho lưu trữ thành công')
+        notify.success('Đã tải ảnh lên')
       }
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -88,7 +85,7 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
   return (
     <SheetModal
       className="finding-action"
-      width={520}
+      width={action === 'VERIFY' ? 780 : 520}
       open={open}
       title={action ? FINDING_ACTION_TITLES[action] : ''}
       okText={action ? OK_TEXT[action] : ''}
@@ -133,7 +130,7 @@ export function FindingActionModal({ open, action, finding, onClose }: Props) {
           />
         )}
 
-        {action === 'VERIFY' && <FindingVerifySection />}
+        {action === 'VERIFY' && <FindingVerifySection finding={finding} />}
       </SheetForm>
       <input type="file" ref={fileInputRef} onChange={onFileChange} style={{ display: 'none' }} accept="image/*" />
     </SheetModal>

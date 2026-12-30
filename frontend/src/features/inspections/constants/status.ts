@@ -35,7 +35,7 @@ export const FINDING_STATUS_META: Record<FindingStatus, StatusMeta> = {
   APPEALED: { label: 'Đang khiếu nại', tone: 'warning', color: 'warning' },
   APPEAL_MEETING: { label: 'Họp khiếu nại', tone: 'warning', color: 'magenta' },
   REMEDIATING: { label: 'Đang khắc phục', tone: 'processing', color: 'processing' },
-  PENDING_VERIFICATION: { label: 'Chờ thẩm tra', tone: 'warning', color: 'warning' },
+  PENDING_VERIFICATION: { label: 'Chờ nghiệm thu', tone: 'warning', color: 'warning' },
   CLOSED: { label: 'Đã đóng', tone: 'success', color: 'success' },
   DISMISSED: { label: 'Đã huỷ bỏ', tone: 'default', color: 'default' },
 }
@@ -100,7 +100,7 @@ export function findingStatusTabs(pendingCount?: number): ViewTabItem[] {
     { key: 'APPEALED', label: 'Đang khiếu nại' },
     { key: 'APPEAL_MEETING', label: 'Họp khiếu nại' },
     { key: 'CONFIRMED', label: 'Chờ khắc phục' },
-    { key: 'PENDING_VERIFICATION', label: 'Chờ thẩm tra' },
+    { key: 'PENDING_VERIFICATION', label: 'Chờ nghiệm thu' },
     { key: 'CLOSED', label: 'Đã đóng' },
   ]
 }

@@ -11,6 +11,7 @@ import vn.ksvh.qc.report.dto.DashboardResponse.Kpis;
 import vn.ksvh.qc.report.dto.DashboardResponse.MonthPoint;
 import vn.ksvh.qc.report.dto.DashboardResponse.RestaurantCompliance;
 import vn.ksvh.qc.report.dto.DashboardResponse.RestaurantRisk;
+import vn.ksvh.qc.report.service.query.ComplianceSql;
 import vn.ksvh.qc.shared.error.BusinessException;
 import vn.ksvh.qc.shared.error.ErrorCode;
 import vn.ksvh.qc.shared.util.BusinessDates;
@@ -142,8 +143,8 @@ public class DashboardService {
     private List<MonthPoint> trend(Period period) {
         boolean daily = !period.start().plusDays(DAILY_TREND_DAYS).isBefore(period.endExclusive());
         String pattern = daily ? "YYYY-MM-DD" : "YYYY-MM";
-        Map<String, Long> inspections = countByBucket("inspections", "submitted_at", pattern, period);
-        Map<String, Long> findings = countByBucket("findings", "created_at", pattern, period);
+        Map<String, Long> inspections = countByBucket("inspections", "submitted_at", "", pattern, period);
+        Map<String, Long> findings = countByBucket("findings", "created_at", " AND status <> 'DISMISSED'", pattern, period);
 
         List<MonthPoint> points = new ArrayList<>();
         LocalDate cur = daily ? period.start() : period.start().withDayOfMonth(1);
@@ -155,11 +156,11 @@ public class DashboardService {
         return points;
     }
 
-    /** table, column là hằng số trong lớp này, không nhận từ client. */
-    private Map<String, Long> countByBucket(String table, String column, String pattern, Period period) {
+    /** table, column, extraWhere là hằng số trong lớp này, không nhận từ client. */
+    private Map<String, Long> countByBucket(String table, String column, String extraWhere, String pattern, Period period) {
         Map<String, Long> counts = new HashMap<>();
         jdbc.query("SELECT to_char(" + column + ", '" + pattern + "') AS bucket, COUNT(*) AS cnt FROM " + table
-                        + " WHERE " + column + " >= ?::timestamp AND " + column + " < ?::timestamp GROUP BY 1",
+                        + " WHERE " + column + " >= ?::timestamp AND " + column + " < ?::timestamp" + extraWhere + " GROUP BY 1",
                 rs -> {
                     counts.put(rs.getString("bucket"), rs.getLong("cnt"));
                 }, period.startSql(), period.endSql());
@@ -213,18 +214,18 @@ public class DashboardService {
         return jdbc.query("""
                 SELECT
                     u.id, u.code, u.name,
-                    COALESCE(SUM(CASE WHEN ii.result = 'PASS' THEN ii.base_impact ELSE 0 END), 0) AS pass_weight,
-                    COALESCE(SUM(CASE WHEN ii.result = 'FAIL' THEN ii.base_impact ELSE 0 END), 0) AS fail_weight
+                    COALESCE(SUM(s.pass_weight), 0) AS pass_weight,
+                    COALESCE(SUM(s.total_weight), 0) AS total_weight
                 FROM org_units u
                 LEFT JOIN inspections i ON i.restaurant_id = u.id AND i.status IN ('COMPLETED', 'AWAITING_ACK') AND i.submitted_at >= ?::timestamp AND i.submitted_at < ?::timestamp
-                LEFT JOIN inspection_items ii ON ii.inspection_id = i.id
+                LEFT JOIN """ + ComplianceSql.SCORES_BY_INSPECTION + """
+                s ON s.inspection_id = i.id
                 WHERE u.unit_type = 'RESTAURANT' AND u.active = true
                 GROUP BY u.id, u.code, u.name
                 ORDER BY u.code
                 """, (rs, i) -> {
             long passW = rs.getLong("pass_weight");
-            long failW = rs.getLong("fail_weight");
-            long totalW = passW + failW;
+            long totalW = rs.getLong("total_weight");
             BigDecimal score = totalW == 0 ? null
                     : BigDecimal.valueOf(passW * 100.0 / totalW).setScale(1, RoundingMode.HALF_UP);
             boolean attention = score != null && score.compareTo(BigDecimal.valueOf(85)) < 0;

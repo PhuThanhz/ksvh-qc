@@ -46,7 +46,7 @@ public class UserService {
 
     /** Trường được phép sắp xếp ở danh sách người dùng. */
     private static final SortKeys<User> SORT_KEYS = new SortKeys<User>()
-            .fields("username", "fullName", "email", "active", "createdAt", "lastLoginAt")
+            .fields("username", "fullName", "email", "active", "createdAt", "updatedAt", "lastLoginAt")
             .sql("roles", String.class, "(select min(r.name) from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = ?)", "id");
 
     public PageResponse<UserResponse> search(String keyword, String role, Boolean active, Pageable pageable) {

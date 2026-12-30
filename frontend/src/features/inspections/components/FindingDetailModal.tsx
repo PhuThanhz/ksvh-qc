@@ -16,6 +16,8 @@ interface Props {
   open: boolean
   findingId?: number
   onClose: () => void
+  /** Có thì lỗi chờ nghiệm thu hiện nút Nghiệm thu ngay trong chi tiết (mở từ thông báo). */
+  onVerify?: (finding: FindingResponse) => void
 }
 
 const DONE = new Set(['CLOSED', 'DISMISSED'])
@@ -68,7 +70,7 @@ function findingTabs(f: FindingResponse): DetailTab[] {
 }
 
 /** Chi tiết vi phạm: hero + chỉ số rủi ro + tab Hiện trường / Khiếu nại / Khắc phục / Lịch sử. */
-export function FindingDetailModal({ open, findingId, onClose }: Props) {
+export function FindingDetailModal({ open, findingId, onClose, onVerify }: Props) {
   const { data: finding, isLoading } = useFinding(findingId)
   const [downloadingPdf, setDownloadingPdf] = useState(false)
   const notify = useNotify()
@@ -108,10 +110,17 @@ export function FindingDetailModal({ open, findingId, onClose }: Props) {
       tabs={finding ? findingTabs(finding) : undefined}
       audit={finding && { createdAt: formatDateTime(finding.createdAt) }}
       actions={
-        canExport && finding?.riskLevelCode === 'M4' && (
-          <Button danger icon={<FilePdfOutlined />} loading={downloadingPdf} onClick={handleExportM4Pdf}>
-            Biên bản M4 (PDF)
-          </Button>
+        finding && (
+          <>
+            {canExport && finding.riskLevelCode === 'M4' && (
+              <Button danger icon={<FilePdfOutlined />} loading={downloadingPdf} onClick={handleExportM4Pdf}>
+                Biên bản M4 (PDF)
+              </Button>
+            )}
+            {onVerify && finding.status === 'PENDING_VERIFICATION' && (
+              <Button type="primary" onClick={() => onVerify(finding)}>Nghiệm thu</Button>
+            )}
+          </>
         )
       }
     >

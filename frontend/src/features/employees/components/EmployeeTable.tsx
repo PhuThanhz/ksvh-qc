@@ -6,6 +6,7 @@ import { StatusBadge, type BadgeTone } from '@/components/data-display/StatusBad
 import { TableActions } from '@/components/data-display/TableActions'
 import type { Employee } from '@/features/employees/employees.types'
 import { PERMISSIONS } from '@/permissions'
+import { formatDateTime } from '@/utils/format-date'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
 
 type ActiveKey = 'active' | 'inactive'
@@ -27,7 +28,14 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
     <DataTable<Employee>
       {...props}
       rowKey="id"
-      scroll={{ x: 1700 }}
+      scroll={{ x: 1520 }}
+      onRowClick={onView}
+      compact={{
+        main: 'fullName',
+        hide: ['index', 'employeeCode', 'orgUnitName', 'phone', 'username'],
+        sub: (e) => [e.employeeCode, e.orgUnitName].filter(Boolean).join(' · '),
+        widths: { active: 135, updatedAt: 165 },
+      }}
       mobileRender={(e) => (
         <MobileRecordCard
           code={<span className="code-tag--blue">{e.employeeCode}</span>}
@@ -38,6 +46,7 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
             { label: 'Đơn vị công tác', value: dash(e.orgUnitName), fullWidth: true },
             { label: 'Điện thoại', value: dash(e.phone) },
             { label: 'Tài khoản', value: e.username ?? 'Chưa liên kết' },
+            { label: 'Cập nhật lần cuối', value: formatDateTime(e.updatedAt) },
           ]}
           actions={
             <TableActions
@@ -74,12 +83,12 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
           dataIndex: 'fullName',
           key: 'fullName',
           sorter: true,
-          width: 445,
+          width: 300,
           render: (name: string, e: Employee) => (
             <PersonCell name={name} avatarKey={e.avatarKey} subtitle={e.jobTitle} onClick={() => onView(e)} />
           ),
         },
-        { title: 'Đơn vị công tác', dataIndex: 'orgUnitName', key: 'orgUnitName', sorter: true, width: 385, render: dash },
+        { title: 'Đơn vị công tác', dataIndex: 'orgUnitName', key: 'orgUnitName', sorter: true, width: 270, render: dash },
         {
           title: 'Liên hệ',
           key: 'phone',
@@ -105,9 +114,10 @@ export function EmployeeTable({ onView, onEdit, onDelete, ...props }: EmployeeTa
           dataIndex: 'active',
           key: 'active',
           sorter: true,
-          width: 160,
+          width: 135,
           render: (active: boolean) => <StatusBadge status={active ? 'active' : 'inactive'} meta={ACTIVE_META} />,
         },
+        { title: 'Cập nhật lần cuối', dataIndex: 'updatedAt', key: 'updatedAt', sorter: true, width: 185, render: formatDateTime },
         {
           title: 'Thao tác',
           key: 'actions',

@@ -1,5 +1,6 @@
-import { TextArea, Toast } from 'antd-mobile'
+import { TextArea } from 'antd-mobile'
 import { memo, type ChangeEvent } from 'react'
+import { mobileToast } from '@/components/feedback/mobileFeedback'
 import { CriterionEvidenceSection } from '@/features/inspections/components/CriterionEvidenceSection'
 import { FindingRemediationInfo } from '@/features/inspections/components/FindingRemediationInfo'
 import { usePhotoCapture } from '@/features/media'
@@ -32,6 +33,9 @@ interface Props {
   /** Tô viền đỏ khi bấm Gửi mà tiêu chí này còn thiếu. */
   highlighted?: boolean
 }
+
+/** Từ mức này thì trên điện thoại vẫn ghi mức ảnh hưởng; mức thấp hơn ẩn đi cho gọn. */
+const HIGH_IMPACT = 4
 
 const splitUrls = (urls?: string) => (urls ? urls.split(',').map((u) => u.trim()).filter(Boolean) : [])
 
@@ -70,11 +74,8 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
     })
     if (captured) {
       handleSetEvidence([...splitUrls(rating.evidenceUrls), captured.objectKey].join(', '))
-      Toast.show({
-        // antd-mobile Toast không có icon 'warning' (sẽ hiện chữ thô) → để trống khi lưu ngoại tuyến.
-        icon: captured.isOffline ? undefined : 'success',
-        content: captured.isOffline ? 'Đã lưu ngoại tuyến (tự đồng bộ khi có mạng)' : 'Đã tải bằng chứng lên',
-      })
+      if (captured.isOffline) mobileToast.info('Đã lưu trên máy, tự tải lên khi có mạng')
+      else mobileToast.success('Đã tải bằng chứng lên')
     }
   }
 
@@ -83,10 +84,10 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
   }
 
   const commentPlaceholder = rating.result === 'NA'
-      ? 'Lý do chọn N/A (bắt buộc: thiết bị cũ, ngoại cảnh...)'
+      ? 'Vì sao không áp dụng?'
       : item.findingId
-        ? 'Lý do nghiệm thu chưa đạt (bắt buộc)...'
-        : 'Mô tả lỗi vi phạm phát hiện (bắt buộc)...'
+        ? 'Vì sao nghiệm thu chưa đạt?'
+        : 'Mô tả lỗi'
 
   const evidenceList = splitUrls(rating.evidenceUrls)
 
@@ -100,14 +101,17 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
       id={criterionAnchorId(item.criterionId)}
       className={`ios-criterion${showError ? ' ios-criterion--error' : ''}`}
     >
-      <div className="ios-criterion__head">
-        <span className="ios-criterion__index">{index}</span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="ios-criterion__title">{item.criterionName}</div>
-          <div className="ios-criterion__meta">
-            {item.criterionCode} · Ảnh hưởng {item.baseImpact}/5
+      <div className="ios-criterion__main">
+        <div className="ios-criterion__head">
+          <span className="ios-criterion__index">{index}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="ios-criterion__title">{item.criterionName}</div>
+            <div className={`ios-criterion__meta${item.baseImpact >= HIGH_IMPACT ? ' ios-criterion__meta--high' : ''}`}>
+              <span className="ios-criterion__code">{item.criterionCode} · </span>Ảnh hưởng {item.baseImpact}/5
+            </div>
           </div>
         </div>
+        <ExecutionResultSegmented value={rating.result} onChange={handleSetResult} />
       </div>
 
       <FindingRemediationInfo
@@ -120,8 +124,6 @@ export const InspectionCriterionCard = memo(function InspectionCriterionCard({
         rootCause={item.rootCause}
         preventiveAction={item.preventiveAction}
       />
-
-      <ExecutionResultSegmented value={rating.result} onChange={handleSetResult} />
 
       {showHint && missing && (
         <div role="alert" className={`ios-criterion__hint${showError ? ' ios-criterion__hint--error' : ''}`}>

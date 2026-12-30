@@ -80,6 +80,19 @@ class JobTitleApiTests extends ApiTestSupport {
     }
 
     @Test
+    void sortsByLastUpdated() throws Exception {
+        long older = insertTitle(true);
+        jdbc.update("UPDATE job_titles SET updated_at = now() - interval '1 day' WHERE id = ?", older);
+        Long newer = jdbc.queryForObject("INSERT INTO job_titles (code, name) VALUES (?, ?) RETURNING id",
+                Long.class, "CD2-" + suffix, "Chức danh hai " + suffix);
+        mvc.perform(get(URL).param("keyword", suffix).param("sort", "updatedAt,desc").with(as(1L, MANAGE)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(newer))
+                .andExpect(jsonPath("$.items[0].updatedAt").isNotEmpty())
+                .andExpect(jsonPath("$.items[1].id").value(older));
+    }
+
+    @Test
     void readerCannotWrite() throws Exception {
         mvc.perform(get(URL).with(as(1L, PermissionCodes.EMPLOYEE_READ))).andExpect(status().isOk());
         mvc.perform(withJson(post(URL), title("X " + suffix)).with(as(1L, PermissionCodes.EMPLOYEE_READ)))

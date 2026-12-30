@@ -19,7 +19,7 @@ export function PlanScheduleCell({ value, min, max, onChange }: Props) {
       <DatePicker
         value={date}
         format="DD/MM/YYYY"
-        placeholder="Tự sắp lịch"
+        placeholder="Tự xếp lịch"
         allowClear
         variant={date && !outOfRange ? 'borderless' : 'outlined'}
         status={outOfRange ? 'error' : undefined}

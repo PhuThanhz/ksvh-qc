@@ -9,14 +9,34 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <!-- Thanh trạng thái iPhone trong suốt, liền với header tối của /qc (nội dung tránh tai thỏ bằng SafeArea) -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Vùng giờ, pin do iOS tự vẽ nền đen. Không dùng black-translucent: iOS 26 phủ lớp mờ lên đầu trang và báo thiếu chiều cao, hụt một dải ở đáy. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="KSVH QC" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0f172a" />
     <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
     <link rel="dns-prefetch" href="https://images.unsplash.com" />
     <title>KSVH QC</title>
+    <!-- Màn chờ lúc mở app: hiện ngay trước khi tải xong code. React dùng lại các class này ở AppSplash.tsx -->
+    <style>
+      .app-splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: linear-gradient(180deg, #1b2246, #0b1026); }
+      .app-splash__logo { width: 84px; height: 84px; display: grid; place-items: center; border-radius: 22px; background: #fff; box-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.6); }
+      .app-splash__spin { width: 26px; height: 26px; box-sizing: border-box; border: 2.5px solid rgba(255, 255, 255, 0.22); border-top-color: #fff; border-radius: 50%; animation: app-splash-spin 0.8s linear infinite; }
+      @keyframes app-splash-spin { to { transform: rotate(360deg); } }
+    </style>
+    <meta name="description" content="Phần mềm Kiểm soát Vận hành &amp; Quản trị Chất lượng" />
+    <!-- Thẻ xem trước khi gửi link qua Zalo, Facebook... __SITE_URL__ được thay lúc build (vite.config.ts) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KSVH QC" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:title" content="KSVH QC" />
+    <meta property="og:description" content="Phần mềm Kiểm soát Vận hành &amp; Quản trị Chất lượng" />
+    <meta property="og:image" content="__SITE_URL__/og-image.png?v=1" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="KSVH QC - Kiểm soát vận hành nhà hàng" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- Giữ lại tín hiệu cho phép cài của Chrome/Edge: có thể tới trước khi ứng dụng tải xong (đọc ở src/lib/pwa/pwa.ts) -->
     <script>
       window.addEventListener('beforeinstallprompt', function (e) {
@@ -26,7 +46,14 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="app-splash" role="status" aria-label="Đang tải">
+        <span class="app-splash__logo"><svg width="60" height="60" viewBox="0 0 600 600" aria-hidden="true"><g transform="translate(-474 -226)"><path fill="#0B4FD8" d="M551 280H676V437L820 293Q835 281 855 281H1018Q1033 283 1028 296L789 537Q765 514 738 515Q708 516 690 532L611 609L710 742H551Q503 742 503 694V328Q503 280 551 280Z"/><path fill="#47B6FF" d="M666 607L712 560Q736 543 760 560L831 632L965 497Q1000 474 1033 500Q1058 534 1030 568L856 744Q820 772 786 744L668 626Q659 616 666 607Z"/></g></svg></span>
+        <span class="app-splash__spin"></span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Nền đặc dưới giờ và pin khi mở như ứng dụng trên iPhone/iPad (base.css). Phải là thẻ thật: iOS 26 dựa vào nó để chọn màu thanh trạng thái -->
+    <div class="app-statusbar" aria-hidden="true"></div>
   </body>
 </html>

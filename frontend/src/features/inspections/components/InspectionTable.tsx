@@ -3,6 +3,7 @@ import { CloseCircleOutlined } from '@ant-design/icons'
 import { Grid, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { ResponsiveTableCardList } from '@/components/data-display/ResponsiveTableCardList'
+import { COMPACT_TABLE_WIDTH } from '@/components/data-display/compactColumns'
 import { StatusBadge } from '@/components/data-display/StatusBadge'
 import { ActionButton, TableActions } from '@/components/data-display/TableActions'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
@@ -65,7 +66,7 @@ export function InspectionTable({ data, loading, currentPage = 0, pageSize = 20,
           <button type="button" className="plan-title-btn cell-title-link" onClick={() => onView(r)}>{r.restaurantName || r.code}</button>
           {/* Cột bị ẩn ở màn hẹp thì chuyển xuống dòng phụ, bảng không phải cuộn ngang */}
           <div className="plan-cell-sub">
-            {[r.code, !screens.xl && r.inspectorName].filter(Boolean).join(' · ')}
+            {[r.code, !screens.xl && INSPECTION_KIND_LABEL[r.inspectionType], !screens.xl && r.inspectorName].filter(Boolean).join(' · ')}
           </div>
         </div>
       ),
@@ -74,6 +75,7 @@ export function InspectionTable({ data, loading, currentPage = 0, pageSize = 20,
       title: 'Loại',
       key: 'inspectionType',
       sorter: true,
+      responsive: ['xl'],
       width: 112,
       render: (_, r) => (
         <Tag color={INSPECTION_KIND_COLOR[r.inspectionType]} style={{ margin: 0 }}>{INSPECTION_KIND_LABEL[r.inspectionType]}</Tag>
@@ -152,7 +154,7 @@ export function InspectionTable({ data, loading, currentPage = 0, pageSize = 20,
       rowKey="id"
       loading={loading}
       onChange={(pagination, _filters, sorter) => onPageChange?.(pagination.current ?? 1, pagination.pageSize ?? pageSize, toSortParam(sorter))}
-      scroll={{ x: screens.xl ? 1330 : 820 }}
+      scroll={{ x: screens.xl ? 1330 : COMPACT_TABLE_WIDTH }}
       pagination={
         totalItems !== undefined
           ? {

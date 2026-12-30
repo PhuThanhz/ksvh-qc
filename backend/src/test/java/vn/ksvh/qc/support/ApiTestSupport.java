@@ -52,7 +52,7 @@ public abstract class ApiTestSupport {
     @MockitoBean
     protected ObjectStore objectStore;
 
-    /** Hậu tố ngẫu nhiên để dữ liệu test không trùng với dữ liệu dev đang có trong DB. */
+    /** Hậu tố ngẫu nhiên để dữ liệu test không trùng với dữ liệu đang có trong DB test. */
     protected String suffix;
 
     @BeforeEach

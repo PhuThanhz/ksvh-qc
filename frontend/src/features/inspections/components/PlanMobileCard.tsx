@@ -15,6 +15,8 @@ interface PlanMobileCardProps {
   onView: (plan: PlanResponse) => void
   onEdit: (plan: PlanResponse) => void
   onSubmit: (plan: PlanResponse) => void
+  onApprove: (plan: PlanResponse) => void
+  onReject: (plan: PlanResponse) => void
   onDelete: (plan: PlanResponse) => void
   onOpenInspection?: (inspectionId: number) => void
 }
@@ -26,6 +28,8 @@ export function PlanMobileCard({
   onView,
   onEdit,
   onSubmit,
+  onApprove,
+  onReject,
   onDelete,
   onOpenInspection,
 }: PlanMobileCardProps) {
@@ -61,6 +65,8 @@ export function PlanMobileCard({
           onView={onView}
           onEdit={onEdit}
           onSubmit={onSubmit}
+          onApprove={onApprove}
+          onReject={onReject}
           onDelete={onDelete}
         />
       }

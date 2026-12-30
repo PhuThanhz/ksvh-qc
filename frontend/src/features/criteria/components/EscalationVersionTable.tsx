@@ -4,7 +4,6 @@ import { TableActions } from '@/components/data-display/TableActions'
 import { TableCard } from '@/components/data-display/TableCard'
 import { actionColumnWidth } from '@/components/data-display/tableActions.utils'
 import { ConfigStatusTag } from '@/features/criteria/components/ConfigStatusTag'
-import { ImpactTag } from '@/features/criteria/components/ImpactTag'
 import type { ConfigStatus, EscalationRule } from '@/features/criteria/criteria.types'
 import { PERMISSIONS } from '@/permissions'
 import { formatDate, formatDateTime } from '@/utils/format-date'
@@ -27,7 +26,7 @@ export function EscalationVersionTable({ rules, loading, onView, onEdit, onDelet
         loading={loading}
         dataSource={rules}
         pagination={false}
-        scroll={{ x: 920 }}
+        scroll={{ x: 780 }}
         locale={{ emptyText: 'Chưa có phiên bản nào – hiện chưa áp dụng nâng mức khi tái phạm' }}
         columns={withClientSort<EscalationRule>([
           {
@@ -52,12 +51,6 @@ export function EscalationVersionTable({ rules, loading, onView, onEdit, onDelet
             dataIndex: 'stepIncrease',
             width: 140,
             render: (n: number) => <Tag color="volcano">+{n} bậc / lần</Tag>,
-          },
-          {
-            title: 'Mức trần tối đa',
-            dataIndex: 'maxImpact',
-            width: 140,
-            render: (n: number) => <ImpactTag value={n} />,
           },
           {
             title: 'Chu kỳ hoàn nguyên',

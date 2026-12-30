@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { ErrorState } from '@/components/feedback/ErrorState'
+import { ErrorPage } from '@/components/feedback/ErrorPage'
 import { bootstrapSession } from '@/features/auth'
 import { getErrorMessage } from '@/lib/http'
 
@@ -22,11 +22,7 @@ export function AuthBootstrap({ children }: { children: ReactNode }) {
   }
 
   if (error) {
-    return (
-      <div style={{ minHeight: 'calc(100vh / var(--app-zoom))', display: 'grid', placeItems: 'center' }}>
-        <ErrorState title="Không khởi động được ứng dụng" description={error} onRetry={retry} />
-      </div>
-    )
+    return <ErrorPage kind={navigator.onLine ? 'startup' : 'offline'} description={error} actions={[{ label: 'Thử lại', onClick: retry }]} />
   }
   return children
 }

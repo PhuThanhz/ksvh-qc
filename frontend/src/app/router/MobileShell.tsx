@@ -78,11 +78,13 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const { data: findingsPage } = useFindings({ page: 0, size: 50 })
 
   const canPerform = satisfies(user, PERMISSIONS.INSPECTION.PERFORM)
+  const canVerify = satisfies(user, PERMISSIONS.FINDING.VERIFY)
   const storeView = usesStoreView(user)
   const storeWork = useStoreWork(storeView)
   const newTaskCount = myTasks?.filter(isAwaitingAcceptance).length ?? 0
+  // Người nghiệm thu: chỉ đếm lỗi chờ chính mình, không đếm lỗi đang nằm ở cửa hàng
   const urgentFindingCount = (findingsPage?.items ?? []).filter(
-    (f) => f.status === 'OPEN' || f.status === 'CONFIRMED' || f.status === 'REMEDIATING' || f.status === 'PENDING_VERIFICATION',
+    (f) => f.status === 'PENDING_VERIFICATION' || (!canVerify && (f.status === 'OPEN' || f.status === 'CONFIRMED' || f.status === 'REMEDIATING')),
   ).length
 
   const handleLogout = async () => {
@@ -129,7 +131,7 @@ export function MobileShell({ tabs }: { tabs: readonly MenuEntry[] }) {
   const canOpenAdmin = satisfies(user, AREA_ACCESS.admin)
   const openAdmin = () => void navigate(ROUTES.admin.root)
 
-  // iPad/PC: sidebar trái; màn hình chấm điểm ẩn để có tối đa chỗ làm việc.
+  // Máy tính: menu trái; điện thoại và iPad: thanh tab dưới (đổi bằng CSS). Màn hình chấm điểm ẩn để có tối đa chỗ làm việc.
   const sidebarItems = canOpenAdmin
     ? [
         ...navItems,

@@ -1,3 +1,4 @@
+import { SearchOutlined } from '@ant-design/icons'
 import { useEffect, useState } from 'react'
 import { SegmentedTabs } from '@/components/data-entry/SegmentedTabs'
 import { InspectionCriterionCard, type CriterionRating } from '@/features/inspections/components/InspectionCriterionCard'
@@ -18,6 +19,8 @@ export interface CriterionFocusRequest {
 
 interface Props {
   items?: InspectionItemResponse[]
+  /** Tên mẫu phiếu hoặc chuyên đề, đặt cạnh nút tìm. */
+  intro: string
   insId: number
   inspectorName?: string
   restaurantName?: string
@@ -29,12 +32,22 @@ interface Props {
   onSetComment: (criterionId: number, comment: string) => void
   onSetEvidence: (criterionId: number, urls: string) => void
   onQuickPassGroup?: (groupName: string, criterionIds: number[]) => void
+  onQuickPassRemaining?: () => void
+}
+
+/** Mở sẵn nhóm đầu tiên còn câu chưa chấm, gập các nhóm khác: danh sách nhóm thành mục lục và trang nhẹ hơn. */
+function initialCollapsed(items: InspectionItemResponse[], getRating: Props['getRating']): ReadonlySet<string> {
+  const current = items.find((it) => getRating(it).result === 'UNRATED')
+  const names = new Set(items.map((it) => it.groupName || 'Khác'))
+  if (current) names.delete(current.groupName || 'Khác')
+  return names
 }
 
 const needsDetails = (rating: CriterionRating) => rating.result !== 'UNRATED' && getMissingRequirement(rating) != null
 
 export function ExecutionCriteriaList({
   items = [],
+  intro,
   insId,
   inspectorName,
   restaurantName,
@@ -46,10 +59,12 @@ export function ExecutionCriteriaList({
   onSetComment,
   onSetEvidence,
   onQuickPassGroup,
+  onQuickPassRemaining,
 }: Props) {
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
   const [searchText, setSearchText] = useState('')
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => initialCollapsed(items, getRating))
+  const [searchOpen, setSearchOpen] = useState(false)
 
   // Bấm Gửi mà còn thiếu: mở nhóm chứa tiêu chí và bỏ lọc nếu tiêu chí đang bị ẩn
   // (điều chỉnh state ngay khi render theo nonce mới), sau đó effect cuộn tới thẻ.
@@ -89,8 +104,12 @@ export function ExecutionCriteriaList({
     { value: 'all', label: 'Tất cả', count: items.length },
     { value: 'unrated', label: 'Chưa chấm', count: ratings.filter((r) => r.result === 'UNRATED').length },
     { value: 'fail', label: 'Có lỗi', count: ratings.filter((r) => r.result === 'FAIL').length },
-    { value: 'incomplete', label: 'Cần bổ sung', count: ratings.filter(needsDetails).length },
+    { value: 'incomplete', label: 'Thiếu', count: ratings.filter(needsDetails).length },
   ] as const
+  const unratedCount = filters[1].count
+  // Nhóm lọc rỗng thì không chiếm chỗ; chưa chấm câu nào thì chưa có gì để lọc
+  const usefulFilters = filters.filter((f) => f.value === 'all' || f.value === filterMode || f.count > 0)
+  const showFilters = filterMode !== 'all' || unratedCount < items.length
 
   const toggleGroup = (name: string) =>
     setCollapsed((prev) => {
@@ -102,8 +121,8 @@ export function ExecutionCriteriaList({
 
   const groupEntries = [...groups.entries()]
   const query = foldSearchText(searchText)
-  const visibleGroups = groupEntries.map(([name, entries], idx) => ({
-    name, entries, idx,
+  const visibleGroups = groupEntries.map(([name, entries]) => ({
+    name, entries,
     visible: entries.filter(({ rating, item }) => {
       if (filterMode === 'unrated' && rating.result !== 'UNRATED') return false
       if (filterMode === 'fail' && rating.result !== 'FAIL') return false
@@ -112,64 +131,34 @@ export function ExecutionCriteriaList({
     }),
   })).filter(({ visible }) => visible.length > 0)
 
-  const jumpToGroup = (name: string, idx: number) => {
-    if (collapsed.has(name)) {
-      setCollapsed((prev) => {
-        const next = new Set(prev)
-        next.delete(name)
-        return next
-      })
-    }
-    if (filterMode !== 'all') setFilterMode('all')
-    if (searchText) setSearchText('')
-    window.setTimeout(() => {
-      document.getElementById(`qc-exec-group-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 40)
-  }
+  const isFiltering = query !== '' || filterMode !== 'all'
 
   return (
     <div className="ios-criteria">
-      {items.length > 0 && (
-        <div className="ios-criteria__controls">
-          <QcListSearch label="Tìm nhanh tiêu chí trong phiếu" placeholder="Tên, mã hoặc nhóm tiêu chí…" value={searchText} onChange={setSearchText} />
-          <SegmentedTabs label="Lọc tiêu chí kiểm tra" value={filterMode} options={filters} onChange={setFilterMode} />
-
-          {groupEntries.length >= 2 && (
-            <div className="ios-jumps" aria-label="Nhảy nhanh tới nhóm tiêu chí">
-              {groupEntries.map(([name, entries], idx) => {
-                const rated = entries.filter((e) => e.rating.result !== 'UNRATED').length
-                const done = rated === entries.length
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    className={done ? 'ios-jump ios-jump--done' : 'ios-jump'}
-                    onClick={() => jumpToGroup(name, idx)}
-                  >
-                    <span className="ios-jump__name">{name}</span>
-                    <span className="ios-jump__count">
-                      {rated}/{entries.length}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
+      <div className="ios-criteria__controls">
+        <div className="ios-criteria__intro">
+          <p>{intro}</p>
+          <button type="button" aria-label="Tìm tiêu chí" aria-expanded={searchOpen}
+            onClick={() => { setSearchOpen(!searchOpen); setSearchText('') }}>
+            <SearchOutlined aria-hidden />
+          </button>
         </div>
-      )}
+        {searchOpen && <QcListSearch label="Tìm nhanh tiêu chí trong phiếu" placeholder="Tên hoặc mã tiêu chí" value={searchText} onChange={setSearchText} />}
+        {showFilters && <SegmentedTabs label="Lọc tiêu chí kiểm tra" value={filterMode} options={usefulFilters} onChange={setFilterMode} />}
+      </div>
 
-      {visibleGroups.map(({ name, entries, idx, visible }) => {
+      {visibleGroups.map(({ name, entries, visible }) => {
         const unratedIds = entries
           .filter((e) => e.rating.result === 'UNRATED')
           .map((e) => e.item.criterionId)
         return (
-          <div key={name} id={`qc-exec-group-${idx}`} className="ios-criteria__group">
             <ExecutionCriteriaGroup
+              key={name}
               name={name}
               ratedCount={entries.filter((e) => e.rating.result !== 'UNRATED').length}
               totalCount={entries.length}
               failCount={entries.filter((e) => e.rating.result === 'FAIL').length}
-              collapsed={collapsed.has(name)}
+              collapsed={!isFiltering && collapsed.has(name)}
               onToggle={() => toggleGroup(name)}
               onQuickPassGroup={
                 onQuickPassGroup && unratedIds.length > 0
@@ -194,9 +183,14 @@ export function ExecutionCriteriaList({
                 />
               ))}
             </ExecutionCriteriaGroup>
-          </div>
         )
       })}
+
+      {!isFiltering && onQuickPassRemaining && unratedCount > 0 && (
+        <button type="button" className="ios-criteria__pass-all" onClick={onQuickPassRemaining}>
+          Chấm Đạt {unratedCount} câu chưa chấm trong phiếu
+        </button>
+      )}
 
       {visibleGroups.length === 0 && (query || filterMode !== 'all') && (
           <div className="qc-list-state">

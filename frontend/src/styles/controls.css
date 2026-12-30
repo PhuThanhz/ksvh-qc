@@ -19,7 +19,7 @@
 :is(.ui-chip, .ui-seg__item):active { opacity: 0.6; }
 .ui-count { font-weight: 400; font-variant-numeric: tabular-nums; color: #6e6e73; }
 
-.ui-chips { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ui-chips { display: flex; gap: 8px; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x; scrollbar-width: none; padding-right: 12px; }
 .ui-chips::-webkit-scrollbar, .ui-seg::-webkit-scrollbar { display: none; }
 .ui-chips--wrap { flex-wrap: wrap; }
 .ui-chip { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(96, 116, 156, 0.12); font-size: 14px; font-weight: 500; }
@@ -27,7 +27,7 @@
 .ui-chip[aria-selected='true'] { background: rgba(0, 122, 255, 0.13); color: #0066d6; font-weight: 600; }
 .ui-chip[aria-selected='true'] .ui-count { color: inherit; }
 
-.ui-seg { display: flex; gap: 2px; min-width: 0; padding: 2px; overflow-x: auto; scrollbar-width: none; border-radius: 10px; background: rgba(96, 116, 156, 0.12); }
+.ui-seg { display: flex; gap: 2px; min-width: 0; padding: 2px; overflow-x: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x; scrollbar-width: none; border-radius: 10px; background: rgba(96, 116, 156, 0.12); }
 .ui-seg__item { flex: 1 0 auto; min-height: 36px; padding: 0 8px; border-radius: 8px; background: transparent; font-size: 13px; font-weight: 500; }
 .ui-seg__item[aria-selected='true'] { background: #ffffff; font-weight: 600; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); }
 /* Nổi trên bản đồ */

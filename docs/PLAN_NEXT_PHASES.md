@@ -51,7 +51,7 @@ Hiện trạng đo được: **chưa có CI** (`.github/workflows` không có), 
 4. Kiểm tra quyền thật: mỗi chức danh chỉ thấy đúng menu/dữ liệu (CHT chỉ nhà hàng mình, BGĐ chỉ xem).
 
 ## G6 – Nghiệm thu (UAT) với Phòng KSVH
-- Chạy `docs/UAT_CHECKLIST.md` (21 kịch bản, 6 vai trò) trên **staging** với dữ liệu thật.
+- Chạy `docs/UAT_CHECKLIST.md` (30 kịch bản, 6 vai trò) trên **staging** với dữ liệu thật.
 - Chạy thử **1 tháng song song** (kế hoạch tháng thật, chấm thật trên điện thoại, xử lý lỗi thật); họp hằng tuần ghi góp ý.
 - Phân loại góp ý: lỗi (sửa ngay) · đổi nghiệp vụ (cập nhật DOMAIN_SPEC rồi mới code) · mong muốn thêm (đưa vào G9).
 - Chốt biên bản nghiệm thu (`docs/ACCEPTANCE_REPORT.md`).

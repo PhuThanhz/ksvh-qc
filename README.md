@@ -133,9 +133,16 @@ Mật khẩu mặc định: `<TênVaiTrò>@123` (ví dụ `Admin@123`, `Lead@123
 
 ## Kiểm tra Chất lượng Mã nguồn (CI/CD)
 ```bash
-# 1. Kiểm tra Backend (100 tests pass + Spring Modulith compliant)
-cd backend && ./mvnw test
+# 1. Tạo database riêng cho test (chỉ cần chạy một lần, Flyway tự tạo bảng)
+psql -h localhost -U postgres -d postgres -c "CREATE DATABASE ksvh_qc_test;"
 
-# 2. Kiểm tra Frontend (TypeScript typecheck + Oxlint + Vite build)
+# 2. Kiểm tra Backend (toàn bộ test + Spring Modulith)
+cd backend && ./mvnw verify
+
+# 3. Kiểm tra Frontend (TypeScript typecheck + Oxlint + Vite build)
 cd frontend && npm run typecheck && npm run lint && npm run build
 ```
+
+Test backend chỉ dùng database `ksvh_qc_test`, không đụng dữ liệu dev trong `ksvh_qc` và không đọc biến `DB_URL`. Muốn dùng database khác, đặt `TEST_DB_URL` (kèm `TEST_DB_USERNAME`, `TEST_DB_PASSWORD` nếu tài khoản khác); không trỏ vào database có dữ liệu cần giữ. Khi chạy test song song ở nhiều thư mục, đặt cho mỗi nơi một `TEST_DB_URL` riêng.
+
+Nếu test bị ngắt giữa chừng để lại dữ liệu làm lần sau lỗi, xoá `ksvh_qc_test` rồi tạo lại.

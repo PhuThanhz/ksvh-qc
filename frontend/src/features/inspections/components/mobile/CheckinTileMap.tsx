@@ -33,7 +33,9 @@ interface Props {
   onRefreshGeo?: () => void
 }
 
-const OFFSETS = [-1, 0, 1] as const
+/** Số ô ảnh quanh tâm: ngang rộng hơn để phủ kín khung trên iPad ngang và máy tính. */
+const ROWS = [-1, 0, 1] as const
+const COLUMNS = [-3, -2, -1, 0, 1, 2, 3] as const
 const FOCUS_TABS: readonly { value: FocusMode; label: string }[] = [
   { value: 'both', label: 'Toàn cảnh' },
   { value: 'user', label: 'Hiện tại' },
@@ -134,8 +136,8 @@ export function CheckinTileMap({
       }}
     >
       <div className="qc-checkin-map__tiles" style={{ transform: `translate(${shiftX}px, ${shiftY}px)` }}>
-        {OFFSETS.map((dy) =>
-          OFFSETS.map((dx) => {
+        {ROWS.map((dy) =>
+          COLUMNS.map((dx) => {
             const tx = cx + dx
             const ty = cy + dy
             return (
@@ -234,7 +236,12 @@ export function CheckinTileMap({
               : activeFocus === 'target' ? 'Vị trí nhà hàng' : 'Vị trí của bạn'}
         </span>
         {hasTarget && (
-          <a href={`https://www.google.com/maps/dir/?api=1&destination=${targetLat},${targetLng}`} target="_blank" rel="noreferrer" className="qc-checkin-map__link">
+          <a
+            href={`https://www.google.com/maps/dir/?api=1${hasUser ? `&origin=${userLat},${userLng}` : ''}&destination=${targetLat},${targetLng}&travelmode=driving`}
+            target="_blank"
+            rel="noreferrer"
+            className="qc-checkin-map__link"
+          >
             Chỉ đường
           </a>
         )}

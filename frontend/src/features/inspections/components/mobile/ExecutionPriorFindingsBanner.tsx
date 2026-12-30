@@ -1,33 +1,27 @@
 import { RightOutlined } from '@ant-design/icons'
 import { lazy, Suspense, useState } from 'react'
 import { FINDING_STATUS_META } from '@/features/inspections/constants/status'
-import { useFindings } from '@/features/inspections/hooks/useInspectionData'
+import { usePriorFindings } from '@/features/inspections/hooks/useInspectionData'
 import { getFindingDue } from './findingDue'
 
 const FindingDetailModal = lazy(() => import('../FindingDetailModal').then((m) => ({ default: m.FindingDetailModal })))
 
 interface Props {
-  restaurantId?: number
-  currentInspectionId: number
+  inspectionId: number
   /** Mở sẵn danh sách (trang đọc biên bản); màn chấm để gập cho gọn. */
   defaultExpanded?: boolean
 }
 
-const CLOSED_STATUSES = new Set(['CLOSED', 'DISMISSED'])
 const HIGH_RISK = new Set(['M3', 'M4'])
 const PREVIEW_COUNT = 3
 
-/** Lỗi chưa xử lý xong từ các lần kiểm tra khác của nhà hàng; bấm một dòng để xem chi tiết lỗi. */
-export function ExecutionPriorFindingsBanner({ restaurantId, currentInspectionId, defaultExpanded = false }: Props) {
+/** Lỗi chưa xử lý xong từ các lần kiểm tra khác của nhà hàng (máy chủ xếp nặng nhất trước); bấm một dòng để xem chi tiết lỗi. */
+export function ExecutionPriorFindingsBanner({ inspectionId, defaultExpanded = false }: Props) {
   const [expanded, setExpanded] = useState(defaultExpanded)
   const [showAll, setShowAll] = useState(false)
   const [detailsId, setDetailsId] = useState<number>()
-  const { data } = useFindings(restaurantId ? { restaurantId, page: 0, size: 20 } : undefined)
-
-  const openItems = (data?.items ?? []).filter(
-    (f) => f.inspectionId !== currentInspectionId && !CLOSED_STATUSES.has(f.status),
-  )
-  if (!restaurantId || openItems.length === 0) return null
+  const { data: openItems = [] } = usePriorFindings(inspectionId)
+  if (openItems.length === 0) return null
 
   const shown = showAll ? openItems : openItems.slice(0, PREVIEW_COUNT)
   const highCount = openItems.filter((f) => HIGH_RISK.has(f.riskLevelCode)).length

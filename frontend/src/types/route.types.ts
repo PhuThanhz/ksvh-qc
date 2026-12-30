@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query'
 import type { RouteObject } from 'react-router'
 import type { AccessRule } from '@/permissions/permissions'
 
@@ -13,7 +14,7 @@ export type MenuIconKey =
   | 'roles'
   | 'employees'
   | 'jobTitles'
-  | 'system'
+  | 'telegram'
   | 'criteriaGroups'
   | 'criteria'
   | 'templates'
@@ -35,10 +36,12 @@ export type MenuGroupKey = 'operations' | 'catalog' | 'system'
  * Metadata gắn vào route (handle):
  * - access: quyền cần để vào trang (ProtectedRoute kiểm tra cho mọi route khớp)
  * - menu: có mặt thì route hiện trong menu/tab, tự ẩn khi thiếu quyền
+ * - preload: tải sẵn dữ liệu trang đầu lúc máy rảnh để mở trang không phải chờ (chỉ chạy khi đủ quyền)
  */
 export interface RouteHandle {
   access?: AccessRule
-  menu?: { label: string; icon: MenuIconKey; group?: MenuGroupKey }
+  preload?: (qc: QueryClient) => Promise<unknown>
+  menu?: { label: string; /** Nhãn ngắn cho thanh chuyển trang nhanh ở đáy */ short?: string; icon: MenuIconKey; group?: MenuGroupKey }
 }
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never

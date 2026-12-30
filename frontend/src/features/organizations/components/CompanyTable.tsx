@@ -18,6 +18,7 @@ export function CompanyTable({ onView, onEdit, onDelete, ...props }: CompanyTabl
       {...props}
       rowKey="id"
       scroll={{ x: 1275 }}
+      compact={{ main: 'name', hide: ['index', 'code'], sub: (c) => c.code, widths: { active: 185, updatedAt: 165 } }}
       columns={[
         {
           title: '#',

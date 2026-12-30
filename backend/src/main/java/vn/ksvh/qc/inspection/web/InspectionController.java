@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import vn.ksvh.qc.inspection.domain.InspectionStatus;
 import vn.ksvh.qc.inspection.dto.*;
+import vn.ksvh.qc.inspection.service.FindingService;
 import vn.ksvh.qc.inspection.service.InspectionService;
 import vn.ksvh.qc.inspection.service.SurpriseInspectionSuggestionService;
 import vn.ksvh.qc.security.CurrentUser;
@@ -31,6 +32,7 @@ import java.util.List;
 public class InspectionController {
 
     private final InspectionService service;
+    private final FindingService findingService;
     private final SurpriseInspectionSuggestionService suggestionService;
     private final InspectionDueService dueService;
 
@@ -92,6 +94,13 @@ public class InspectionController {
     @PreAuthorize("hasAnyAuthority('" + PermissionCodes.INSPECTION_READ_ALL + "', '" + PermissionCodes.INSPECTION_READ_OWN + "', '" + PermissionCodes.INSPECTION_PERFORM + "')")
     public List<InspectionItemResponse> getItems(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         return service.listItems(id, CurrentUser.from(jwt));
+    }
+
+    /** Lỗi còn tồn đọng của nhà hàng từ các phiếu khác (do bất kỳ Chuyên viên nào ghi nhận), nặng nhất trước. */
+    @GetMapping("/{id}/prior-findings")
+    @PreAuthorize("hasAnyAuthority('" + PermissionCodes.INSPECTION_READ_ALL + "', '" + PermissionCodes.INSPECTION_READ_OWN + "')")
+    public List<FindingResponse> getPriorFindings(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return findingService.listPriorFindings(id, CurrentUser.from(jwt));
     }
 
     @PostMapping

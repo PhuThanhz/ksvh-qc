@@ -34,7 +34,7 @@ public class JobTitleService {
 
     /** Trường được phép sắp xếp ở danh sách chức danh. */
     private static final SortKeys<JobTitle> SORT_KEYS = new SortKeys<JobTitle>()
-            .fields("code", "name", "active", "createdAt")
+            .fields("code", "name", "active", "createdAt", "updatedAt")
             .sql("employeeCount", Long.class, "(select count(*) from employees e where e.job_title_id = ?)", "id");
 
     private static final String CODE_PREFIX = "CD-";

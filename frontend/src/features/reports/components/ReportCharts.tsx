@@ -76,12 +76,16 @@ const RANK_COLORS: Record<string, string> = {
   'Đạt': CHART_COLORS.series[0],
   'Cần lưu ý': CHART_COLORS.status.warning,
   'Nguy cơ cao': CHART_COLORS.status.critical,
+  'Chưa chấm': '#cbd5e1',
 }
 
 /** Xếp hạng nhà hàng: phân bố xếp loại + 10 nhà hàng tuân thủ thấp nhất cần chú ý. */
 export function RankingCharts({ items, loading }: { items: RestaurantRankingItem[]; loading?: boolean }) {
   const charts = useMemo<ChartSpec[]>(() => {
-    const lowest = [...items].sort((a, b) => a.complianceRate - b.complianceRate).slice(0, TOP)
+    const lowest = items
+      .flatMap((i) => (i.complianceRate == null ? [] : [{ name: i.restaurantName, rate: i.complianceRate }]))
+      .sort((a, b) => a.rate - b.rate)
+      .slice(0, TOP)
     return [
       {
         title: 'Phân bố xếp loại nhà hàng',
@@ -95,8 +99,8 @@ export function RankingCharts({ items, loading }: { items: RestaurantRankingItem
         title: `${TOP} nhà hàng tuân thủ thấp nhất`,
         subtitle: 'Ưu tiên kiểm tra / hỗ trợ khắc phục',
         empty: lowest.length === 0,
-        option: horizontalBarOption(lowest.map((i) => i.restaurantName), [
-          { name: '% Tuân thủ', data: lowest.map((i) => i.complianceRate), color: CHART_COLORS.status.serious },
+        option: horizontalBarOption(lowest.map((i) => i.name), [
+          { name: '% Tuân thủ', data: lowest.map((i) => i.rate), color: CHART_COLORS.status.serious },
         ], { percent: true }),
       },
     ]

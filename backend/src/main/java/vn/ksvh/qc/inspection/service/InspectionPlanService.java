@@ -144,7 +144,10 @@ public class InspectionPlanService {
         }
         assignmentChecker.requireValid(p.getInspectionKind(), assignments);
         p.setStatus(PlanStatus.PENDING_APPROVAL);
+        // Vòng duyệt mới: bỏ người / thời điểm từ chối của vòng trước (nhật ký hệ thống vẫn còn lưu).
         p.setRejectionReason(null);
+        p.setApprovedBy(null);
+        p.setApprovedAt(null);
         PlanResponse res = get(planRepository.saveAndFlush(p).getId());
         eventPublisher.publishEvent(new PlanSubmittedEvent(p.getId(), p.getPlanCode(), p.getTitle(), p.getCreatedBy(), res.createdByName()));
         return res;

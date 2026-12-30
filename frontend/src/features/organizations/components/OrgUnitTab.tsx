@@ -14,7 +14,7 @@ import {
   type OrgUnit,
   type OrgUnitType,
 } from '@/features/organizations/organizations.types'
-import { useListParams } from '@/hooks/useListParams'
+import { NEWEST_FIRST, useListParams } from '@/hooks/useListParams'
 import { getErrorMessage } from '@/lib/http'
 
 export interface OrgUnitTabProps {
@@ -36,7 +36,7 @@ const TYPE_OPTIONS = (Object.keys(ORG_UNIT_TYPE_LABEL) as OrgUnitType[]).map((t)
 }))
 
 export function OrgUnitTab({ createOpen, onCreateClose }: OrgUnitTabProps = {}) {
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<OrgUnitFilters>()
+  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<OrgUnitFilters>(undefined, NEWEST_FIRST)
   const units = useOrgUnits(params)
   const companies = useCompanies({ page: 0, size: COMPANY_FILTER_SIZE })
   const remove = useDeleteOrgUnit()
@@ -124,7 +124,7 @@ export function OrgUnitTab({ createOpen, onCreateClose }: OrgUnitTabProps = {}) 
 
       <OrgUnitTable
         data={units.data}
-        loading={units.isFetching}
+        loading={units.isLoading || units.isPlaceholderData}
         error={units.error}
         onRetry={() => void units.refetch()}
         params={params}

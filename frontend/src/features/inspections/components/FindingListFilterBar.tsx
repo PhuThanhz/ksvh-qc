@@ -30,7 +30,7 @@ const DETAIL_STATUS_OPTIONS: { value: FindingStatus; label: string }[] = [
   { value: 'APPEALED', label: 'Đang khiếu nại' },
   { value: 'APPEAL_MEETING', label: 'Họp khiếu nại' },
   { value: 'REMEDIATING', label: 'Đang khắc phục (quy trình cũ)' },
-  { value: 'PENDING_VERIFICATION', label: 'Chờ thẩm tra' },
+  { value: 'PENDING_VERIFICATION', label: 'Chờ nghiệm thu' },
   { value: 'CLOSED', label: 'Đã đóng (Đạt yêu cầu)' },
   { value: 'DISMISSED', label: 'Đã huỷ bỏ' },
 ]

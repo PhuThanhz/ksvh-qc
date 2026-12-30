@@ -9,7 +9,7 @@ import type { Criterion } from '@/features/criteria/criteria.types'
 import { useCriteriaList, useCriterionGroups, useDeleteCriterion } from '@/features/criteria/hooks/useCriteria'
 import { useTemplates } from '@/features/criteria/hooks/useTemplates'
 import { useConfirm } from '@/hooks/useConfirm'
-import { useListParams } from '@/hooks/useListParams'
+import { NEWEST_FIRST, useListParams } from '@/hooks/useListParams'
 import { useNotify } from '@/hooks/useNotify'
 
 interface Filters extends Record<string, unknown> {
@@ -39,7 +39,7 @@ export function CriterionTab({
   const groups = useCriterionGroups()
   const templates = useTemplates({ page: 0, size: 100 })
   const defaultFilters = useMemo(() => (initialGroupId ? { groupId: initialGroupId } : undefined), [initialGroupId])
-  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<Filters>(defaultFilters)
+  const { params, filters, setFilter, onTableChange, resetFilters, activeFilterCount } = useListParams<Filters>(defaultFilters, NEWEST_FIRST)
   const criteria = useCriteriaList(params)
   const remove = useDeleteCriterion()
   const confirm = useConfirm()
@@ -128,7 +128,7 @@ export function CriterionTab({
         </AdvancedFilter>
         <CriterionTable
           data={criteria.data}
-          loading={criteria.isFetching}
+          loading={criteria.isLoading || criteria.isPlaceholderData}
           error={criteria.error}
           onRetry={() => void criteria.refetch()}
           params={params}

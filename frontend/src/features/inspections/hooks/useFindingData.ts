@@ -1,6 +1,6 @@
 import type { FindingFocus } from '@/types/finding-focus.types'
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { findingsApi } from '@/features/inspections/api/inspection.api'
+import { keepPreviousData, queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { findingsApi, inspectionsApi } from '@/features/inspections/api/inspection.api'
 import type {
   AppealReviewRequest,
   AppealReviewersAddRequest,
@@ -13,7 +13,7 @@ import type {
 import type { Id } from '@/types/common.types'
 import { inspectionKeys } from './useInspectionData'
 
-export function useFindings(params?: {
+export interface FindingQueryParams {
   keyword?: string
   restaurantId?: number
   inspectionId?: number
@@ -21,11 +21,22 @@ export function useFindings(params?: {
   focus?: FindingFocus
   page?: number
   size?: number
-}) {
+}
+
+export const findingsQuery = (params?: FindingQueryParams) => queryOptions({
+  queryKey: inspectionKeys.findingList(params && { ...params }),
+  queryFn: () => findingsApi.list(params),
+})
+
+export function useFindings(params?: FindingQueryParams) {
+  return useQuery({ ...findingsQuery(params), placeholderData: keepPreviousData })
+}
+
+/** Lỗi tồn đọng của nhà hàng từ các phiếu khác, cho người đang mở phiếu này. */
+export function usePriorFindings(inspectionId: Id) {
   return useQuery({
-    queryKey: inspectionKeys.findingList(params),
-    queryFn: () => findingsApi.list(params),
-    placeholderData: keepPreviousData,
+    queryKey: inspectionKeys.priorFindings(inspectionId),
+    queryFn: () => inspectionsApi.priorFindings(inspectionId),
   })
 }
 

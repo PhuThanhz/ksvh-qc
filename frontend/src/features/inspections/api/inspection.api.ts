@@ -54,6 +54,7 @@ const PATH = {
   inspections: '/inspections',
   inspection: (id: Id) => `/inspections/${id}`,
   inspectionItems: (id: Id) => `/inspections/${id}/items`,
+  inspectionPriorFindings: (id: Id) => `/inspections/${id}/prior-findings`,
   inspectionBatch: '/inspections/batch',
   inspectionAccept: (id: Id) => `/inspections/${id}/accept`,
   inspectionCheckin: (id: Id) => `/inspections/${id}/checkin`,
@@ -113,6 +114,8 @@ export const inspectionsApi = {
   teamTasks: () => api.get<InspectionResponse[]>(PATH.inspectionTeamTasks).then(data),
   get: (id: Id) => api.get<InspectionResponse>(PATH.inspection(id)).then(data),
   getItems: (id: Id) => api.get<InspectionItemResponse[]>(PATH.inspectionItems(id)).then(data),
+  /** Lỗi còn tồn đọng của nhà hàng từ các phiếu khác, do bất kỳ Chuyên viên nào ghi nhận. */
+  priorFindings: (id: Id) => api.get<FindingResponse[]>(PATH.inspectionPriorFindings(id)).then(data),
   create: (body: InspectionCreateRequest) => api.post<InspectionResponse>(PATH.inspections, body).then(data),
   createBatch: (body: InspectionBatchCreateRequest) =>
     api.post<InspectionResponse[]>(PATH.inspectionBatch, body).then(data),

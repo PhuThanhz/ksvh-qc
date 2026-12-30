@@ -13,9 +13,9 @@
    Ngăn kéo nhập liệu (DetailDrawer `form` + SheetForm + FormSection) theo kiểu bảng cài đặt của Apple:
    tấm nổi bo tròn đều, tiêu đề ở giữa, hàng nhãn – giá trị gọn, nút viên thuốc.
    ========================================================================== */
-.detail-drawer--form .ant-drawer-content-wrapper { max-width: 760px !important; top: 0 !important; bottom: 0 !important; margin: auto !important; height: fit-content !important; max-height: calc(100vh / var(--app-zoom) - 48px) !important; box-shadow: none !important; }
+.detail-drawer--form .ant-drawer-content-wrapper { max-width: 760px !important; top: 0 !important; bottom: 0 !important; margin: auto !important; height: fit-content !important; max-height: calc(100vh / var(--app-zoom) - 48px - var(--safe-top)) !important; box-shadow: none !important; }
 .detail-drawer--form :is(.ant-drawer-section, .ant-drawer-content) {
-  max-height: calc(100vh / var(--app-zoom) - 48px) !important;
+  max-height: calc(100vh / var(--app-zoom) - 48px - var(--safe-top)) !important;
   border-radius: 26px !important;
   background: var(--sheet-bg) !important;
   border: 0.5px solid rgba(15, 23, 42, 0.16) !important;
@@ -156,7 +156,12 @@
 /* ---------- Form Tiêu chí: rộng 2 cột, thanh chuyển chế độ rõ ràng ---------- */
 
 .criterion-form { display: flex; flex-direction: column; gap: 14px; }
-.criterion-form--2col { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 16px; align-items: start; }
+.criterion-form--2col { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 14px 16px; }
+/* Hai cột chung hàng: thẻ trái và thẻ phải luôn cao bằng nhau */
+@media (min-width: 901px) {
+  .criterion-form--2col { grid-template-rows: auto auto; grid-auto-flow: column; }
+  .criterion-form--2col > .criterion-form__col { display: contents; }
+}
 .criterion-form__col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .criterion-form__card {
   background: var(--sheet-card); border-radius: 16px; padding: 18px 20px;
@@ -345,7 +350,7 @@
 .ant-modal.sheet-modal .ant-modal-header { margin: 0; padding: 18px 68px 12px !important; text-align: center; }
 .ant-modal.sheet-modal .ant-modal-title { min-height: 36px; display: flex; flex-direction: column; justify-content: center; font-size: 17px !important; font-weight: 600 !important; line-height: 1.35; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .ant-modal.sheet-modal .ant-modal-close { top: 18px !important; inset-inline-start: 20px !important; inset-inline-end: auto !important; width: 36px; height: 36px; color: #3a3a3c; }
-.ant-modal.sheet-modal .ant-modal-body { max-height: calc(100vh / var(--app-zoom) - 210px); overflow: hidden auto; padding: 8px 24px 24px !important; }
+.ant-modal.sheet-modal .ant-modal-body { max-height: calc(100vh / var(--app-zoom) - 210px - var(--safe-top)); overflow: hidden auto; padding: 8px 24px 24px !important; }
 .ant-modal.sheet-modal .ant-modal-footer { margin: 0; padding: 14px 24px !important; border-top: 0.5px solid rgba(60, 60, 67, 0.09) !important; }
 .sheet-modal .sheet-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; position: sticky; bottom: -24px; z-index: 3; margin: 22px -24px -24px; padding: 14px 24px; border-top: 0.5px solid rgba(60, 60, 67, 0.09); background: var(--sheet-bg); }
 .ant-modal.sheet-modal :is(.ant-modal-footer, .sheet-actions) .ant-btn { height: 40px !important; min-width: 96px; padding: 0 20px !important; border-radius: 999px !important; font-size: 14.5px; font-weight: 600 !important; }
@@ -393,7 +398,7 @@ p.sheet-note { margin: 0; padding: 14px 16px; font-size: 14.5px; line-height: 1.
 :is(.detail-drawer, .ant-modal) .ant-form.sheet-form .sheet-tools .ant-select.ant-select { padding-inline: 12px !important; }
 
 /* Hai cột: thông tin bên trái, danh sách dài cuộn riêng bên phải */
-.sheet-split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; height: calc(100vh / var(--app-zoom) - 256px); max-height: 680px; }
+.sheet-split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; height: calc(100vh / var(--app-zoom) - 256px - var(--safe-top)); max-height: 680px; }
 .sheet-split__side { overflow: hidden auto; }
 .sheet-split__main { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .sheet-split__scroll { flex: 1; min-height: 0; overflow: hidden auto; border-radius: 16px; }
@@ -434,8 +439,8 @@ p.sheet-note { margin: 0; padding: 14px 16px; font-size: 14.5px; line-height: 1.
   .sheet-form .ant-segmented { max-width: 100%; }
   .sheet-modal .compact-table-form .ant-table table { min-width: 960px !important; }
   .sheet-form .ant-segmented .ant-segmented-item-label { padding: 0 7px; font-size: 12.5px; }
-  .detail-drawer--form .ant-drawer-content-wrapper { top: auto !important; max-height: calc(100vh / var(--app-zoom) - 24px) !important; }
-  .detail-drawer--form :is(.ant-drawer-section, .ant-drawer-content) { max-height: calc(100vh / var(--app-zoom) - 24px) !important; border-radius: 22px 22px 0 0 !important; }
+  .detail-drawer--form .ant-drawer-content-wrapper { top: auto !important; max-height: calc(100vh / var(--app-zoom) - 24px - var(--safe-top)) !important; }
+  .detail-drawer--form :is(.ant-drawer-section, .ant-drawer-content) { max-height: calc(100vh / var(--app-zoom) - 24px - var(--safe-top)) !important; border-radius: 22px 22px 0 0 !important; }
   .detail-drawer--form .ant-drawer-section .ant-drawer-header { padding: 14px 16px 10px !important; }
   .detail-drawer--form .detail-drawer__close { top: 14px; left: 16px; }
   .detail-drawer--form .detail-drawer__title.ant-typography { font-size: 16px !important; }
@@ -456,7 +461,7 @@ p.sheet-note { margin: 0; padding: 14px 16px; font-size: 14.5px; line-height: 1.
   .ant-modal.sheet-modal { width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; vertical-align: bottom !important; }
   .ant-modal-centered:has(.sheet-modal)::before { vertical-align: bottom !important; }
   .ant-modal.sheet-modal :is(.ant-modal-content, .ant-modal-container) { border-radius: 22px 22px 0 0 !important; }
-  .ant-modal.sheet-modal .ant-modal-body { max-height: calc(100dvh / var(--app-zoom) - 160px); }
+  .ant-modal.sheet-modal .ant-modal-body { max-height: calc(100dvh / var(--app-zoom) - 160px - var(--safe-top)); }
   .ant-modal.sheet-modal .ant-modal-footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
 }
 

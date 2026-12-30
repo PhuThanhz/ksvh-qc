@@ -7,7 +7,7 @@ export const notificationsAdminRoutes: AppRoute[] = [
     path: ROUTES.admin.telegramGroups,
     handle: {
       access: PERMISSIONS.SYSTEM.CONFIG,
-      menu: { label: 'Nhóm Telegram', icon: 'system', group: 'system' },
+      menu: { label: 'Nhóm Telegram', short: 'Telegram', icon: 'telegram', group: 'system' },
     },
     lazy: () => import('@/features/notifications/pages/TelegramGroupsPage').then((m) => ({ Component: m.TelegramGroupsPage })),
   },

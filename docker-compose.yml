@@ -112,6 +112,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        PUBLIC_SITE_URL: ${APP_CLIENT_URL:-}
     container_name: ksvh-frontend
     restart: unless-stopped
     depends_on:

@@ -1,10 +1,11 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { inspectionsApi } from '@/features/inspections/api/inspection.api'
 import type {
   InspectionCancelRequest,
   InspectionCheckinRequest,
   InspectionCreateRequest,
   InspectionBatchCreateRequest,
+  InspectionItemResponse,
   InspectionListParams,
   InspectionResponse,
   InspectionSubmitRequest,
@@ -37,23 +38,29 @@ export const inspectionKeys = {
   findings: () => [...inspectionKeys.all, 'findings'] as const,
   findingList: (params?: Record<string, unknown>) => [...inspectionKeys.findings(), 'list', params] as const,
   finding: (id: Id) => [...inspectionKeys.findings(), 'detail', id] as const,
+  priorFindings: (inspectionId: Id) => [...inspectionKeys.findings(), 'prior', inspectionId] as const,
   pendingReviews: () => [...inspectionKeys.findings(), 'pending-reviews'] as const,
   appealPanel: (id: Id) => [...inspectionKeys.findings(), 'appeal-panel', id] as const,
   candidateReviewers: (id: Id) => [...inspectionKeys.findings(), 'candidates', id] as const,
 }
 
+export const inspectionsQuery = (params?: InspectionListParams) => queryOptions({
+  queryKey: inspectionKeys.inspectionList(params),
+  queryFn: () => inspectionsApi.list(params),
+})
+
 export function useInspections(params?: InspectionListParams, enabled = true) {
-  return useQuery({
-    queryKey: inspectionKeys.inspectionList(params),
-    queryFn: () => inspectionsApi.list(params),
-    placeholderData: keepPreviousData,
-    enabled,
-  })
+  return useQuery({ ...inspectionsQuery(params), placeholderData: keepPreviousData, enabled })
 }
 
 /** Số phiếu từng tab; làm mới cùng danh sách khi tạo, huỷ, nộp, xác nhận. */
+export const inspectionCountsQuery = () => queryOptions({
+  queryKey: inspectionKeys.inspectionCounts(),
+  queryFn: inspectionsApi.counts,
+})
+
 export function useInspectionCounts() {
-  return useQuery({ queryKey: inspectionKeys.inspectionCounts(), queryFn: inspectionsApi.counts })
+  return useQuery(inspectionCountsQuery())
 }
 
 export function useInspectionHistory(inspectorId: number | undefined, enabled: boolean) {
@@ -115,10 +122,23 @@ export function useInspection(id: Id | undefined) {
   })
 }
 
+/** Xếp các tiêu chí cùng nhóm liền nhau (giữ thứ tự gốc) để số thứ tự trên màn hình chạy liền 1, 2, 3… */
+function groupItems(items: InspectionItemResponse[]): InspectionItemResponse[] {
+  const groups = new Map<string, InspectionItemResponse[]>()
+  for (const item of items) {
+    const key = item.groupName || 'Khác'
+    const list = groups.get(key)
+    if (list) list.push(item)
+    else groups.set(key, [item])
+  }
+  return [...groups.values()].flat()
+}
+
 export function useInspectionItems(id: Id | undefined) {
   return useQuery({
     queryKey: inspectionKeys.items(id ?? 0),
     queryFn: () => inspectionsApi.getItems(id ?? 0),
+    select: groupItems,
     enabled: id !== undefined && id > 0,
   })
 }

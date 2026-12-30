@@ -150,6 +150,7 @@ flowchart LR
 ### Bước 3 – CHT xác nhận [PDF s.11]
 - Phần mềm thông báo CHT. CHT xem **từng lỗi** và bằng chứng. **Mỗi lỗi xử lý độc lập**.
 - **Xác nhận** → ghi nhận lỗi, **tần suất +1** → khắc phục (bước 5).
+  - **Đã làm (29/12/2026):** lúc +1 (CHT xác nhận hoặc khiếu nại bị bác) server tính lại tần suất, điểm và mức, vì các lỗi khác cùng nhà hàng + tiêu chí có thể đã được ghi nhận sau khi gửi phiếu. Hạn khi CHT xác nhận: mức không đổi thì giữ hạn cũ; mức nặng hơn thì hôm nay + số ngày của mức mới nhưng không muộn hơn hạn cũ; mức nhẹ hơn thì cộng thêm phần ngày chênh **(cách đặt hạn chờ KSVH xác nhận)**. Khiếu nại bị bác: hạn = ngày chốt + số ngày của mức mới. Lỗi quay lại sau nghiệm thu chưa đạt đã được tính lại lúc nghiệm thu nên không tính lần nữa.
 - **Khiếu nại** → giải trình, bằng chứng → bước 4. CHT thấy trước ai sẽ xét, không phải chọn.
 - Phiếu không có lỗi: CHT chỉ cần **xác nhận đã xem** → phiếu hoàn thành.
 - **Đã làm (17/11/2026):** phiếu không lỗi sau khi gửi ở `AWAITING_ACK`; CHT của nhà hàng gọi `POST /inspections/{id}/acknowledge` → `COMPLETED`, lưu `acknowledged_by/at`. Màn `/qc` của CHT có mục "Phiếu chờ bạn xác nhận đã xem". Điểm tuân thủ trên dashboard tính cả phiếu `AWAITING_ACK`.
@@ -298,11 +299,11 @@ Tính theo cặp **(nhà hàng, tiêu chí)**.
 | M3 | Cao | 6 – 12 | 7 ngày | Khắc phục, phòng ngừa, kiểm tra lại |
 | M4 | Nghiêm trọng | 12 – 20 | 1 ngày | Lập biên bản, báo cáo lãnh đạo |
 
-**Đã chốt 12/11/2026:** khoảng `[min, max)` (điểm 1 → M2, điểm 6 → M3 như ví dụ s.16), mức cao nhất `[12, +∞)`. Thang mức ảnh hưởng **1–5**, mức trần nâng mức là giá trị cấu hình (mặc định 5).
+**Đã chốt 12/11/2026:** khoảng `[min, max)` (điểm 1 → M2, điểm 6 → M3 như ví dụ s.16), mức cao nhất `[12, +∞)`. Thang mức ảnh hưởng **1–5**, nâng mức không vượt quá 5. *(21/12/2026: bỏ ô nhập mức trần trên giao diện vì trùng với thang 1–5.)*
 
 **Đã làm (12/11/2026):** danh mục 5–9 trên `/admin` nhóm "Danh mục thiết lập" (migration `V20261112_1700__criteria_catalog.sql`). Số liệu M1–M4, kỳ đếm 6 tháng, ngưỡng 3 lần / +1 bậc / trần 5 / hạ lại 6 tháng được nạp sẵn là **ví dụ PDF – chờ Phòng KSVH xác nhận**. Tần suất và nâng mức lưu theo phiên bản ngày hiệu lực (không áp dụng ngược, không sửa bản cũ).
 
-**Đã làm (16/11/2026):** bộ tính thuần `vn.ksvh.qc.risk.RiskCalculator` (unit test TC-1…TC-5) dùng khi gửi phiếu và khi nghiệm thu chưa đạt; đọc kỳ đếm, quy tắc nâng mức, bảng mức **đang hiệu lực tại ngày tính**. Lỗi lưu cả `base_impact` (gốc) và `effective_impact` (sau nâng mức); điểm = effective × tần suất. **Giả định chờ xác nhận Q3:** kỳ đếm và kỳ hạ mức tính theo **tháng dương lịch** (kỳ 6 tháng tại T8 = T3..T8). Q4 đã chốt 17/11/2026: vòng mới tính lại hạn theo mức mới. Mô phỏng trên giao diện gọi `GET /api/v1/risk/preview` (cùng bộ tính).
+**Đã làm (16/11/2026):** bộ tính thuần `vn.ksvh.qc.risk.RiskCalculator` (unit test TC-1…TC-5) dùng khi gửi phiếu và khi nghiệm thu chưa đạt; đọc kỳ đếm, quy tắc nâng mức, bảng mức **đang hiệu lực tại ngày tính**. Lỗi lưu cả `base_impact` (gốc) và `effective_impact` (sau nâng mức); điểm = effective × tần suất. **Q3 đã chốt 21/12/2026:** kỳ đếm và kỳ hạ mức tính theo **tháng dương lịch** (kỳ 6 tháng tại T8 = T3..T8). Q4 đã chốt 17/11/2026: vòng mới tính lại hạn theo mức mới. Mô phỏng trên giao diện gọi `GET /api/v1/risk/preview` (cùng bộ tính).
 
 **Đã làm (19/11/2026) – ngưỡng nâng / hạ mức riêng theo nhà hàng:** quy tắc nâng mức (danh mục 9) là **một chuỗi phiên bản chung** cho cả chuỗi. Nhà hàng cần khác (vd fine dining Tenku, Ussina) khai báo **ngưỡng nâng mức riêng** (`org_units.escalation_threshold`, 2–50 lần) và/hoặc **số tháng hạ mức riêng** (`org_units.escalation_reset_months`, 1–24); để trống = theo quy tắc chung. Số bậc nâng và mức trần luôn theo quy tắc chung. **Kỳ đếm tần suất dùng chung** (danh mục 8), không khai báo trên mẫu phiếu – tần suất đếm theo (nhà hàng, tiêu chí), phiếu đột xuất không có mẫu. Mọi chỗ tính rủi ro đi qua `RiskAssessor.rulesFor(...)`. Giá trị khởi tạo: USS-LM81, TNK-LM81 ngưỡng riêng 2 lần – **chờ Phòng KSVH xác nhận**. Migration `V20261119_1900__restaurant_escalation_override.sql` (thay chính sách STANDARD/STRICT của `V20261119_1400`, `V20261119_1700`).
 
@@ -365,7 +366,7 @@ Việc kéo theo: sửa danh sách module trong CLAUDE.md gốc; sửa "tự tí
 |---|---|---|
 | Q1 | ~~Biên khoảng điểm, thang ảnh hưởng~~ – **đã chốt 12/11/2026**: `[min, max)`, thang 1–5, điểm > 20 vẫn là M4. Còn chờ KSVH xác nhận số ngày / khoảng điểm thực tế. | Bảng `risk_levels` |
 | Q2 | Một tiêu chí lỗi nhiều lần trong cùng tháng (chấm lại, nghiệm thu chưa đạt, quá hạn) tính mấy lần? Quá hạn **và** nghiệm thu chưa đạt cùng một vòng có +2 không? | `finding_occurrence` |
-| Q3 | Kỳ đếm cuốn theo **tháng dương lịch** (T3–T8) hay theo **số ngày** (180 ngày trước)? | Hàm đếm tần suất |
+| Q3 | ~~Kỳ đếm cuốn theo **tháng dương lịch** (T3–T8) hay theo **số ngày** (180 ngày trước)?~~ – **đã chốt 21/12/2026**: tháng dương lịch, tính lùi và gồm cả tháng phát sinh lỗi [PDF s.15]. | Hàm đếm tần suất |
 | Q4 | ~~Hạn khắc phục lấy theo mức lúc xác nhận hay tính lại mỗi vòng?~~ – **đã chốt 17/11/2026**: mỗi vòng mới (nghiệm thu chưa đạt / quá hạn) hạn = ngày mở vòng + số ngày khắc phục của **mức sau khi tính lại**. | Hạn của vòng khắc phục |
 | Q5 | CHT có hạn phản hồi (xác nhận/khiếu nại) không? Quá hạn có tự coi là xác nhận không? | Job, trạng thái OPEN |
 | Q6 | ~~CHT chọn người thẩm định từ danh sách nào? N tối thiểu/tối đa?~~ (chốt 20/12/2026, §5.3). Ai nhập kết luận cuộc họp? Có hạn xử lý khiếu nại không? (chi tiết + thiết kế: [PLAN_APPEAL_REVIEW_AND_NOTIFICATION.md](PLAN_APPEAL_REVIEW_AND_NOTIFICATION.md)) | Khiếu nại |

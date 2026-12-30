@@ -35,7 +35,7 @@ public class OrgUnitService {
 
     /** Trường được phép sắp xếp ở danh sách đơn vị. */
     private static final SortKeys<OrgUnit> SORT_KEYS = new SortKeys<OrgUnit>()
-            .fields("code", "name", "unitType", "checkinRadiusM", "active", "createdAt")
+            .fields("code", "name", "unitType", "checkinRadiusM", "active", "createdAt", "updatedAt")
             .key("companyName", (root, cb) -> root.get("company").get("name"));
 
     private final OrgUnitRepository orgUnitRepository;

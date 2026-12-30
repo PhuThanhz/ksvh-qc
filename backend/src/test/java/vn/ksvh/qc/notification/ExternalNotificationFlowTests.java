@@ -157,7 +157,7 @@ class ExternalNotificationFlowTests extends ApiTestSupport {
         boolean found = false;
         for (int i = 0; i < 30; i++) {
             List<NotificationDispatch> dispatches = dispatchRepository.findAll().stream()
-                    .filter(d -> d.getNotificationId().equals(notifId))
+                    .filter(d -> java.util.Objects.equals(d.getNotificationId(), notifId))
                     .toList();
             if (!dispatches.isEmpty()) {
                 found = true;

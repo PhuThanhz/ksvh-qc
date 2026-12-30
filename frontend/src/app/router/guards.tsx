@@ -1,12 +1,12 @@
-import { Button } from 'antd'
 import { Navigate, Outlet, useLocation, useMatches } from 'react-router'
-import { ErrorState } from '@/components/feedback/ErrorState'
-import { LoadingState } from '@/components/feedback/LoadingState'
+import { ErrorPage } from '@/components/feedback/ErrorPage'
+import { EnterApp } from '@/app/router/EnterApp'
+import { getLandingPath } from '@/app/router/landing'
+import { AppSplash } from '@/components/feedback/AppSplash'
 import { ROUTES } from '@/constants/routes'
 import { useSession } from '@/features/auth'
 import { getHomePath, satisfies, type AccessRule } from '@/permissions'
 import type { RouteHandle } from '@/types/route.types'
-import { safeRedirectPath } from '@/utils/safe-redirect'
 
 /**
  * Bảo vệ khu vực cần đăng nhập. Kiểm tra:
@@ -20,7 +20,7 @@ export function ProtectedRoute({ access }: { access?: AccessRule }) {
   const location = useLocation()
   const matches = useMatches()
 
-  if (status === 'bootstrapping') return <LoadingState fullScreen tip="Đang kiểm tra phiên đăng nhập…" />
+  if (status === 'bootstrapping') return <AppSplash />
   if (status === 'anonymous' || !user) {
     const redirect = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`${ROUTES.login}?redirect=${redirect}`} replace />
@@ -28,19 +28,18 @@ export function ProtectedRoute({ access }: { access?: AccessRule }) {
   if (!satisfies(user, access)) return <Navigate to={getHomePath(user)} replace />
 
   const denied = matches.some((m) => !satisfies(user, (m.handle as RouteHandle | undefined)?.access))
-  if (denied) return <ErrorState kind={403} extra={<Button type="primary" href="/">Về trang chính</Button>} />
+  if (denied) return <ErrorPage kind={403} />
   return <Outlet />
 }
 
-/** Trang chỉ dành cho người chưa đăng nhập (login). Đã đăng nhập → về trang chủ hoặc ?redirect. */
+/** Trang chỉ dành cho người chưa đăng nhập (login). Đã đăng nhập → chuyển vào trang chủ (xem getLandingPath). */
 export function GuestRoute() {
   const { status, user } = useSession()
   const location = useLocation()
 
-  if (status === 'bootstrapping') return <LoadingState fullScreen />
+  if (status === 'bootstrapping') return <AppSplash />
   if (status === 'authenticated' && user) {
-    const redirect = safeRedirectPath(new URLSearchParams(location.search).get('redirect'))
-    return <Navigate to={redirect ?? getHomePath(user)} replace />
+    return <EnterApp to={getLandingPath(user, new URLSearchParams(location.search).get('redirect'))} />
   }
   return <Outlet />
 }
@@ -48,6 +47,6 @@ export function GuestRoute() {
 /** "/" → trang chủ theo quyền. */
 export function HomeRedirect() {
   const { status, user } = useSession()
-  if (status === 'bootstrapping') return <LoadingState fullScreen />
+  if (status === 'bootstrapping') return <AppSplash />
   return <Navigate to={user ? getHomePath(user) : ROUTES.login} replace />
 }

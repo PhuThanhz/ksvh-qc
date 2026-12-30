@@ -16,10 +16,10 @@
 .detail-drawer .ant-drawer-body { scrollbar-gutter: stable; }
 
 /* SheetModal `steady`: nút chân luôn nằm sát đáy khung */
-.ant-modal.sheet-modal--steady .ant-modal-body { display: flex; flex-direction: column; height: min(calc(100vh / var(--app-zoom) - 210px), 680px); scrollbar-gutter: stable; }
+.ant-modal.sheet-modal--steady .ant-modal-body { display: flex; flex-direction: column; height: min(calc(100vh / var(--app-zoom) - 210px - var(--safe-top)), 680px); scrollbar-gutter: stable; }
 .sheet-modal--steady .ant-modal-body > .sheet-form { flex: 1 0 auto; display: flex; flex-direction: column; }
 .sheet-modal--steady .ant-modal-body .sheet-actions { margin-top: auto; }
 
 @media (max-width: 767px) {
-  .ant-modal.sheet-modal--steady .ant-modal-body { height: calc(100dvh / var(--app-zoom) - 160px); }
+  .ant-modal.sheet-modal--steady .ant-modal-body { height: calc(100dvh / var(--app-zoom) - 160px - var(--safe-top)); }
 }

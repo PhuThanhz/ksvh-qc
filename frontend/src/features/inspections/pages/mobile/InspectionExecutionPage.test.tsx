@@ -5,9 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GeoFix, GeoStatus } from '@/hooks/useGeolocation'
 import { InspectionExecutionPage } from './InspectionExecutionPage'
 
-const { retryInspection, retryItems, measureGps, acceptInspection, checkIn, confirm } = vi.hoisted(() => ({
+const { retryInspection, retryItems, measureGps, acceptInspection, checkIn, confirm, submitResult } = vi.hoisted(() => ({
   retryInspection: vi.fn(), retryItems: vi.fn(), measureGps: vi.fn<() => GeoFix | null>(),
-  acceptInspection: vi.fn(), checkIn: vi.fn(), confirm: vi.fn(),
+  acceptInspection: vi.fn(), checkIn: vi.fn(), confirm: vi.fn(), submitResult: vi.fn(),
 }))
 
 vi.mock('@/features/auth', () => ({ useSession: () => ({ user: { id: 1, permissions: ['inspection:perform'] } }) }))
@@ -56,8 +56,8 @@ vi.mock('@/features/inspections/hooks/useInspectionData', () => ({
   }),
   useAcceptInspection: () => ({ mutateAsync: acceptInspection }),
   useInspectionCheckin: () => ({ mutateAsync: checkIn }),
-  useInspectionMutations: () => ({ submit: {}, acknowledge: { isPending: false } }),
-  useFindings: () => ({}),
+  useInspectionMutations: () => ({ submit: { mutateAsync: submitResult }, acknowledge: { isPending: false } }),
+  usePriorFindings: () => ({}),
 }))
 
 function openInspection(id: number) {
@@ -84,7 +84,7 @@ describe('InspectionExecutionPage', () => {
 
     expect(screen.getByText('Vệ sinh')).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Chấm nhanh|Gửi kết quả/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Chấm Đạt|Gửi kết quả/ })).not.toBeInTheDocument()
   })
 
   it('đọc đúng bản nháp khi chuyển giữa hai phiếu có cùng tiêu chí', async () => {
@@ -93,7 +93,7 @@ describe('InspectionExecutionPage', () => {
     await act(async () => openInspection(42))
 
     expect(screen.getByRole('textbox')).toHaveValue('Nháp phiếu 42')
-    expect(screen.getByRole('button', { name: /Chấm nhanh/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Chấm Đạt .* trong phiếu$/ })).toBeInTheDocument()
     await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Mở phiếu 46' })))
 
     expect(screen.getByRole('textbox')).toHaveValue('Nháp phiếu 46')
@@ -103,12 +103,23 @@ describe('InspectionExecutionPage', () => {
     localStorage.setItem('qc_draft_ins_42', JSON.stringify({ 101: { result: 'FAIL' } }))
     await act(async () => openInspection(42))
 
-    fireEvent.click(screen.getByRole('tab', { name: /Cần bổ sung/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /Thiếu/ }))
     expect(screen.getByText('Vệ sinh')).toBeInTheDocument()
     expect(screen.queryByText('Trang thiết bị')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('tab', { name: /Chưa chấm/ }))
     expect(screen.getByText('Trang thiết bị')).toBeInTheDocument()
     expect(screen.queryByText('Vệ sinh')).not.toBeInTheDocument()
+  })
+
+  it('bấm Gửi khi còn thiếu thì mở lại nhóm đang gập', async () => {
+    await act(async () => openInspection(42))
+    fireEvent.click(screen.getByRole('button', { name: /^Khác/ }))
+    expect(screen.queryByText('Vệ sinh')).not.toBeInTheDocument()
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Gửi kết quả' })))
+    expect(screen.getByText('Vệ sinh')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Chưa chấm tiêu chí này')
+    expect(submitResult).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -132,21 +143,20 @@ describe('InspectionExecutionPage', () => {
     expect(checkIn).not.toHaveBeenCalled()
   })
 
-  it('đo lại và chỉ gửi tọa độ mới sau khi chuyên viên xác nhận', async () => {
+  it('báo ngoài bán kính, cho đo lại và chỉ gửi toạ độ lần đo cuối', async () => {
     measureGps
       .mockReturnValueOnce({ lat: 10.78, lng: 106.69, accuracy: 10, timestamp: Date.now() })
       .mockReturnValueOnce({ lat: 10.77, lng: 106.69, accuracy: 10, timestamp: Date.now() })
     await act(async () => openInspection(48))
 
     expect(measureGps).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Lấy vị trí GPS' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lấy vị trí của tôi' }))
     expect(screen.getByText('Ngoài bán kính nhà hàng')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Đo lại GPS để xác nhận' }))
-
-    expect(measureGps).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Đo lại' }))
+    expect(screen.getByText('Bạn đang ở nhà hàng')).toBeInTheDocument()
     expect(checkIn).not.toHaveBeenCalled()
-    expect(screen.getByText(/Hai lần đo lệch/)).toBeInTheDocument()
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Xác nhận vị trí và bắt đầu' })))
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu kiểm tra' })))
     expect(checkIn).toHaveBeenCalledWith({ id: 48, body: { latitude: 10.77, longitude: 106.69 } })
   })
 
@@ -155,7 +165,8 @@ describe('InspectionExecutionPage', () => {
     confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
     await act(async () => openInspection(48))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lấy vị trí GPS' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lấy vị trí của tôi' }))
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
     const start = screen.getByRole('button', { name: 'Bắt đầu khi chưa xác minh' })
     await act(async () => fireEvent.click(start))
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ confirmText: 'Vẫn bắt đầu' }))
@@ -165,23 +176,34 @@ describe('InspectionExecutionPage', () => {
     expect(checkIn).toHaveBeenCalledWith({ id: 48, body: {} })
   })
 
-  it('đo lại trước khi gửi nếu vị trí đã cũ lúc xác nhận', async () => {
+  it('đo lại trước khi gửi nếu vị trí đã cũ lúc bấm bắt đầu', async () => {
     const fresh = { lat: 10.77, lng: 106.69, accuracy: 10, timestamp: Date.now() }
-    measureGps.mockReturnValueOnce(fresh)
-      .mockReturnValueOnce({ ...fresh, timestamp: fresh.timestamp - 60_000 })
-      .mockReturnValueOnce(fresh)
+    measureGps.mockReturnValueOnce({ ...fresh, timestamp: fresh.timestamp - 180_000 }).mockReturnValueOnce(fresh)
     await act(async () => openInspection(48))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lấy vị trí GPS' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Đo lại GPS để xác nhận' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận vị trí và bắt đầu' }))
-    expect(measureGps).toHaveBeenCalledTimes(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Lấy vị trí của tôi' }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu kiểm tra' })))
+    expect(measureGps).toHaveBeenCalledTimes(2)
     expect(checkIn).not.toHaveBeenCalled()
+  })
+
+  it('hỏi lại trước khi gửi vì kết quả gửi rồi không sửa được', async () => {
+    localStorage.setItem('qc_draft_ins_42', JSON.stringify({ 101: { result: 'PASS' }, 102: { result: 'NA', comment: 'Thiết bị cũ' } }))
+    confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    submitResult.mockResolvedValue({})
+    await act(async () => openInspection(42))
+
+    const send = screen.getByRole('button', { name: 'Gửi kết quả' })
+    await act(async () => fireEvent.click(send))
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringContaining('1 Đạt · 0 Không đạt · 1 N/A') }))
+    expect(submitResult).not.toHaveBeenCalled()
+    await act(async () => fireEvent.click(send))
+    expect(submitResult).toHaveBeenCalledOnce()
   })
 
   it('bắt đầu phiếu từ xa mà không hỏi GPS', async () => {
     await act(async () => openInspection(49))
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu kiểm tra từ xa' })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu kiểm tra' })))
 
     expect(measureGps).not.toHaveBeenCalled()
     expect(checkIn).toHaveBeenCalledWith({ id: 49, body: {} })

@@ -6,12 +6,29 @@
    Khi zoom, vh/vw cũng bị phóng to theo → luôn viết calc(100vh / var(--app-zoom)) thay cho 100vh.
    (Viết vh trực tiếp ở chỗ dùng, KHÔNG gói vào biến: Chrome không tính lại vh trong biến khi đổi cỡ cửa sổ.)
    ========================================================================== */
-:root { --app-zoom: 1; --sidebar-gap: 12px; }
+:root {
+  --app-zoom: 1;
+  --sidebar-gap: 12px;
+  /* Chiều cao thanh trạng thái (giờ, pin) khi mở như ứng dụng trên iPhone/iPad; ở trình duyệt bằng 0 */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --statusbar-bg: #0b1026;
+}
 @media (min-width: 1920px) { :root { --app-zoom: 1.1; } }
 @media (min-width: 2400px) { :root { --app-zoom: 1.25; } }
 @media (min-width: 2880px) { :root { --app-zoom: 1.5; } }
 @media (min-width: 3600px) { :root { --app-zoom: 1.75; } }
 html { zoom: var(--app-zoom); }
+
+/* App cài từ trước còn vẽ dưới thanh trạng thái: dải này giữ vùng giờ, pin tối hẳn. App cài mới có --safe-top bằng 0 nên dải biến mất. */
+.app-statusbar { position: fixed; top: 0; left: 0; right: 0; z-index: 2000; height: var(--safe-top); background-color: var(--statusbar-bg); }
+@media screen {
+  html:has(.app-splash, .app-shell, .qc-shell, .auth-page, .error-page) { background-color: var(--statusbar-bg); }
+}
+
+/* App cài từ trước: iOS báo thiếu chiều cao và cắt mọi thứ vẽ quá mép dưới, dải hụt đó đã chừa sẵn chỗ cho vạch home.
+   Vì vậy chỉ bỏ khoảng an toàn dưới để thanh tab sát đáy hơn, KHÔNG kéo dài khung (thanh tab sẽ bị cắt). Đo ở lib/pwa/screen-gap.ts */
+html[data-screen-gap] .qc-shell .qc-shell__footer { padding-bottom: 10px; }
+html[data-screen-gap] .app-shell--dock { --dock-bottom: 12px; }
 
 /* ==========================================================================
    BIẾN MÀU DÙNG CHUNG — KSVH QC
@@ -175,14 +192,6 @@ code, kbd, samp, pre, .font-code {
 }
 
 /* Chuyển trang mượt */
-.nav-progress {
-  position: absolute; left: 0; bottom: 0; height: 2px; width: 0; opacity: 0; pointer-events: none;
-  background: linear-gradient(90deg, #60a5fa, #2563eb);
-  box-shadow: 0 0 8px rgba(96, 165, 250, 0.7);
-  transition: width 0.25s ease, opacity 0.3s ease 0.15s;
-}
-.nav-progress--active { width: 85%; opacity: 1; transition: width 2.5s cubic-bezier(0.1, 0.6, 0.2, 1), opacity 0.1s ease; }
-
 .page-enter {
   animation: page-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
@@ -193,7 +202,6 @@ code, kbd, samp, pre, .font-code {
 }
 @media (prefers-reduced-motion: reduce) {
   .page-enter { animation: none; }
-  .nav-progress { transition: none; }
 }
 
 @media (max-width: 900px) { .auth-hero-pane { display: none !important; } }

@@ -36,7 +36,7 @@ public class EmployeeService {
 
     /** Trường được phép sắp xếp ở danh sách nhân viên. */
     private static final SortKeys<Employee> SORT_KEYS = new SortKeys<Employee>()
-            .fields("employeeCode", "fullName", "phone", "active", "createdAt")
+            .fields("employeeCode", "fullName", "phone", "active", "createdAt", "updatedAt")
             .sql("orgUnitName", String.class, "(select o.name from org_units o where o.id = ?)", "orgUnitId")
             .sql("username", String.class, "(select u.username from users u where u.id = ?)", "userId");
 

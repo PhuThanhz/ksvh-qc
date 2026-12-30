@@ -83,7 +83,8 @@ export function GroupTab({
   }, [companies.data])
 
   const filteredGroups = useMemo(() => {
-    const list = groups.data ?? []
+    // Nhóm vừa thêm hoặc vừa sửa nằm đầu bảng như các danh mục khác
+    const list = [...(groups.data ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     if (!keyword.trim()) return list
     const q = keyword.trim().toLowerCase()
     return list.filter(
@@ -154,7 +155,7 @@ export function GroupTab({
 
       <GroupTable
         groups={filteredGroups}
-        loading={groups.isFetching}
+        loading={groups.isLoading}
         onEdit={(group) => setFormModal({ open: true, group })}
         onAddCriterion={onAddCriterionToGroup}
         onViewCriteria={(group) => setDetailModal({ open: true, group })}
